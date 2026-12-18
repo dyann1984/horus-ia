@@ -65,7 +65,11 @@ def default_catalog() -> list[Provider]:
                  rpm=30, rpd=1000, priority=10, notes="free tier; limits per model, organisation-wide"),
         Provider("openrouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "openai/gpt-oss-120b:free",
                  rpm=20, rpd=50, priority=20, notes=":free models only; 50 requests/day without purchased credits"),
-        Provider("hf", "https://router.huggingface.co/v1", "HF_TOKEN", "openai/gpt-oss-120b",
+        Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/", "GEMINI_API_KEY",
+                 "gemini-flash-latest", rpm=10, rpd=250, priority=30,
+                 notes="AI Studio free tier (no billing); free-tier prompts may be used to improve Google "
+                       "products: internal tests only, never hidden-task data; not the PLE google-cloud route"),
+        Provider("hf","https://router.huggingface.co/v1", "HF_TOKEN", "openai/gpt-oss-120b",
                  usd_in_per_mtok=None, usd_out_per_mtok=None, rpm=10, rpd=100, priority=90,
                  notes="free monthly credit under 0.10 USD; per-token price varies: treated as paid"),
         Provider("local", os.environ.get("HORUS_LOCAL_BASE_URL", "http://127.0.0.1:11434/v1"), "HORUS_LOCAL_BASE_URL",
