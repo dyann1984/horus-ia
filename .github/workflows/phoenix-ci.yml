@@ -1,0 +1,73 @@
+name: HORUS PHOENIX CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -r requirements.txt
+      - name: Unit, integration and regression tests
+        run: python -m unittest discover -s tests -v 2>&1 | tail -n 40
+      - name: Fail on test failures
+        run: python -m unittest discover -s tests
+      - name: MAAT laboratory (validation, fault injection, fuzzing)
+        run: python bench/maat_lab.py | tail -n 40
+      - name: Harness benchmark against the KHEPRI-1 baseline
+        run: python bench/run_bench.py --tasks 30 | tail -n 30
+      - name: Python 3.12 compatibility audit
+        run: python bench/compat_audit.py | tail -n 5
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Secret scan
+        run: python bench/secret_scan.py
+      - name: Dependency vulnerabilities (pip-audit)
+        run: |
+          python -m pip install pip-audit
+          pip-audit -r requirements.txt
+      - name: Static analysis (bandit, medium+ severity)
+        run: |
+          python -m pip install bandit
+          bandit -q -r phoenix ptah harness.py horus_tools.py horus_core.py horus_mcp.py horus_llm.py -ll
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the PHOENIX image (not pushed)
+        run: docker build -f Dockerfile.phoenix -t horus-phoenix:ci .
+      - name: Smoke test the running container
+        run: |
+          docker run -d --name phoenix -p 8080:8080 -e HORUS_ADMIN_TOKEN=ci-only-token horus-phoenix:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/api/status | python -c "import json,sys; s=json.load(sys.stdin); assert s['engines']['PTAH']['state']=='ready'; print('status ok')"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8080/api/jobs -d '{}')
+          test "$code" = "401"
+          docker inspect --format '{{.Config.User}}' phoenix | grep -qx horus
+          docker rm -f phoenix

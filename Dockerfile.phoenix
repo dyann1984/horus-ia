@@ -1,0 +1,18 @@
+# HORUS PHOENIX control service (not the PLE entry: the competition builds its own image from submission.yaml).
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    HORUS_BIND=0.0.0.0 PORT=8080 HORUS_DATA=/data HORUS_MAX_USD=0
+
+RUN useradd --create-home --uid 10001 horus && mkdir /data && chown horus /data
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY --chown=horus . .
+
+USER horus
+EXPOSE 8080
+VOLUME ["/data"]
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=4).status==200 else 1)"
+CMD ["python", "-m", "phoenix.server"]
