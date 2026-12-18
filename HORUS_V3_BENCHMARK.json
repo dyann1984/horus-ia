@@ -1,0 +1,25 @@
+{
+ "operation": "HORUS V3 - RA ACTIVATION",
+ "date": "2026-12-18",
+ "commit": "806694e",
+ "notice": "Internal evidence only; no official PLE score. Live inference section stays empty until the GROQ_API_KEY Codespaces secret exists and phoenix.live runs.",
+ "regression": {
+  "local_suite": {"ran": 221, "failed": 0, "note": "186 MAAT + 31 earlier PHOENIX/deliverable tests + 4 new V3 tests"},
+  "codespace_suite_v2": {"ran": 217, "failed": 0},
+  "maat_lab_codespace_v2": {"maat_val": "18/18", "faults_detected": "12/12", "fuzz_calls": 34945, "fuzz_defects": 0}
+ },
+ "official_kit_codespace": {
+  "repo": "google-research/ple @ 5cf736f",
+  "kit_validate": "ok: horus-khepri, google-cloud/gemini-4-argon (Gemini 4 Argon); egress none",
+  "kit_check_no_smoke": "FAIL at stage 'model': MODEL_PROXY_URL / MODEL_PROXY_KEY not set (the google-cloud model runs through kit/model_proxy on a billed Vertex project). Not bypassed.",
+  "kit_build": {"result": "PASS", "bundle_mib": 115, "bundle_build_s": 47, "total_s": 169, "serve_image": "plebench-serve:68e4e875786650d6"},
+  "kit_up": "stops at the same 'model' stage"
+ },
+ "engineering_references": {
+  "beam_6m_udl_10kNm_EI_20000": {"M_max_kNm": 45.0, "deflection_max_mm": 8.4375, "ptah": [45.0000000254, 8.43750000206]},
+  "voltage_drop_3ph_400V_80m_150A": {"delta_V": 6.31852, "ptah": 6.31852134601},
+  "lifecycle_cost_50000_4000_25y_8pct": {"present_value": 92699.10, "ptah": 92699.1047543543}
+ },
+ "groq": {"secret_present": false, "model_availability_checked": false, "live_inference": null},
+ "backups": ["D:\\HORUS_BACKUPS\\phoenix_data_20261218T173812.tgz (service jobs + audit, from the Codespace)"]
+}
