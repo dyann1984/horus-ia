@@ -42,10 +42,21 @@ class PtahHarness(unittest.IsolatedAsyncioTestCase):
         await self.solve([step("plan"), step(calls=[BEAM_CALL]), step("M = 45 kN*m"), step("PASS")])
         tool_msg = [m for m in self.model.requests[2]["messages"] if m["role"] == "tool"][0]
         out = json.loads(tool_msg["content"])
-        self.assertEqual(out["aegis"]["gates"]["GATE 2 formulas and units"]["status"], "PASS")
-        self.assertAlmostEqual(out["result"]["outputs"]["M_max"]["value"], 45, places=5)
+        # compact view (default): gate statuses, outputs as "value unit"
+        self.assertEqual(out["gates"]["G2 formulas and units"], "PASS")
+        value, unit = out["result"]["outputs"]["M_max"].split(" ", 1)
+        self.assertAlmostEqual(float(value), 45, places=5)
+        self.assertEqual(unit, "kN*m")
         review = self.model.requests[3]["messages"][1]["content"]
         self.assertIn("PTAH engine: 1 calls", review)
+
+    async def test_full_detail_on_request(self):
+        call = ("ptah_calc", {**BEAM_CALL[1], "detail": "full"})
+        await self.solve([step("plan"), step(calls=[call]), step("ok"), step("PASS")])
+        tool_msg = [m for m in self.model.requests[2]["messages"] if m["role"] == "tool"][0]
+        out = json.loads(tool_msg["content"])
+        self.assertEqual(out["aegis"]["gates"]["GATE 2 formulas and units"]["status"], "PASS")
+        self.assertAlmostEqual(out["result"]["outputs"]["M_max"]["value"], 45, places=5)
 
     async def test_bad_ptah_call_does_not_end_task(self):
         bad = ("ptah_calc", {"calc": "beam", "inputs": {"L": "6 kN"}})

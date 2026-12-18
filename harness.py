@@ -35,6 +35,7 @@ import asyncio
 import os
 import re
 import shlex
+import time
 
 import openai
 import taskbridge
@@ -44,6 +45,7 @@ from horus_mcp import MCPHub
 from horus_router import triage
 from horus_tools import ToolBox
 from ptah.aegis import deliverable_integrity
+from ptah.deliverables import BINARY_EXT, binary_integrity
 from ptah.oracle import Engine
 
 MODEL = os.environ.get("MODEL_NAME", "")
@@ -112,6 +114,7 @@ not invent them), PASS or NOT APPLICABLE."""
 INTEGRITY_EXT = ("json", "csv", "tsv", "md", "txt")
 INTEGRITY_MAX_FILES = 20
 INTEGRITY_MAX_BYTES = 1_000_000
+INTEGRITY_BINARY_MAX_BYTES = 25_000_000  # docx/xlsx/zip/ifc/pdf read whole (serve container has 4 GB)
 
 
 def marked(messages):
@@ -248,10 +251,44 @@ async def inventory(session):
   return files
 
 
-async def osiris_check(session, evidence):
-  """Deterministic deliverable check: each written file exists and is not empty."""
+DISCOVER_PRUNE = ("/proc", "/sys", "/dev", "/usr", "/lib", "/lib64", "/bin", "/sbin", "/etc", "/var", "/tmp",
+                  "/opt", "/root", "/home", "/run", "/boot", "/snap")
+
+
+async def discover(session, minutes):
+  """Deliverable-type files modified during the task (written by scripts, not only by write_file); read-only."""
+  names = " -o ".join(f"-iname \"*.{e}\"" for e in BINARY_EXT + INTEGRITY_EXT)
+  prune = " -o ".join(f"-path {p}" for p in DISCOVER_PRUNE)
+  command = (f"find / \\( {prune} -o -name .git -o -name node_modules -o -name __pycache__ \\) -prune -o -type f "
+             f"-mmin -{max(1, int(minutes) + 1)} \\( {names} \\) -printf \"%s\\t%p\\n\" 2>/dev/null | head -n 200")
+  try:
+    result = await session.exec(command, 60)
+  except taskbridge.Cancelled:
+    raise
+  except taskbridge.TaskError:
+    return {}
+  found = {}
+  for line in str(result.get("output", "")).splitlines():
+    size, _, path = line.partition("\t")
+    if size.isdigit() and path.startswith("/"):
+      found[path] = int(size)
+  return found
+
+
+async def osiris_check(session, evidence, minutes=None):
+  """Deterministic deliverable check: each written file exists and is not empty, then GATE 6 integrity.
+
+  Covers the files written with write_file/edit_file and, when `minutes` is given, deliverable-type files
+  that scripts created or changed during the task.
+  """
+  if minutes is not None:
+    for path, size in (await discover(session, minutes)).items():
+      if path not in evidence.files_written:
+        evidence.deliverable_check[path] = size
   paths = list(evidence.files_written)[:200]
   if not paths:
+    if evidence.deliverable_check:
+      await integrity_check(session, evidence)
     return
   command = "for f in " + " ".join(shlex.quote(p) for p in paths) + \
             "; do if [ -f \"$f\" ]; then printf '%s\\t%s\\n' \"$(stat -c %s -- \"$f\")\" \"$f\"; " \
@@ -275,6 +312,18 @@ async def integrity_check(session, evidence):
   for path, size in evidence.deliverable_check.items():
     text = None
     ext = path.rsplit(".", 1)[-1].lower() if "." in path.rsplit("/", 1)[-1] else ""
+    if ext in BINARY_EXT:
+      data = None
+      if size and size <= INTEGRITY_BINARY_MAX_BYTES and checked < INTEGRITY_MAX_FILES:
+        try:
+          data = await session.read_file(path)
+          checked += 1
+        except taskbridge.Cancelled:
+          raise
+        except taskbridge.TaskError:
+          data = None
+      evidence.integrity[path] = binary_integrity(path, size, data)
+      continue
     if size and ext in INTEGRITY_EXT and size <= INTEGRITY_MAX_BYTES and checked < INTEGRITY_MAX_FILES:
       try:
         text = (await session.read_file(path)).decode("utf-8", "replace")
@@ -320,6 +369,7 @@ async def solve(session):
     left = session.time_left()
     return left is None or left - wrap_up >= MIN_STEP_SEC
 
+  started = time.monotonic()
   evidence = Evidence()  # per-task working memory; dropped when solve returns
   task = session.instruction
   files = await inventory(session)
@@ -359,7 +409,7 @@ async def solve(session):
   for _ in range(tri.fix_rounds):
     if not time_for(until(CHECK_SHARE / 2)):
       break
-    await osiris_check(session, evidence)
+    await osiris_check(session, evidence, (time.monotonic() - started) / 60)
     check_policy = POLICY.format(roles=", ".join(tri.active), briefs=tri.brief(("AEGIS", "OSIRIS"))) + (
         PTAH_POLICY if engine else "")
     record = evidence.digest() + (("\n" + engine.digest()) if engine and engine.digest() else "")

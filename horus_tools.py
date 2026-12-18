@@ -12,6 +12,7 @@ import posixpath
 
 import taskbridge
 from horus_core import ApuError, calculate_apu
+from ptah.oracle import compact
 
 RESULT_CHARS = 20_000
 BASH_DEFAULT = 120
@@ -60,7 +61,9 @@ def ptah_spec(engine) -> dict:
             "claims": {"type": "object", "description": "optional: reported values to verify"},
             "limits": {"type": "array", "items": {"type": "object"}, "description": "optional limits with sources"},
             "rules": {"type": "array", "items": {"type": "object"}, "description": "optional geometric rules"},
-            "claim_tol": {"type": "number", "description": "relative tolerance for claims (default 0.001)"}},
+            "claim_tol": {"type": "number", "description": "relative tolerance for claims (default 0.001, max 0.05)"},
+            "detail": {"type": "string", "enum": ["compact", "full"],
+                       "description": "compact (default): failed checks and non-PASS gate findings only; full: everything"}},
             "required": ["calc", "inputs"]}}}
 
 
@@ -184,7 +187,9 @@ class ToolBox:
             out = self.engine.run(str(args.get("calc", "")), _json_arg(args.get("inputs"), "inputs"),
                                   _json_arg(args.get("claims"), "claims"), _json_arg(args.get("limits"), "limits"),
                                   _json_arg(args.get("rules"), "rules"), args.get("claim_tol"))
-            return json.dumps(out, ensure_ascii=False, allow_nan=False, default=str)
+            if args.get("detail") != "full":
+                out = compact(out)
+            return json.dumps(out, ensure_ascii=False, allow_nan=False, default=str, separators=(",", ":"))
         if self.mcp is not None:
             if name == "mcp_find" and self.mcp.catalog_mode:
                 return self.mcp.find(str(args.get("query", "")), read_only=not self.writable)

@@ -9,6 +9,7 @@ import base64
 import copy
 import json
 import os
+import re
 import shlex
 import time
 
@@ -182,6 +183,7 @@ class FakeSession:
         self.final_message = ""
         self.logs, self.usages, self.execs = [], [], []
         self.exec_hook = None
+        self.modified = set()  # paths changed during the task (for the deliverable discovery find)
 
     def time_left(self):
         return None if self.deadline is None else self.deadline - time.monotonic()
@@ -205,6 +207,11 @@ class FakeSession:
             out = "\n".join(f"{len(v)}\t./{k[len(self.workdir) + 1:]}" for k, v in self.fs.items()
                             if k.startswith(self.workdir + "/"))
             return {"exit_code": 0, "output": out, "truncated": False, "timed_out": False}
+        if command.startswith("find / "):
+            exts = tuple("." + e for e in re.findall(r"-iname \"\*\.(\w+)\"", command))
+            out = "\n".join(f"{len(self.fs[p])}\t{p}" for p in sorted(self.modified)
+                            if p in self.fs and p.lower().endswith(exts))
+            return {"exit_code": 0, "output": out, "truncated": False, "timed_out": False}
         if command.startswith("for f in "):
             body = command[len("for f in "):].split("; do", 1)[0]
             lines = [f"{len(self.fs[p])}\t{p}" if p in self.fs else f"MISSING\t{p}" for p in shlex.split(body)]
@@ -221,6 +228,7 @@ class FakeSession:
         path = self._abs(path)
         data = data.encode() if isinstance(data, str) else bytes(data)
         self.fs[path] = (self.fs.get(path, b"") if append else b"") + data
+        self.modified.add(path)
         return len(self.fs[path])
 
     async def http(self, url, method="POST", headers=None, body=b"", timeout_sec=120):

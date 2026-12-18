@@ -63,6 +63,52 @@ def budget_for(time_left, tier: str = "STANDARD") -> str:
     return "high" if tier == "COMPLEX" else "normal"
 
 
+def _slim(node):
+    """Output records without SI duplicates when the display unit is already the value's meaning."""
+    if isinstance(node, dict):
+        if "value" in node and "unit" in node:
+            return f"{node['value']:.12g} {node['unit']}" if isinstance(node["value"], (int, float)) \
+                and not isinstance(node["value"], bool) else {"value": node["value"], "unit": node["unit"]}
+        return {k: _slim(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_slim(v) for v in node]
+    return node
+
+
+def compact(out: dict) -> dict:
+    """Token-lean view of an Engine.run result for the model (MAAT/RA, mission 006).
+
+    Keeps every output, the formula, references, assumptions, validity, warnings and uncertainty;
+    lists only the checks and cross-checks that did not pass (with a count of those that did); keeps
+    each AEGIS gate status and only the findings of gates that are not PASS or NOT APPLICABLE. Drops the
+    echo of the caller's own inputs (sources still drive GATE 1) and SI duplicates of displayed values.
+    Nothing is recomputed: the verdict is the same object, only presented more briefly.
+    """
+    r = out["result"]
+    checks = {k: v for k, v in r["checks"].items() if v["status"] != "PASS"}
+    xs = [{"quantity": x["quantity"], "method": x["method"], "status": x["status"], "rel_diff": x["rel_diff"],
+           "tol": x["tol"]} for x in r["cross_checks"] if x["status"] != "PASS"]
+    n_pass = sum(v["status"] == "PASS" for v in r["checks"].values()) + \
+        sum(x["status"] == "PASS" for x in r["cross_checks"])
+    gates = {}
+    for g, v in out["aegis"]["gates"].items():
+        short = g.split(" ", 2)
+        key = f"G{short[1]} {short[2]}" if len(short) == 3 else g
+        gates[key] = v["status"] if v["status"] in ("PASS", "NOT APPLICABLE") else {"status": v["status"],
+                                                                                    "findings": v["findings"]}
+    res = {"outputs": _slim(r["outputs"]), "formula": r["formula"], "references": r["references"],
+           "assumptions": r["assumptions"], "validity": r["validity"], "uncertainty": r["uncertainty"]}
+    if r["warnings"]:
+        res["warnings"] = r["warnings"]
+    res["checks_passed"] = n_pass
+    if checks:
+        res["checks_not_passed"] = checks
+    if xs:
+        res["cross_checks_not_passed"] = xs
+    return {"calc": out["calc"], "aegis": out["aegis"]["overall"], "gates": gates, "result": res,
+            "oracle": out["oracle"], "disclaimer": out["aegis"]["disclaimer"]}
+
+
 def _raw(inputs) -> str:
     return json.dumps(inputs, sort_keys=True, ensure_ascii=False, default=str)
 
