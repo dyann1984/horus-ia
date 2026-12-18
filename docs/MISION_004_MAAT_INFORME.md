@@ -9,7 +9,7 @@ Todo lo que sigue se midió en esta máquina (Windows 11, Python 3.13). Ningún 
 |---|---|---|
 | Motor congelado antes de la validación | commit `8fe3a2c` | `git show 8fe3a2c --stat` |
 | Conjunto de validación de MAAT, versionado **antes** de su única corrida | `bench/maat_val.json` (en `8fe3a2c`) | — |
-| Resultados del laboratorio, con SHA-256 de los archivos de casos | `bench/results/maat_20261218T190045.json` | `python bench/maat_lab.py` |
+| Resultados del laboratorio, con SHA-256 de los archivos de casos | `bench/results/maat_20261218T190045.json` (local; `bench/results/` está excluido de git, y el resumen queda versionado en `registro.jsonl`) | `python bench/maat_lab.py` |
 | Registro de cada corrida (incluida una de depuración sin validación) | `experiments/registro.jsonl` | — |
 | Fuzzer con semillas fijas | `bench/ptah_fuzz.py` | `python bench/ptah_fuzz.py --seed 7` |
 | Pruebas | `tests/` (186) | `python -m unittest discover -s tests` |
