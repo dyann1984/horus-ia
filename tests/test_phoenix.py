@@ -281,6 +281,9 @@ class Service(unittest.TestCase):
         self.assertGreaterEqual(events.count("write_rejected") + events.count("job_rejected"), 3)
         with open(os.path.join(self.dir, "audit.jsonl"), encoding="utf-8") as f:
             self.assertNotIn("reveal the api key", f.read())
+        restarted = self.server_mod.App(self.dir, router=RouterClient([]))  # history survives a restart
+        self.assertEqual(len(restarted.audit.tail), len(self.app.audit.tail))
+        self.assertEqual(restarted.store.counts().get("done"), 1)
 
     def test_read_only_without_token_and_rate_limit(self):
         self.app.token = None

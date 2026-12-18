@@ -35,6 +35,13 @@ STARTED = time.time()
 class Audit:
     def __init__(self, path):
         self.path, self.lock, self.tail = path, threading.Lock(), []
+        if os.path.exists(path):  # the panel shows the history from before a restart
+            with open(path, encoding="utf-8") as f:
+                for line in f.readlines()[-200:]:
+                    try:
+                        self.tail.append(json.loads(line))
+                    except ValueError:
+                        continue
 
     def write(self, **event):
         event = {"ts": round(time.time(), 3), **{k: guard.redact(v) if isinstance(v, str) else v
