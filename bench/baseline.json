@@ -1,0 +1,275 @@
+{
+  "kind": "bench-synthetic",
+  "created": "2026-12-18T17:22:26+00:00",
+  "git": null,
+  "dirty": null,
+  "python": "3.13.17",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "dataset_version": 1,
+  "router": {
+    "cases": 16,
+    "passed": 14,
+    "recall_required": 0.9565,
+    "forbidden_activations": 1,
+    "mean_optional_roles": 1.75,
+    "rows": [
+      {
+        "id": "syn-01-beam-check",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "ATLAS",
+          "HORUS CORE",
+          "OSIRIS"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "SIMPLE"
+      },
+      {
+        "id": "syn-02-vd-feeder",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "OSIRIS",
+          "TESLA"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "SIMPLE"
+      },
+      {
+        "id": "syn-03-consolidation",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "IMHOTEP",
+          "MIDAS",
+          "OSIRIS"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "SIMPLE"
+      },
+      {
+        "id": "syn-04-pump-head",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "OSIRIS",
+          "VULCAN"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "SIMPLE"
+      },
+      {
+        "id": "syn-05-apu",
+        "pass": false,
+        "active": [
+          "AEGIS",
+          "ATLAS",
+          "HORUS CORE",
+          "MIDAS",
+          "OSIRIS"
+        ],
+        "missing": [],
+        "unexpected": [
+          "ATLAS"
+        ],
+        "tier": "SIMPLE"
+      },
+      {
+        "id": "syn-06-ifc-check",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "ATLAS",
+          "DAEDALUS",
+          "HORUS CORE",
+          "OSIRIS",
+          "THOTH"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "STANDARD"
+      },
+      {
+        "id": "syn-07-spec-review",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "OSIRIS",
+          "THOTH"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "SIMPLE"
+      },
+      {
+        "id": "syn-08-min-cost-cable",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "MIDAS",
+          "ORACLE",
+          "OSIRIS",
+          "TESLA",
+          "THOTH"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "STANDARD"
+      },
+      {
+        "id": "syn-09-email-reply",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "OSIRIS",
+          "TESLA",
+          "THOTH"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "STANDARD"
+      },
+      {
+        "id": "syn-10-workbook",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "IMHOTEP",
+          "MIDAS",
+          "OSIRIS"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "STANDARD"
+      },
+      {
+        "id": "syn-11-code-compliance",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "ATLAS",
+          "HORUS CORE",
+          "OSIRIS",
+          "THEMIS"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "SIMPLE"
+      },
+      {
+        "id": "syn-12-plain-script",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "OSIRIS"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "SIMPLE"
+      },
+      {
+        "id": "syn-13-drainage",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "IMHOTEP",
+          "OSIRIS"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "SIMPLE"
+      },
+      {
+        "id": "syn-14-fire-sim",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "ORACLE",
+          "OSIRIS",
+          "VULCAN"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "STANDARD"
+      },
+      {
+        "id": "syn-15-lcc",
+        "pass": true,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "MIDAS",
+          "ORACLE",
+          "OSIRIS",
+          "VULCAN"
+        ],
+        "missing": [],
+        "unexpected": [],
+        "tier": "STANDARD"
+      },
+      {
+        "id": "syn-16-multi-discipline",
+        "pass": false,
+        "active": [
+          "AEGIS",
+          "HORUS CORE",
+          "OSIRIS",
+          "TESLA"
+        ],
+        "missing": [
+          "ATLAS"
+        ],
+        "unexpected": [],
+        "tier": "STANDARD"
+      }
+    ]
+  },
+  "apu": {
+    "cases": 2,
+    "passed": 2,
+    "rows": [
+      {
+        "id": "apu-01",
+        "pass": true,
+        "got": "196.25463",
+        "expected": "196.25463"
+      },
+      {
+        "id": "apu-02",
+        "pass": true,
+        "got": "1.365",
+        "expected": "1.365"
+      }
+    ]
+  },
+  "overhead": {
+    "simulated_tasks": 30,
+    "completed": 30,
+    "latency_ms_median": 19.78,
+    "latency_ms_p95": 125.98,
+    "cpu_ms_median": 15.62,
+    "python_alloc_peak_mb": 1.07,
+    "process_peak_mb": 59.6,
+    "mcp_500_tools_connect_select_ms": 27.37,
+    "apu_1000_items_ms": 21.53
+  },
+  "model_calls": 0,
+  "cost": 0,
+  "note": "Simulated model; measures harness behaviour and overhead only, not engineering score.",
+  "regression_flags": []
+}

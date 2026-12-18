@@ -1,0 +1,160 @@
+"""Tools the model calls, executed through the serve protocol.
+
+`ToolBox.run` never raises anything except `taskbridge.Cancelled`: every other
+failure (bad JSON, wrong types, missing keys, evaluator errors, bugs in a tool)
+comes back to the model as an `error: ...` string, so one bad call cannot end
+the task. Logs carry tool names only, never arguments or contents.
+"""
+from __future__ import annotations
+
+import json
+import posixpath
+
+import taskbridge
+from horus_core import ApuError, calculate_apu
+
+RESULT_CHARS = 20_000
+BASH_DEFAULT = 120
+BASH_MAX = 600
+BASH_MARGIN = 60  # a command stops this long before the step's wrap-up
+
+
+def tool(name, description, required, **props):
+    return {"type": "function", "function": {"name": name, "description": description, "parameters": {
+        "type": "object", "properties": props, "required": required}}}
+
+
+S, I, B = {"type": "string"}, {"type": "integer"}, {"type": "boolean"}
+BASH = tool("bash", "Run a bash command in the task container (a fresh shell each call, starting in the work "
+            "directory) and return its exit code and output.", ["command"], command=S,
+            timeout_sec={"type": "integer", "description": "seconds before the command is stopped (default 120)"})
+READ = tool("read_file", "Read a text file from the task container (long files are cut in the middle; use bash "
+            "with sed/grep for parts).", ["path"], path=S)
+WRITE = tool("write_file", "Create or overwrite a file in the task container; parent folders are created.",
+             ["path", "content"], path=S, content=S,
+             append={"type": "boolean", "description": "append instead of overwrite (write large files in parts)"})
+EDIT = tool("edit_file", "Replace exact text in a file; old_text must occur exactly once unless replace_all.",
+            ["path", "old_text", "new_text"], path=S, old_text=S, new_text=S, replace_all=B)
+APU = tool("calculate_apu", "Exact decimal unit-price analysis (APU) from task-sourced items. items_json: JSON array "
+           "of objects {description, unit, quantity (per output unit), unit_price (per same unit), optional "
+           "price_unit}. Percentages (plain numbers, optional %) apply in order: indirect on direct, financing on "
+           "direct+indirect, profit on direct+indirect+financing; no tax. Use only when this method matches the task.",
+           ["items_json"], items_json={"type": "string", "description": "JSON array of item objects"},
+           indirect_pct=S, financing_pct=S, profit_pct=S,
+           decimals={"type": "integer", "description": "optional rounded copy of the totals (0-10)"})
+
+
+def clip(text: str, limit: int = RESULT_CHARS) -> str:
+    if len(text) <= limit:
+        return text
+    half = limit // 2
+    return f"{text[:half]}\n[... {len(text) - limit} characters cut ...]\n{text[-half:]}"
+
+
+class ToolBox:
+    """The tools of one role in one task session."""
+
+    def __init__(self, session, evidence, mcp=None, *, writable: bool, apu: bool = True):
+        self.session, self.evidence, self.mcp = session, evidence, mcp
+        self.writable, self.apu = writable, apu
+        self.reserve = 0.0  # seconds before the deadline at which this step wraps up
+
+    def specs(self) -> list:
+        out = [BASH, READ] + ([WRITE, EDIT] if self.writable else []) + ([APU] if self.apu else [])
+        if self.mcp is not None:
+            out += self.mcp.specs(read_only=not self.writable)
+        return out
+
+    def path(self, path) -> str:
+        if not isinstance(path, str) or not path:
+            raise ValueError("path must be a non-empty string")
+        return path if path.startswith("/") else posixpath.join(self.session.workdir, path)
+
+    async def run(self, name: str, raw_arguments) -> tuple[str, str]:
+        """Returns (result text, canonical arguments JSON for the conversation history)."""
+        try:
+            args = json.loads(raw_arguments or "{}") if isinstance(raw_arguments, str) else raw_arguments
+            if not isinstance(args, dict):
+                raise TypeError("not a JSON object")
+            canonical = json.dumps(args, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            self.evidence.error(name, "invalid arguments")
+            return f"error: the arguments are not a JSON object ({exc}); send the call again", "{}"
+        self.evidence.call(name)
+        await self.session.log(f"tool: {name}")
+        try:
+            out = await self._dispatch(name, args)
+        except taskbridge.Cancelled:
+            raise
+        except ApuError as exc:
+            out = f"error: {exc}"
+        except taskbridge.TaskError as exc:
+            out = f"error: {exc}"
+        except (KeyError, TypeError, ValueError, AttributeError, UnicodeError, OverflowError) as exc:
+            out = f"error: {type(exc).__name__}: {exc}"
+        except Exception as exc:  # pylint: disable=broad-exception-caught  # a tool bug must not end the task
+            out = f"error: internal tool failure ({type(exc).__name__}); try another approach"
+        if out.startswith("error:"):
+            self.evidence.error(name, out[7:])
+        return clip(out), canonical
+
+    async def _dispatch(self, name: str, args: dict) -> str:
+        if name == "bash":
+            command = args.get("command")
+            if not isinstance(command, str) or not command.strip():
+                return "error: 'command' must be a non-empty string"
+            timeout = args.get("timeout_sec", BASH_DEFAULT)
+            timeout = BASH_DEFAULT if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) else timeout
+            left = self.session.time_left()
+            if left is not None:
+                timeout = min(timeout, max(5, left - self.reserve - BASH_MARGIN))
+            result = await self.session.exec(command, int(max(1, min(timeout, BASH_MAX))))
+            note = " (stopped: timed out)" if result.get("timed_out") else ""
+            note += " (output cut by the evaluator)" if result.get("truncated") else ""
+            return f"exit code {result.get('exit_code')}{note}\n{result.get('output', '')}"
+        if name == "read_file":
+            path = self.path(args.get("path"))
+            data = await self.session.read_file(path)
+            self.evidence.files_read.add(path)
+            return data.decode("utf-8", "replace")
+        if name in ("write_file", "edit_file"):
+            if not self.writable:
+                return f"error: this stage is read-only; {name} is not available"
+            path = self.path(args.get("path"))
+            if name == "write_file":
+                content = args.get("content")
+                if not isinstance(content, str):
+                    return "error: 'content' must be a string"
+                size = await self.session.write_file(path, content, bool(args.get("append")))
+            else:
+                old, new = args.get("old_text"), args.get("new_text")
+                if not isinstance(old, str) or not old or not isinstance(new, str):
+                    return "error: old_text (non-empty) and new_text must be strings"
+                text = (await self.session.read_file(path)).decode("utf-8")
+                count = text.count(old)
+                if count == 0:
+                    return "error: old_text was not found"
+                if count > 1 and not args.get("replace_all"):
+                    return f"error: old_text occurs {count} times; add context or set replace_all"
+                size = await self.session.write_file(path, text.replace(old, new))
+            self.evidence.files_written[path] = size
+            return f"wrote {size} bytes to {path}"
+        if name == "calculate_apu":
+            if not self.apu:
+                return "error: calculate_apu is not available"
+            if "items_json" not in args and "items" in args:
+                args["items_json"] = args["items"]
+            if "items_json" not in args:
+                return "error: items_json is required"
+            result = calculate_apu(args["items_json"], args.get("indirect_pct"), args.get("profit_pct"),
+                                   args.get("financing_pct"), args.get("decimals"))
+            return json.dumps(result, ensure_ascii=False)
+        if self.mcp is not None:
+            if name == "mcp_find" and self.mcp.catalog_mode:
+                return self.mcp.find(str(args.get("query", "")), read_only=not self.writable)
+            if name == "mcp_call" and self.mcp.catalog_mode:
+                return await self.mcp.call(str(args.get("tool", "")), args.get("arguments") or {},
+                                           read_only=not self.writable)
+            if name in self.mcp.tools:
+                return await self.mcp.call(name, args, read_only=not self.writable)
+        return f"error: there is no tool named {name}"

@@ -1,0 +1,6 @@
+"""HORUS PLE WebSocket entry point."""
+from harness import solve
+from taskbridge import run
+
+if __name__ == "__main__":
+    run(solve)
