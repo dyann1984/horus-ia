@@ -49,6 +49,11 @@ Se rellena **solo** a partir de `runs/<run>/results.json` del kit oficial. No se
 | EXP-003-A1 | 18-12-2026 | Ablación: verificaciones cruzadas desactivadas | Fallos inyectados detectados: 4/6 con verificaciones cruzadas, 2/6 sin ellas (Colebrook ×1,15 y ε-NTU erróneo solo los detectan las verificaciones cruzadas) | Se mantienen las verificaciones cruzadas |
 | EXP-003-A2 | 18-12-2026 | Fallos no detectados: Nq ×1,2 (compartido por todos los métodos de Nγ) e inercia de sección ×1,1 | Ninguna comprobación independiente cubre esos valores | Limitación documentada; candidatos a verificación por un segundo método en MAAT |
 | EXP-003-A3 | 18-12-2026 | Ablación de presupuesto de malla (viga con carga trapezoidal parcial y voladizo) | low 40 elementos, 2,8 ms; normal 159, 15 ms; high 479, 141 ms; momento igual a 1,7e-8; flecha máxima difiere 1,3e-4 (low) y 4,4e-5 (normal) respecto de high | Momentos y reacciones no dependen de la malla; la flecha máxima, sí (muestreo en nodos) |
+| EXP-004 | 18-12-2026 | MAAT: segundos métodos (Reissner, integración b(y)), AEGIS endurecido, caché LRU por SI | Validación MAAT **18/18 en corrida única** (commit 8fe3a2c); regresiones frente a PTAH: ninguna; fallos 12/12; fuzzing 34.945 llamadas, 0 defectos | Aceptado |
+| EXP-004-F1 | 18-12-2026 | Falsa alarma heredada: voladizo con momento puro daba GATE 3 FAIL (ruido FE 9,5e-6 N frente a un umbral basado en la carga neta 0) | Presente en la línea base PTAH (`v04`) sin reportar | Umbral escalado con Σ\|cargas\| y Σ\|M\|/L; pruebas añadidas |
+| EXP-004-F2 | 18-12-2026 | Fuzzer, primera corrida: 107 defectos (ZeroDivision en unidades, subnormales, TypeError en armaduras, NaN en eco) | Errores no controlados | Corregidos; 0 defectos en 5 semillas |
+| EXP-004-A1 | 18-12-2026 | Ablación de la clave de caché | 30/40 aciertos con la clave SI frente a 0/40 con la clave cruda; 29 frente a 58 ms | Clave SI |
+| EXP-004-A2 | 18-12-2026 | Ablación LRU frente a llenar y detener | Entrada frecuente tardía: 18/19 frente a 0/19 aciertos | LRU |
 | EXP-003-A4 | 18-12-2026 | Ablación de la caché de ORACLE (50 llamadas idénticas) | 22,7 ms con caché frente a 1049 ms sin ella | Se mantiene la caché por tarea |
 
 ## Límites de lo medido

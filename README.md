@@ -47,7 +47,7 @@ Fair play: no task-specific branching; never read graders or `artifacts/`; never
 1. KHEPRI: audit and official baseline (mission 001: `docs/MISION_001_KHEPRI_INFORME.md`).
 2. KHEPRI-1: stabilisation, MCP, adaptive core, HELIOS benchmark, infrastructure plan (`docs/MISION_002_KHEPRI1_INFORME.md`).
 3. PTAH: deterministic engineering engine and AEGIS verification (`docs/MISION_003_PTAH_INFORME.md`). PTAH results are automated checks, not professional engineering sign-off.
-4. MAAT: ablations and held-back validation.
+4. MAAT: second methods for PTAH, hardened AEGIS, ORACLE LRU cache, fuzzing and held-back validation (`docs/MISION_004_MAAT_INFORME.md`); `python bench/maat_lab.py`, `python bench/ptah_fuzz.py`.
 5. SEKHMET: budget-aware routing and context compression.
 6. RA: two-model evaluation and reproducible artifacts.
 7. ASCENDANT: final submission candidate.
