@@ -102,8 +102,10 @@ class Router(unittest.IsolatedAsyncioTestCase):
         t = [0.0]
         r2, _ = router({"a": [Err(503)] * 5}, breaker_after=2, cooldown=60, clock=lambda: t[0])
         for _ in range(2):
-            with self.assertRaises(NoProvider):
+            with self.assertRaises(Err):  # the provider's own error, so the harness waits and retries
                 await r2.create(messages=[])
+        with self.assertRaises(NoProvider):  # circuit open: nothing eligible
+            await r2.create(messages=[])
         self.assertTrue(r2.status()[0]["circuit_open"])
         t[0] = 61
         self.assertFalse(r2.status()[0]["circuit_open"])
@@ -136,6 +138,64 @@ class Router(unittest.IsolatedAsyncioTestCase):
         self.assertGreaterEqual(sum(t["status"] == "ok" for t in r.tracer.records), 3)
         self.assertEqual(r.tracer.records[-1]["tokens_in"], 100)  # usage captured from the stream
         self.assertTrue(r.status()[0]["circuit_open"])  # "down" skipped after 3 failures
+
+
+class RealProviderQuirks(unittest.IsolatedAsyncioTestCase):
+    """V3: behaviour needed against real providers (Groq) without calling them."""
+
+    async def test_reasoning_fields_stripped_and_output_capped(self):
+        p = prov("g", 0, strip_reasoning=True, max_output_tokens=100)
+        r, c = router({"g": [Reply()]}, [p])
+        msgs = [{"role": "system", "content": [{"type": "text", "text": "sys", "cache_control": {}}]},
+                {"role": "assistant", "content": "x", "reasoning_content": "secret thoughts", "thinking_blocks": [],
+                 "tool_calls": [{"id": "1", "type": "function", "extra_content": {"g": 1},
+                                 "function": {"name": "f", "arguments": "{}", "thought_signature": "s"}}]}]
+        await r.create(messages=msgs, max_completion_tokens=32000)
+        sent = c["g"].calls[0]
+        self.assertEqual(sent["messages"][0]["content"], "sys")
+        self.assertNotIn("reasoning_content", sent["messages"][1])
+        self.assertEqual(sent["messages"][1]["tool_calls"][0],
+                         {"id": "1", "type": "function", "function": {"name": "f", "arguments": "{}"}})
+        self.assertEqual(sent["max_completion_tokens"], 100)
+        self.assertIn("reasoning_content", msgs[1])  # the harness's own history is untouched
+
+    async def test_retry_after_opens_the_provider_and_errors_reach_the_harness(self):
+        import openai
+        t = [0.0]
+        e = Err(429)
+        e.response = type("R", (), {"headers": {"retry-after": "42"}})()
+        r, _ = router({"a": [e]}, clock=lambda: t[0])
+        with self.assertRaises(Err):
+            await r.create(messages=[])
+        self.assertTrue(r.status()[0]["circuit_open"])
+        t[0] = 43
+        self.assertFalse(r.status()[0]["circuit_open"])
+        self.assertTrue(issubclass(NoProvider, openai.APIError))
+        from phoenix.providers import BudgetExceeded
+        self.assertTrue(issubclass(BudgetExceeded, openai.APIError))
+        self.assertEqual(BudgetExceeded("x").status_code, 402)  # not retried by harness.recover
+
+    async def test_live_steps_grade_against_fixed_values(self):
+        from phoenix import live
+        r, _ = router({"a": [Reply("391"), Reply('{"a": 12.5, "b": 7.25, "sum": 19.75, "unit": "m"}'),
+                             Reply("392")]})
+        self.assertTrue((await live.step_basic(r))["pass"])
+        self.assertTrue((await live.step_structured(r))["pass"])
+        self.assertFalse((await live.step_basic(r))["pass"])
+        self.assertTrue(live.close(45.2, 45.0))
+        self.assertFalse(live.close(46, 45.0))
+
+    async def test_sandbox_session_confines_files(self):
+        import taskbridge
+        from phoenix.live import SandboxSession
+        s = SandboxSession("t")
+        self.addCleanup(s.close)
+        await s.write_file("results.json", '{"x": 1}')
+        self.assertEqual(await s.read_file(os.path.join(s.workdir, "results.json")), b'{"x": 1}')
+        with self.assertRaises(taskbridge.TaskError):
+            await s.write_file("../../escape.txt", "x")
+        with self.assertRaises(taskbridge.TaskError):
+            await s.read_file(os.path.abspath(__file__))
 
 
 class Jobs(unittest.IsolatedAsyncioTestCase):

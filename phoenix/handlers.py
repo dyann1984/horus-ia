@@ -67,6 +67,15 @@ def llm_probe_factory(router):
     return llm_probe
 
 
+def live_eval_factory(router):
+    async def live_eval(payload: dict) -> dict:
+        """Real-model evaluation (phoenix.live) through this service's router, so the panel shows its traces."""
+        from phoenix import live
+        tasks = [t for t in (payload.get("tasks") or ["beam"]) if t in live.TASKS][:3]
+        return await live.run(tasks, router=router)
+    return live_eval
+
+
 async def ple_task(payload: dict) -> dict:
     """Official PLE tasks are not run here: they need eval/run.py, Docker task images and the declared
     google-cloud model; results produced any other way are not valid artifacts (docs/rules.md)."""
@@ -78,6 +87,7 @@ def registry(router=None) -> dict:
     out = {"ptah": ptah, "selftest": selftest, "maat_lab": maat_lab, "ple_task": ple_task}
     if router is not None:
         out["llm_probe"] = llm_probe_factory(router)
+        out["live_eval"] = live_eval_factory(router)
     return out
 
 

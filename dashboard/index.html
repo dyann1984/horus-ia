@@ -61,7 +61,7 @@ function render(s) {
   $("jobcounts").innerHTML = ["queued", "running", "done", "failed"].map(k => kpi(c[k] || 0, {queued:"en cola", running:"en ejecución", done:"terminados", failed:"fallidos"}[k])).join("");
   $("alerts").innerHTML = s.alerts.map(a => `<li>${pill(a.level, a.level === "warning" ? "warn" : a.level === "error" ? "bad" : "info")} ${esc(a.text)}</li>`).join("") || "<li class='mute'>sin alertas</li>";
   $("jobs").innerHTML = "<tr><th>ID</th><th>Tipo</th><th>Estado</th><th>Intentos</th><th>Creado</th><th>Resultado / error</th></tr>" + s.jobs.recent.map(j =>
-    `<tr><td><code>${esc(j.id)}</code></td><td>${esc(j.kind)}</td><td>${pill(j.state, stateCls(j.state))}</td><td>${esc(j.attempts)}</td><td>${when(j.created)}</td><td class="mute">${esc(j.error ? j.error.split("\n")[0] : Array.isArray(j.result_summary) ? j.result_summary.join(" · ") : j.result_summary ? "AEGIS " + j.result_summary : "")}</td></tr>`).join("");
+    `<tr><td><code>${esc(j.id)}</code></td><td>${esc(j.kind)}</td><td>${pill(j.state, stateCls(j.state))}</td><td>${esc(j.attempts)}</td><td>${when(j.created)}</td><td class="mute">${esc(j.error ? j.error.split("\n")[0] : Array.isArray(j.result_summary) ? j.result_summary.join(" · ") : /^(PASS|FAIL|UNKNOWN)$/.test(j.result_summary || "") ? "AEGIS " + j.result_summary : (j.result_summary || ""))}</td></tr>`).join("");
   $("audit").innerHTML = "<tr><th>Hora</th><th>Evento</th><th>Detalle</th></tr>" + s.audit.slice().reverse().map(e => {
     const { ts, event, ...rest } = e;
     return `<tr><td>${when(ts)}</td><td>${esc(event)}</td><td class="mute">${esc(Object.entries(rest).map(([k, v]) => k + "=" + v).join(" "))}</td></tr>`;

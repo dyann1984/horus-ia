@@ -76,6 +76,22 @@ class App:
             return False
         return hmac.compare_digest(header[7:].encode(), self.token.encode())
 
+    def summary(self, jid):
+        """One short line of a finished job's result for the panel (no payloads)."""
+        job = self.store.get(jid)
+        r = (job or {}).get("result") or {}
+        if not isinstance(r, dict):
+            return None
+        if "passed" in r and "total" in r:
+            return f"{r['passed']}/{r['total']} live checks, {r.get('model')}"
+        if "summary" in r:
+            return r["summary"]
+        if "aegis" in r:
+            return r["aegis"]
+        if "reply" in r:
+            return str(r["reply"])[:80]
+        return None
+
     def status(self) -> dict:
         from ptah import CALCS
         disk = shutil.disk_usage(self.data_dir)
@@ -101,7 +117,8 @@ class App:
                        "tokens": self.router.budget.tokens, "max_tokens": self.router.budget.max_tokens},
             "resources": {"python": platform.python_version(), "platform": platform.platform(terse=True),
                           "cpus": os.cpu_count(), "disk_free_gb": round(disk.free / 1e9, 1)},
-            "jobs": {"counts": self.store.counts(), "recent": self.store.recent(25)},
+            "jobs": {"counts": self.store.counts(), "recent": [dict(j, result_summary=self.summary(j["id"]))
+                                                               for j in self.store.recent(25)]},
             "inference": {"calls": len(traces), "ok": len(ok),
                           "latency_ms_median": sorted(r["latency_ms"] for r in ok)[len(ok) // 2] if ok else None,
                           "tokens_in": sum(r["tokens_in"] for r in traces), "tokens_out": sum(r["tokens_out"] for r in traces),

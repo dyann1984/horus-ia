@@ -26,6 +26,8 @@ import os
 import time
 import uuid
 
+import openai
+
 RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504, 529}
 
 
@@ -41,6 +43,8 @@ class Provider:
     rpd: int = 50
     priority: int = 100  # lower first
     notes: str = ""
+    strip_reasoning: bool = False  # drop provider-specific reasoning fields from replayed assistant turns
+    max_output_tokens: int | None = None  # cap on max_completion_tokens (free tiers count it against TPM)
 
     @property
     def free(self) -> bool:
@@ -62,9 +66,9 @@ def default_catalog() -> list[Provider]:
     """
     cat = [
         Provider("groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY", "openai/gpt-oss-120b",
-                 rpm=30, rpd=1000, priority=10, notes="free tier; limits per model, organisation-wide"),
+                 rpm=30, rpd=1000, priority=10, strip_reasoning=True, max_output_tokens=8192, notes="free tier; limits per model, organisation-wide"),
         Provider("openrouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "openai/gpt-oss-120b:free",
-                 rpm=20, rpd=50, priority=20, notes=":free models only; 50 requests/day without purchased credits"),
+                 rpm=20, rpd=50, priority=20, strip_reasoning=True, max_output_tokens=8192, notes=":free models only; 50 requests/day without purchased credits"),
         Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/", "GEMINI_API_KEY",
                  "gemini-flash-latest", rpm=10, rpd=250, priority=30,
                  notes="AI Studio free tier (no billing); free-tier prompts may be used to improve Google "
@@ -85,12 +89,50 @@ def default_catalog() -> list[Provider]:
     return cat
 
 
-class BudgetExceeded(Exception):
-    status_code = None
+class BudgetExceeded(openai.APIError):
+    """Spending or token cap reached: not retried (the harness delivers what exists)."""
+    status_code = 402
+
+    def __init__(self, message):
+        super().__init__(message, request=None, body=None)
 
 
-class NoProvider(Exception):
+class NoProvider(openai.APIError):
+    """No provider can take the call right now (limits, circuit open): the harness retries after a wait."""
     status_code = 503
+
+    def __init__(self, message):
+        super().__init__(message, request=None, body=None)
+
+
+MESSAGE_KEYS = {"role", "content", "tool_calls", "tool_call_id", "name"}
+
+
+def sanitize(messages: list, strip: bool) -> list:
+    """Messages without provider-specific extras (e.g. reasoning_content, thinking blocks) another API rejects."""
+    if not strip:
+        return messages
+    out = []
+    for m in messages:
+        m2 = {k: v for k, v in m.items() if k in MESSAGE_KEYS}
+        if isinstance(m2.get("content"), list):  # cache_control blocks -> plain text
+            m2["content"] = "".join(b.get("text", "") for b in m2["content"] if isinstance(b, dict))
+        if m2.get("tool_calls"):
+            m2["tool_calls"] = [{"id": c.get("id"), "type": "function",
+                                 "function": {"name": c["function"].get("name"),
+                                              "arguments": c["function"].get("arguments") or "{}"}}
+                                for c in m2["tool_calls"]]
+        out.append(m2)
+    return out
+
+
+def retry_after(exc) -> float | None:
+    resp = getattr(exc, "response", None)
+    headers = getattr(resp, "headers", None) or {}
+    try:
+        return float(headers.get("retry-after"))
+    except (TypeError, ValueError):
+        return None
 
 
 @dataclasses.dataclass
@@ -224,7 +266,7 @@ class RouterClient:
     async def create(self, **request):
         trace_id = uuid.uuid4().hex[:12]
         req_hash = request_hash(request)
-        tried = []
+        tried, last = [], None
         for p in self.eligible():
             if self.budget.tokens >= self.budget.max_tokens:
                 raise BudgetExceeded("token budget for this run is used up")
@@ -234,9 +276,13 @@ class RouterClient:
             h.minute.append(now)
             h.day.append(now)
             started = now
+            req = {**request, "model": p.model, "messages": sanitize(request.get("messages", []), p.strip_reasoning)}
+            if p.max_output_tokens:
+                for k in ("max_completion_tokens", "max_tokens"):
+                    if k in req:
+                        req[k] = min(req[k], p.max_output_tokens)
             try:
-                result = await asyncio.wait_for(client.chat.completions.create(**{**request, "model": p.model}),
-                                                self.timeout)
+                result = await asyncio.wait_for(client.chat.completions.create(**req), self.timeout)
             except asyncio.TimeoutError:
                 self._fail(p)
                 self._record(trace_id, p, req_hash, started, "timeout")
@@ -251,7 +297,11 @@ class RouterClient:
                 if not retryable:
                     raise
                 self._fail(p)
+                wait = retry_after(exc)
+                if status == 429 and wait:
+                    h.open_until = max(h.open_until, self.clock() + min(wait, 300))
                 tried.append(f"{p.name}: {status or type(exc).__name__}")
+                last = exc
                 continue
             if request.get("stream"):
                 def done(usage, ok, p=p, started=started):
@@ -261,5 +311,7 @@ class RouterClient:
                 return _StreamWrap(result, done)
             self._record(trace_id, p, req_hash, started, "ok", getattr(result, "usage", None))
             return result
+        if last is not None and getattr(last, "status_code", None) is not None:
+            raise last  # the harness knows how to wait on the provider's own 429/5xx
         raise NoProvider("no eligible provider" + (f" (tried {', '.join(tried)})" if tried else
                                                    ": none configured within the budget and rate limits"))
