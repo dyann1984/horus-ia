@@ -251,8 +251,9 @@ async def inventory(session):
   return files
 
 
-DISCOVER_PRUNE = ("/proc", "/sys", "/dev", "/usr", "/lib", "/lib64", "/bin", "/sbin", "/etc", "/var", "/tmp",
-                  "/opt", "/root", "/home", "/run", "/boot", "/snap")
+# Paths a read-only find skips; nothing is written there.
+DISCOVER_PRUNE = ("/tmp", "/proc", "/sys", "/dev", "/usr", "/lib", "/lib64", "/bin", "/sbin", "/etc",  # nosec B108
+                  "/var", "/opt", "/root", "/home", "/run", "/boot", "/snap")
 
 
 async def discover(session, minutes):

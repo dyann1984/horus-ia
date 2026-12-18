@@ -67,6 +67,13 @@ class Docx(unittest.TestCase):
         r = g6("m.docx", docx("<w:p><w:r><w:t>Capacity [insert value] kPa</w:t></w:r></w:p>"))
         self.assertEqual(r["status"], "UNKNOWN")
 
+    def test_entity_expansion_rejected(self):
+        bomb = ('<?xml version="1.0"?><!DOCTYPE d [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;">]>'
+                f'<w:document {WNS}><w:body><w:p><w:r><w:t>&b;</w:t></w:r></w:p></w:body></w:document>')
+        r = g6("m.docx", pack({"[Content_Types].xml": CT, "word/document.xml": bomb}))
+        self.assertEqual(r["status"], "FAIL")
+        self.assertIn("DTD", " ".join(r["findings"]))
+
     def test_corrupt(self):
         self.assertEqual(g6("m.docx", b"PK\x03\x04garbage")["status"], "FAIL")
         bad = pack({"[Content_Types].xml": CT, "word/document.xml": "<w:document"})

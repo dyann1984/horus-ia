@@ -29,6 +29,7 @@ W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 S = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 XL_ERRORS = ("#REF!", "#DIV/0!", "#VALUE!", "#NAME?", "#N/A", "#NUM!", "#NULL!")
 BINARY_EXT = ("docx", "xlsx", "xlsm", "zip", "ifc", "pdf")
+DTD = re.compile(rb"<!DOCTYPE", re.I)
 
 
 def _combine(statuses):
@@ -67,7 +68,13 @@ def _open_zip(data: bytes, findings, statuses):
 
 def _xml(z, name, findings, statuses):
     try:
-        return ET.fromstring(z.read(name))
+        data = z.read(name)
+        if DTD.search(data[:4096]) or b"<!ENTITY" in data:
+            # OOXML parts never declare a DTD; one here is malformed or an entity-expansion attack
+            statuses.append(FAIL)
+            findings.append(f"{name} declares a DTD or entities (not allowed in OOXML); not parsed")
+            return None
+        return ET.fromstring(data)  # nosec B314 - DTDs and entities rejected above; expat resolves no external entities
     except KeyError:
         statuses.append(FAIL)
         findings.append(f"required part missing: {name}")

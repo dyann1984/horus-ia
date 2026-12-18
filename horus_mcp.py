@@ -28,7 +28,7 @@ TOP_K = 16  # tools exposed directly in catalog mode
 CATALOG_CHARS = 15_000
 CONNECT_TIMEOUT = 120
 CALL_TIMEOUT = 300
-SPILL_DIR = "/tmp/horus_mcp"
+SPILL_DIR = "/tmp/horus_mcp"  # nosec B108 - inside the per-task container, not on a shared host
 READ_VERBS = re.compile(
     r"^(get|list|read|search|find|query|view|describe|fetch|show|count|lookup|inspect|open|export|download|"
     r"render|preview|summar\w*|extract|check|validate|info|status|stat)(_|$)", re.I)
