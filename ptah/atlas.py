@@ -198,7 +198,10 @@ def beam(raw, budget: str = "normal") -> CalcResult:
         f, arm = _dist_resultant_left(d, L)
         mom_o -= f * (L - arm)
     mom_o += sum(c for _, c in moments) + sum(c for _, c in R_moms)
-    scale = max(abs(total_down), 1e-9) * max(L, 1e-9) + sum(abs(c) for _, c in moments)
+    # MAAT: noise scales from the absolute load magnitudes (opposing loads or pure moments give total_down ~ 0)
+    abs_down = sum(abs(P) for _, P in points) + sum(abs(f) for f, _ in (_dist_resultant_left(d, L) for d in dists))
+    fscale = max(abs_down, sum(abs(c) for _, c in moments) / max(L, 1e-9), 1.0)
+    scale = fscale * max(L, 1e-9) + sum(abs(c) for _, c in moments)
 
     r = CalcResult("beam", {}, "Euler-Bernoulli beam FE (Hermite cubic, consistent loads, Gauss-3); reactions = "
                    "K*d - F; V(x), M(x) from free-body equilibrium; sign: loads down +, M sagging +, reactions up +",
@@ -232,7 +235,7 @@ def beam(raw, budget: str = "normal") -> CalcResult:
             r.normative = True
     else:
         r.warnings.append("EI not given: deflections not computed (reactions of indeterminate beams assume uniform EI)")
-    r.check("phys:sum Fy = 0", abs(sum_fy) <= 1e-7 * max(abs(total_down), 1.0), f"residual {sum_fy:.3g} N")
+    r.check("phys:sum Fy = 0", abs(sum_fy) <= 1e-7 * fscale, f"residual {sum_fy:.3g} N")
     r.check("phys:sum M = 0", abs(mom_o) <= 1e-7 * max(scale, 1.0), f"residual {mom_o:.3g} N*m")
     r.check("geom:supports and loads within the beam", True, "validated on input")
     # independent method for determinate layouts: reactions from statics alone
@@ -245,14 +248,24 @@ def beam(raw, budget: str = "normal") -> CalcResult:
         (x1, _), (x2, _) = kinds
         r2 = m_loads(x1) / (x2 - x1)
         r1 = total_down - r2
-        r.cross("reaction at first support", fe.get(round(nodes[node_of(x1)], 12), 0.0), r1, "statics", 1e-6, 1e-6 * max(abs(total_down), 1.0))
-        r.cross("reaction at second support", fe.get(round(nodes[node_of(x2)], 12), 0.0), r2, "statics", 1e-6, 1e-6 * max(abs(total_down), 1.0))
+        r.cross("reaction at first support", fe.get(round(nodes[node_of(x1)], 12), 0.0), r1, "statics", 1e-6, fscale)
+        r.cross("reaction at second support", fe.get(round(nodes[node_of(x2)], 12), 0.0), r2, "statics", 1e-6, fscale)
     elif len(kinds) == 1 and kinds[0][1] == "fixed":
         xf = kinds[0][0]
-        r.cross("fixed-support force", fe.get(round(nodes[node_of(xf)], 12), 0.0), total_down, "statics", 1e-6, 1e-6 * max(abs(total_down), 1.0))
-        r.cross("fixed-support moment", R_moms[0][1] if R_moms else 0.0, m_loads(xf), "statics", 1e-6, 1e-6 * max(abs(total_down), 1.0))
+        r.cross("fixed-support force", fe.get(round(nodes[node_of(xf)], 12), 0.0), total_down, "statics", 1e-6, fscale)
+        r.cross("fixed-support moment", R_moms[0][1] if R_moms else 0.0, m_loads(xf), "statics", 1e-6, scale)
     r.warnings += [f"unused input '{k}'" for k in i.unused()]
     return r
+
+
+def _coord(c, where: str) -> float:
+    """A plain number (its unit is length_unit / force_unit); MAAT: anything else is an input error."""
+    if isinstance(c, bool) or not isinstance(c, (int, float, str)):
+        raise PtahError(f"{where}: expected a number, got {type(c).__name__}")
+    try:
+        return float(c)
+    except ValueError:
+        raise PtahError(f"{where}: {c!r} is not a number") from None
 
 
 def truss2d(raw, budget: str = "normal") -> CalcResult:
@@ -270,7 +283,7 @@ def truss2d(raw, budget: str = "normal") -> CalcResult:
         p = raw_nodes[k]
         if not (isinstance(p, list) and len(p) == 2):
             raise PtahError(f"node {k}: coordinates must be [x, y]")
-        xy[k] = tuple(Quantity(float(c), unit_len).si for c in p)
+        xy[k] = tuple(Quantity(_coord(c, f"node {k}"), unit_len).si for c in p)
     E0 = i.q("E", "Pa", positive=True, required=False)
     A0 = i.q("A", "m^2", positive=True, required=False)
     members = []
@@ -307,8 +320,8 @@ def truss2d(raw, budget: str = "normal") -> CalcResult:
     for k, f in loads.items():
         if str(k) not in index or not (isinstance(f, list) and len(f) == 2):
             raise PtahError(f"load at {k}: unknown node or not [Fx, Fy]")
-        F[2 * index[str(k)]] += Quantity(float(f[0]), fu).si
-        F[2 * index[str(k)] + 1] += Quantity(float(f[1]), fu).si
+        F[2 * index[str(k)]] += Quantity(_coord(f[0], f"load at {k}"), fu).si
+        F[2 * index[str(k)] + 1] += Quantity(_coord(f[1], f"load at {k}"), fu).si
     supports = i.get("supports") or {}
     fixed = set()
     for k, kind in (supports.items() if isinstance(supports, dict) else []):
@@ -473,6 +486,65 @@ def _props(shape, rects, depth, circ):
             "tau_factor": None, "Q_na": Q, "b_na": b_na}
 
 
+def props_by_integration(rects, depth, circ, panels: int = 400):
+    """Independent method (MAAT): A, yc and I by integrating the width profile b(y) over the depth.
+
+    Rectangles: b(y) is piecewise constant between edges, so 2-point Gauss per interval is exact.
+    Circles: substitution y = R sin t and composite Simpson in t (smooth integrand).
+    """
+    if circ:
+        D, di = circ
+
+        def disk(R):
+            n = panels
+            h = math.pi / n
+            m0 = m2 = z = 0.0
+            for k in range(n + 1):
+                t = -math.pi / 2 + k * h
+                w = 1 if k in (0, n) else (4 if k % 2 else 2)
+                c = math.cos(t)
+                m0 += w * 2 * R * R * c * c
+                m2 += w * 2 * R ** 4 * math.sin(t) ** 2 * c * c
+                z += w * 2 * R ** 3 * abs(math.sin(t)) * c * c
+            return m0 * h / 3, m2 * h / 3, z * h / 3
+        a1, i1, z1 = disk(D / 2)
+        a2, i2, z2 = disk(di / 2) if di else (0.0, 0.0, 0.0)
+        return {"A": a1 - a2, "yc": D / 2, "I": i1 - i2, "Z": z1 - z2}
+    edges = sorted({e for b, h, y in rects for e in (y - h / 2, y + h / 2)})
+    g = 1 / math.sqrt(3)
+    m0 = m1 = m2 = 0.0
+    for lo, hi in zip(edges, edges[1:]):
+        mid, half = (lo + hi) / 2, (hi - lo) / 2
+        width = sum(b for b, h, y in rects if y - h / 2 <= mid <= y + h / 2)
+        for s in (-g, g):
+            yy = mid + s * half
+            m0 += width * half
+            m1 += width * half * yy
+            m2 += width * half * yy * yy
+    yc = m1 / m0
+    # plastic modulus: equal-area axis from the cumulative area, then the first moment of |y - yp| (linear per piece)
+    target, acc, yp = m0 / 2, 0.0, edges[0]
+    pieces = []
+    for lo, hi in zip(edges, edges[1:]):
+        width = sum(b for b, h, y in rects if y - h / 2 <= (lo + hi) / 2 <= y + h / 2)
+        pieces.append((lo, hi, width))
+        if acc < target <= acc + width * (hi - lo) and width > 0:
+            yp = lo + (target - acc) / width
+        acc += width * (hi - lo)
+    z = 0.0
+    for lo, hi, width in pieces:
+        for a, b in ((lo, min(hi, yp)), (max(lo, yp), hi)):
+            if b > a:
+                z += width * (b - a) * abs((a + b) / 2 - yp)
+    return {"A": m0, "yc": yc, "I": m2 - m0 * yc * yc, "Z": z}
+
+
+def _cross_section(r, p, rects, depth, circ):
+    alt = props_by_integration(rects, depth, circ)
+    for key, label in (("A", "area"), ("yc", "centroid"), ("I", "second moment of area"), ("Z", "plastic modulus")):
+        r.cross(label, p[key], alt[key], "integration of the width profile b(y)", 1e-7, 1e-18)
+
+
 def section_properties(raw) -> CalcResult:
     i = Inputs(raw)
     shape, rects, depth, circ = _rects(i)
@@ -488,6 +560,7 @@ def section_properties(raw) -> CalcResult:
         record_inputs(raw, ("shape", "b", "h", "bf", "tf", "d", "tw", "D", "Di", "rects")),
         assumptions=["bending about the horizontal axis; fillets and root radii ignored"],
         uncertainty="Exact for the idealised geometry.")
+    _cross_section(r, p, rects, depth, circ)
     r.check("phys:I > 0 and A > 0", p["I"] > 0 and p["A"] > 0)
     r.check("geom:centroid inside depth", 0 < p["yc"] < depth)
     r.check("phys:Z >= S_min (shape factor >= 1)", p["Z"] >= min(p["S_top"], p["S_bot"]) * (1 - 1e-9))

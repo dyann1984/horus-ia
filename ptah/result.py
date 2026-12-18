@@ -80,5 +80,32 @@ def record_inputs(raw: dict, names) -> dict:
         src = v.get("source") if isinstance(v, dict) else None
         if isinstance(v, dict):
             v = {k: x for k, x in v.items() if k != "source"}
-        out[n] = {"value": v, "source": src or "not stated"}
+        out[n] = {"value": _echo(v), "source": src if stated_source(src) else "not stated"}
     return out
+
+
+NO_SOURCE = {"", "none", "n/a", "na", "nil", "null", "unknown", "not stated", "not given", "tbd", "todo", "?", "-",
+             "--", "assumed", "assumption", "guess", "estimate", "x", "source"}
+
+
+def stated_source(src) -> bool:
+    """MAAT: a source counts only when it is a non-trivial string, not a placeholder."""
+    if not isinstance(src, str):
+        return False
+    s = src.strip().strip(".").lower()
+    return len(s) >= 3 and s not in NO_SOURCE and any(c.isalpha() for c in s)
+
+
+def _echo(v, depth: int = 0):
+    """Echo of a raw input that is always JSON-serialisable and finite."""
+    if depth > 20:
+        return "<nested too deeply>"
+    if isinstance(v, float) and not math.isfinite(v):
+        return repr(v)
+    if isinstance(v, dict):
+        return {str(k): _echo(x, depth + 1) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_echo(x, depth + 1) for x in v]
+    if isinstance(v, str) and len(v) > 500:
+        return v[:500] + "..."
+    return v

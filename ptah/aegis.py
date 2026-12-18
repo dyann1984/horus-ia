@@ -13,7 +13,9 @@ import io
 import json
 import re
 
-from ptah.result import DISCLAIMER, FAIL, NOT_APPLICABLE, PASS, UNKNOWN, CalcResult
+import math
+
+from ptah.result import DISCLAIMER, FAIL, NOT_APPLICABLE, PASS, UNKNOWN, CalcResult, stated_source
 from ptah.units import UnitError, as_q
 
 GATES = ("GATE 1 documentary evidence", "GATE 2 formulas and units", "GATE 3 physical consistency",
@@ -82,6 +84,10 @@ def gate1(result: CalcResult):
 def gate2(result: CalcResult, claims, tol: float):
     findings = ["inputs passed dimensional analysis and range checks; formula: " + result.formula[:160]]
     statuses = [PASS]
+    bad = _non_finite(result.outputs)
+    if bad:
+        statuses.append(FAIL)
+        findings.append(f"non-finite outputs: {', '.join(bad[:5])}")
     for name, claim in (claims or {}).items():
         got = _output_si(result, str(name))
         if got is None:
@@ -95,6 +101,10 @@ def gate2(result: CalcResult, claims, tol: float):
             statuses.append(FAIL)
             findings.append(f"claim '{name}': {exc}")
             continue
+        if not (math.isfinite(c) and math.isfinite(value)):
+            statuses.append(FAIL)
+            findings.append(f"claim '{name}': non-finite value")
+            continue
         scale = max(abs(value), abs(c), 1e-12)
         rel = abs(c - value) / scale
         ok = rel <= tol
@@ -102,6 +112,24 @@ def gate2(result: CalcResult, claims, tol: float):
         findings.append(f"claim '{name}': {'matches' if ok else 'DOES NOT match'} the recomputed value "
                         f"({c:.6g} vs {value:.6g} {si_unit}, relative difference {rel:.2g}, tolerance {tol:g})")
     return _gate(combine(statuses), findings)
+
+
+def _non_finite(node, path: str = "") -> list:
+    """Dotted paths of NaN/Inf numbers anywhere in the outputs (MAAT)."""
+    if isinstance(node, float) and not math.isfinite(node):
+        return [path or "<root>"]
+    if isinstance(node, dict):
+        return [p for k, v in node.items() for p in _non_finite(v, f"{path}.{k}" if path else str(k))]
+    if isinstance(node, list):
+        return [p for i, v in enumerate(node) for p in _non_finite(v, f"{path}.{i}" if path else str(i))]
+    return []
+
+
+def _non_finite_number(cell: str) -> bool:
+    try:
+        return not math.isfinite(float(cell))
+    except ValueError:
+        return False
 
 
 def _checks(result: CalcResult, prefix: str):
@@ -140,7 +168,7 @@ def gate4(result: CalcResult, limits):
             items.append((FAIL, f"limit on {name}: {exc}"))
             continue
         ok = OPS[op](value, bound)
-        src = lim.get("source")
+        src = lim.get("source") if stated_source(lim.get("source")) else None
         status = (PASS if src else UNKNOWN) if ok else FAIL
         items.append((status, f"{name} {op} {bound:.6g} {si_unit}: {'met' if ok else 'NOT met'} "
                               f"(value {value:.6g}); source: {src or 'not stated - compliance cannot be established'}"))
@@ -249,7 +277,7 @@ def deliverable_integrity(path: str, size, text) -> dict:
         else:
             findings.append(f"{len(rows)} rows x {widths.pop() if widths else 0} columns")
         cells = [c.strip().lower() for r in rows for c in r]
-        if any(c in ("nan", "inf", "-inf", "infinity") for c in cells):
+        if any(c in ("nan", "inf", "-inf", "infinity", "+inf", "-infinity") or _non_finite_number(c) for c in cells):
             statuses.append(FAIL)
             findings.append("non-finite numbers in table")
     if not text.strip():

@@ -130,7 +130,11 @@ def _parse(expr: str):
             if op == "*":
                 f, d = f * f2, tuple(a + b for a, b in zip(d, d2))
             else:
+                if f2 == 0:
+                    raise UnitError(f"division by zero in unit {expr!r}")
                 f, d = f / f2, tuple(a - b for a, b in zip(d, d2))
+        if f == 0:
+            raise UnitError(f"unit {expr!r} has a zero scale factor")
         return f, d
 
     result = product()
@@ -146,6 +150,9 @@ def unit_info(unit: str):
 def dims_str(dims) -> str:
     parts = [f"{n}^{p}" if p != 1 else n for n, p in zip(("m", "kg", "s", "A", "K", "mol", "cd"), dims) if p]
     return "*".join(parts) or "1"
+
+
+SI_MIN, SI_MAX = 1e-150, 1e150
 
 
 class Quantity:
@@ -168,6 +175,10 @@ class Quantity:
         else:
             f, d = _parse(unit)
             self.si, self.dims = float(value) * f, d
+        # MAAT: magnitudes far outside any engineering quantity underflow or overflow in powers
+        if self.si != 0 and not SI_MIN <= abs(self.si) <= SI_MAX:
+            raise UnitError(f"magnitude {self.si:.3g} (SI) is outside the supported range "
+                            f"[{SI_MIN:g}, {SI_MAX:g}]")
 
     @classmethod
     def of(cls, si_value, dims):

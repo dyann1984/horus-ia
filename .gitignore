@@ -41,3 +41,6 @@ desktop.ini
 bench/results/
 
 # NOTE: never ignore artifacts/ - the official exporter writes it and it must be committed.
+
+# Original HORUS V01 KHEPRI backup archive (kept on disk, not versioned)
+HORUS_V01_KHEPRI.zip

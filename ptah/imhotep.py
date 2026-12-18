@@ -30,6 +30,15 @@ def bearing_factors(phi_rad: float):
     return nq, nc, ng
 
 
+def bearing_factors_reissner(phi_rad: float):
+    """Independent form: tan^2(45 + phi/2) = (1 + sin phi)/(1 - sin phi); Nc limit by series near 0."""
+    s = math.sin(phi_rad)
+    nq = (1 + s) / (1 - s) * math.exp(math.pi * math.tan(phi_rad))
+    if abs(phi_rad) < 1e-9:
+        return nq, math.pi + 2
+    return nq, (nq - 1) * math.cos(phi_rad) / s
+
+
 def bearing_capacity(raw) -> CalcResult:
     """General bearing capacity of a shallow footing under vertical, centred load."""
     i = Inputs(raw)
@@ -92,6 +101,10 @@ def bearing_capacity(raw) -> CalcResult:
     for m in others:
         alt = c * nc * sc * dc + q * nq * sq * dq + 0.5 * gamma * B * ngs[m] * sg * dg
         r.cross("q_ult", qu.to("kPa"), alt.to("kPa"), f"N_gamma {m}", 0.25)
+    # MAAT: independent recomputation of Nq and Nc (Reissner form, separate code path)
+    nq_alt, nc_alt = bearing_factors_reissner(phi)
+    r.cross("Nq", nq, nq_alt, "Reissner (1+sin phi)/(1-sin phi) e^(pi tan phi)", 1e-9)
+    r.cross("Nc", nc, nc_alt, "Prandtl Nc from the Reissner Nq (limit 2+pi at phi = 0)", 1e-9)
     r.check("phys:q_ult >= overburden", qu >= q, "ultimate capacity is not below the overburden pressure")
     r.check("geom:B <= L", shape != "rectangle" or B <= L)
     if k > 1 and use_depth:
