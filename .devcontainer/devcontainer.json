@@ -2,7 +2,7 @@
   "name": "HORUS PHOENIX",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
   "features": {
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+    "ghcr.io/devcontainers/features/docker-in-docker:2": { "moby": false }
   },
   "postCreateCommand": "python -m pip install -r requirements.txt",
   "forwardPorts": [8080],
@@ -10,12 +10,6 @@
     "8080": { "label": "HORUS PHOENIX panel", "onAutoForward": "notify" }
   },
   "containerEnv": {
-    "HORUS_MAX_USD": "0",
-    "HORUS_BIND": "127.0.0.1"
-  },
-  "remoteEnv": {
-    "HORUS_ADMIN_TOKEN": "${localEnv:HORUS_ADMIN_TOKEN}",
-    "GROQ_API_KEY": "${localEnv:GROQ_API_KEY}",
-    "OPENROUTER_API_KEY": "${localEnv:OPENROUTER_API_KEY}"
+    "HORUS_MAX_USD": "0"
   }
 }
