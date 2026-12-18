@@ -14,6 +14,7 @@
 | `horus_tools.py` | `bash`, `read_file`, `write_file`, `edit_file`, `calculate_apu` and MCP tools; a bad call returns an error to the model and never ends the task |
 | `horus_core.py` | MIDAS: exact decimal APU (list or JSON string input, unit, limit and precision checks) |
 | `horus_evidence.py` | Per-task working memory, in RAM only, dropped when the task ends |
+| `ptah/` | PTAH deterministic engine: 26 unit-checked calculators (IMHOTEP, ATLAS, TESLA, VULCAN, MIDAS), AEGIS six-gate verification (PASS/FAIL/UNKNOWN/NOT APPLICABLE), ORACLE per-task cache and budget; exposed as the `ptah_calc` tool for active roles only |
 | `taskbridge.py` | Official protocol implementation (logging minimised) |
 
 Roles are prompt briefs and tool permissions inside one conversation per stage, not separate agents. Stages share a compact factual digest, not transcripts. The final message is the worker's result. It never claims a review that did not happen, and it lists the reviewer's open items only when they were not addressed.
@@ -25,6 +26,8 @@ Python 3.12 in the official build; local tests also pass on 3.13.
 python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\...
 python -m unittest discover -s tests -v       # unit, MCP mock, integration, WebSocket end-to-end, regression
 python bench/run_bench.py --tasks 30          # synthetic benchmark; appends to experiments/registro.jsonl
+python bench/ptah_lab.py                      # PTAH lab: dev/validation analytic cases, units, metamorphic, ablations
+python bench/compat_audit.py                  # static Python 3.12 / serve-container compatibility audit
 ```
 The benchmark uses a scripted model: it measures harness behaviour and overhead, not engineering score. See `experiments/README.md`.
 
@@ -43,7 +46,7 @@ Fair play: no task-specific branching; never read graders or `artifacts/`; never
 
 1. KHEPRI: audit and official baseline (mission 001: `docs/MISION_001_KHEPRI_INFORME.md`).
 2. KHEPRI-1: stabilisation, MCP, adaptive core, HELIOS benchmark, infrastructure plan (`docs/MISION_002_KHEPRI1_INFORME.md`).
-3. PTAH: task-driven deterministic engineering verifiers.
+3. PTAH: deterministic engineering engine and AEGIS verification (`docs/MISION_003_PTAH_INFORME.md`). PTAH results are automated checks, not professional engineering sign-off.
 4. MAAT: ablations and held-back validation.
 5. SEKHMET: budget-aware routing and context compression.
 6. RA: two-model evaluation and reproducible artifacts.

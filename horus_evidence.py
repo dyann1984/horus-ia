@@ -20,6 +20,7 @@ class Evidence:
     errors: list = dataclasses.field(default_factory=list)  # (tool, short reason)
     notes: list = dataclasses.field(default_factory=list)  # deterministic findings (OSIRIS, triage)
     deliverable_check: dict = dataclasses.field(default_factory=dict)  # path -> size or None (missing)
+    integrity: dict = dataclasses.field(default_factory=dict)  # path -> AEGIS GATE 6 {"status", "findings"}
 
     def call(self, name: str) -> None:
         self.tool_calls[name] = self.tool_calls.get(name, 0) + 1
@@ -43,6 +44,11 @@ class Evidence:
             empty = [p for p, s in self.deliverable_check.items() if s == 0]
             lines.append(f"Deliverable check: {len(self.deliverable_check)} checked, "
                          f"missing: {missing or 'none'}, empty: {empty or 'none'}")
+        if self.integrity:
+            flagged = [f"{p}: {v['status']} ({'; '.join(v['findings'])[:200]})" for p, v in self.integrity.items()
+                       if v["status"] != "PASS"]
+            lines.append(f"AEGIS GATE 6 (file integrity): {len(self.integrity)} files checked; "
+                         + ("issues: " + " | ".join(flagged[:10]) if flagged else "no issues found"))
         if self.tool_calls:
             lines.append("Tool use: " + ", ".join(f"{k}x{v}" for k, v in sorted(self.tool_calls.items())))
         if self.errors:

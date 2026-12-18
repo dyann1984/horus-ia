@@ -28,6 +28,22 @@ class TestRegression(unittest.TestCase):
         self.assertEqual(before - after, set())
         self.assertGreaterEqual(now["recall_required"], self.baseline["router"]["recall_required"])
 
+    def test_ptah_lab_against_its_baseline(self):
+        import ptah_lab
+        with open(os.path.join(ROOT, "bench", "ptah_baseline.json"), encoding="utf-8") as f:
+            base = json.load(f)
+        for name in ("ptah_dev.json", "ptah_val.json"):
+            with open(os.path.join(ROOT, "bench", name), encoding="utf-8") as f:
+                cases = json.load(f)
+            acc = ptah_lab.accuracy(cases["analytic"])
+            self.assertEqual(acc["passed"], acc["cases"], [r for r in acc["rows"] if not r["pass"]])
+            units = ptah_lab.unit_errors(cases["unit_errors"])
+            self.assertEqual(units["refused"], units["cases"])
+            ext = ptah_lab.extremes(cases["extremes"])
+            self.assertEqual(ext["passed"], ext["cases"], ext["rows"])
+        self.assertEqual(ptah_lab.metamorphic()["held"], base["metamorphic"]["held"])
+        self.assertGreaterEqual(ptah_lab.ablation_faults()["detected_full"], base["ablation_faults"]["detected_full"])
+
     def test_compare_flags(self):
         self.assertEqual(run_bench.compare(self.baseline, self.baseline), [])
         worse = json.loads(json.dumps(self.baseline))

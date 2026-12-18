@@ -44,6 +44,35 @@ APU = tool("calculate_apu", "Exact decimal unit-price analysis (APU) from task-s
            decimals={"type": "integer", "description": "optional rounded copy of the totals (0-10)"})
 
 
+def ptah_spec(engine) -> dict:
+    """The PTAH tool, listing only the calculators of the task's active roles (ORACLE selection)."""
+    return {"type": "function", "function": {"name": "ptah_calc", "description": (
+        "HORUS PTAH deterministic engineering engine: unit-checked calculation with formula, references, assumptions, "
+        "validity limits, cross-checks between independent methods and AEGIS verification gates (PASS, FAIL, UNKNOWN, "
+        "NOT APPLICABLE). Dimensional inputs need units ('12 kN', '250 mm', '20 degC', {\"value\": 3, \"unit\": "
+        "\"m\"}). Give every value from the task; nothing is assumed. To check numbers you or another engineer "
+        "reported, pass them as claims {output_name: value with unit}. limits: [{quantity, op, value, source}] "
+        "from the task or its standards; rules: geometric checks [{type min|max|range|sum_equals|ratio_max|ratio_min, "
+        "...}]. Results are automated checks, not a professional sign-off.\nCalculations:\n" + engine.catalog()),
+        "parameters": {"type": "object", "properties": {
+            "calc": {"type": "string", "enum": list(engine.allowed)},
+            "inputs": {"type": "object", "description": "inputs of the calculation (see list)"},
+            "claims": {"type": "object", "description": "optional: reported values to verify"},
+            "limits": {"type": "array", "items": {"type": "object"}, "description": "optional limits with sources"},
+            "rules": {"type": "array", "items": {"type": "object"}, "description": "optional geometric rules"},
+            "claim_tol": {"type": "number", "description": "relative tolerance for claims (default 0.001)"}},
+            "required": ["calc", "inputs"]}}}
+
+
+def _json_arg(value, name):
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except ValueError as exc:
+            raise ValueError(f"{name} is not valid JSON: {exc}") from exc
+    return value
+
+
 def clip(text: str, limit: int = RESULT_CHARS) -> str:
     if len(text) <= limit:
         return text
@@ -54,13 +83,15 @@ def clip(text: str, limit: int = RESULT_CHARS) -> str:
 class ToolBox:
     """The tools of one role in one task session."""
 
-    def __init__(self, session, evidence, mcp=None, *, writable: bool, apu: bool = True):
+    def __init__(self, session, evidence, mcp=None, *, writable: bool, apu: bool = True, engine=None):
         self.session, self.evidence, self.mcp = session, evidence, mcp
-        self.writable, self.apu = writable, apu
+        self.writable, self.apu, self.engine = writable, apu, engine
         self.reserve = 0.0  # seconds before the deadline at which this step wraps up
 
     def specs(self) -> list:
         out = [BASH, READ] + ([WRITE, EDIT] if self.writable else []) + ([APU] if self.apu else [])
+        if self.engine is not None and self.engine.allowed:
+            out.append(ptah_spec(self.engine))
         if self.mcp is not None:
             out += self.mcp.specs(read_only=not self.writable)
         return out
@@ -149,6 +180,11 @@ class ToolBox:
             result = calculate_apu(args["items_json"], args.get("indirect_pct"), args.get("profit_pct"),
                                    args.get("financing_pct"), args.get("decimals"))
             return json.dumps(result, ensure_ascii=False)
+        if name == "ptah_calc" and self.engine is not None:
+            out = self.engine.run(str(args.get("calc", "")), _json_arg(args.get("inputs"), "inputs"),
+                                  _json_arg(args.get("claims"), "claims"), _json_arg(args.get("limits"), "limits"),
+                                  _json_arg(args.get("rules"), "rules"), args.get("claim_tol"))
+            return json.dumps(out, ensure_ascii=False, allow_nan=False, default=str)
         if self.mcp is not None:
             if name == "mcp_find" and self.mcp.catalog_mode:
                 return self.mcp.find(str(args.get("query", "")), read_only=not self.writable)
