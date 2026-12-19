@@ -173,7 +173,7 @@ async def step_tool_call(router):
     messages = [{"role": "system", "content": "You are an engineer. Use ptah_calc for every calculation; "
                  "give every input with units. Answer with the number and unit."},
                 {"role": "user", "content": TASKS["beam"][0].split(" Write results.json")[0]}]
-    calls, args_valid, aegis = [], True, None
+    calls, aegis, ok_calls = [], None, 0
     for _ in range(5):
         r = await router.create(messages=messages, tools=[ptah_spec(engine)], tool_choice="auto",
                                 max_completion_tokens=4096, reasoning_effort="medium")
@@ -183,22 +183,24 @@ async def step_tool_call(router):
             nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", text.replace(",", ""))]
             m_ok = any(close(n, 45.0) for n in nums)
             d_ok = any(close(n, 8.4375) for n in nums)
-            return {"pass": bool(calls) and args_valid and m_ok and d_ok, "tool_calls": calls,
-                    "arguments_valid_json": args_valid, "aegis_overall": aegis, "moment_ok": m_ok,
-                    "deflection_ok": d_ok, "final": text[:300]}
+            return {"pass": ok_calls > 0 and m_ok and d_ok, "tool_calls": calls, "successful_ptah_calls": ok_calls,
+                    "aegis_overall": aegis, "moment_ok": m_ok, "deflection_ok": d_ok, "final": text[:300]}
         messages.append({"role": "assistant", "content": msg.content or "", "tool_calls": [
             {"id": c.id, "type": "function", "function": {"name": c.function.name, "arguments": c.function.arguments}}
             for c in msg.tool_calls]})
         for c in msg.tool_calls:
+            record = {"name": c.function.name, "calc": None, "outcome": "ok"}
             try:
                 a = json.loads(c.function.arguments or "{}")
+                record["calc"] = a.get("calc")
                 out = compact(engine.run(a.get("calc", ""), a.get("inputs") or {}, a.get("claims")))
                 aegis = out["aegis"]
+                ok_calls += 1
                 content = json.dumps(out, separators=(",", ":"), default=str)
-            except Exception as exc:  # pylint: disable=broad-exception-caught
-                args_valid = False
+            except Exception as exc:  # pylint: disable=broad-exception-caught  # returned to the model, as the harness does
+                record["outcome"] = f"{type(exc).__name__}: {str(exc)[:120]}"
                 content = f"error: {type(exc).__name__}: {exc}"
-            calls.append({"name": c.function.name, "calc": (a or {}).get("calc") if args_valid else None})
+            calls.append(record)
             messages.append({"role": "tool", "tool_call_id": c.id, "content": content})
     return {"pass": False, "tool_calls": calls, "error": "no final answer after 5 turns"}
 

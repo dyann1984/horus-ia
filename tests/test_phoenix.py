@@ -175,6 +175,32 @@ class RealProviderQuirks(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(issubclass(BudgetExceeded, openai.APIError))
         self.assertEqual(BudgetExceeded("x").status_code, 402)  # not retried by harness.recover
 
+    async def test_groq_tool_use_failed_is_retryable(self):
+        """Live V3 run: Groq rejects a malformed tool call from the model (400 / stream error tool_use_failed)."""
+        import openai
+        from horus_llm import StreamCut
+
+        class Broken:
+            def __aiter__(self):
+                return self._g()
+
+            async def _g(self):
+                yield type("Chunk", (), {"usage": None})()
+                raise openai.APIError("Failed to parse tool call arguments as JSON", request=None,
+                                      body={"code": "tool_use_failed"})
+        r, _ = router({"a": [Broken()]})
+        stream = await r.create(messages=[], stream=True)
+        with self.assertRaises(StreamCut):
+            async for _ in stream:
+                pass
+        bad = Err(400)
+        bad.args = ("Error code: 400 - tool_use_failed in org_01abcDEF",)
+        r2, _ = router({"a": [bad]})
+        with self.assertRaises(openai.APIError) as ctx:
+            await r2.create(messages=[])
+        self.assertGreaterEqual(ctx.exception.status_code, 500)  # harness.recover retries it
+        self.assertNotIn("org_01abcDEF", json.dumps(r2.tracer.records))
+
     async def test_live_steps_grade_against_fixed_values(self):
         from phoenix import live
         r, _ = router({"a": [Reply("391"), Reply('{"a": 12.5, "b": 7.25, "sum": 19.75, "unit": "m"}'),

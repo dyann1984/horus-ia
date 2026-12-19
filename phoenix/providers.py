@@ -23,6 +23,7 @@ import dataclasses
 import hashlib
 import json
 import os
+import re
 import time
 import uuid
 
@@ -126,6 +127,15 @@ def sanitize(messages: list, strip: bool) -> list:
     return out
 
 
+GLITCH = re.compile(r"tool_use_failed|failed to parse tool call|failed to call a function", re.I)
+ORG_ID = re.compile(r"\borg_[A-Za-z0-9]+")
+
+
+def generation_glitch(exc) -> bool:
+    """A malformed tool call produced by the model (Groq: tool_use_failed): sampling again usually fixes it."""
+    return bool(GLITCH.search(f"{getattr(exc, 'code', '')} {getattr(exc, 'message', '')} {exc}"))
+
+
 def retry_after(exc) -> float | None:
     resp = getattr(exc, "response", None)
     headers = getattr(resp, "headers", None) or {}
@@ -197,6 +207,11 @@ class _StreamWrap:
                 self.usage = getattr(chunk, "usage", None) or self.usage
                 yield chunk
             ok = True
+        except openai.APIError as exc:
+            if generation_glitch(exc):
+                from horus_llm import StreamCut  # retried by the harness with the same request
+                raise StreamCut(f"provider could not parse the model's tool call: {str(exc)[:120]}") from exc
+            raise
         finally:
             self.done(self.usage, ok)
 
@@ -255,7 +270,7 @@ class RouterClient:
         self.tracer.write({"ts": time.time(), "trace_id": trace_id, "provider": p.name, "model": p.model,
                            "status": status, "latency_ms": round(latency, 1), "tokens_in": tin, "tokens_out": tout,
                            "cost_usd": None if cost == float("inf") else round(cost, 6), "request": req_hash,
-                           "error": error})
+                           "error": ORG_ID.sub("org_[redacted]", error) if error else error})
 
     def _fail(self, p):
         h = self.health[p.name]
@@ -290,7 +305,10 @@ class RouterClient:
                 continue
             except Exception as exc:  # pylint: disable=broad-exception-caught
                 status = getattr(exc, "status_code", None)
-                retryable = status in RETRYABLE_STATUS or status is None and type(exc).__name__ in (
+                if status == 400 and generation_glitch(exc):
+                    status = 422  # model output glitch, not a bad request: let the harness sample again
+                    exc = type("ToolUseFailed", (openai.APIError,), {"status_code": 503})(str(exc)[:300], request=None, body=None)
+                retryable = status in RETRYABLE_STATUS or status == 422 or status is None and type(exc).__name__ in (
                     "APIConnectionError", "APITimeoutError", "ConnectionError", "OSError")
                 self._record(trace_id, p, req_hash, started, f"error {status or type(exc).__name__}",
                              error=str(exc)[:120])
