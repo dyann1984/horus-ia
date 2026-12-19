@@ -294,7 +294,10 @@ def hazen_williams(g):
                   f"the head loss (m) and the mean velocity (m/s).",
         answers={"head_loss": "m", "velocity": "m/s"},
         expected={"head_loss": 10.67 * L * Q ** 1.852 / (C ** 1.852 * D ** 4.87), "velocity": Q / (math.pi * D ** 2 / 4)},
-        ptah=("hazen_williams", {"Q": f"{_fmt(Q)} m^3/s", "D": f"{_fmt(D)} m", "L": f"{_fmt(L)} m", "C": C}),
+        # the statement fixes the convention (10.67, D^4.87); V5 PTAH takes it as an explicit input, older versions
+        # ignore the key (reported as an unused input) and keep their own exponent
+        ptah=("hazen_williams", {"Q": f"{_fmt(Q)} m^3/s", "D": f"{_fmt(D)} m", "L": f"{_fmt(L)} m", "C": C,
+                                 "form": "si_4.87"}),
         map={"head_loss": "head_loss", "velocity": "velocity"},
         formula="hf = 10.67 L Q^1.852 / (C^1.852 D^4.87)")
 
@@ -512,19 +515,306 @@ def lcc_salvage(g):
         formula="PV = C0 + A (1-(1+i)^-n)/i - S/(1+i)^n")
 
 
-def problems(variants: int = VARIANTS) -> list:
+# ================================================================ V5 AMUN families (the twelve calculators that had
+# no audit in V4, plus full-pipe Manning). Same rules: closed forms computed here, never by PTAH.
+AMUN_FAMILIES = []
+
+
+def amun_family(discipline: str):
+    def deco(fn):
+        AMUN_FAMILIES.append((discipline, fn.__name__, fn))
+        return fn
+    return deco
+
+
+@amun_family("structural")
+def truss_triangle(g):
+    s, h, P = _r(g.uniform(3, 10), 2), _r(g.uniform(1.5, 5), 2), _r(g.uniform(10, 150), 2)
+    diag = math.hypot(s / 2, h)
+    n_diag = (P / 2) * diag / h  # compression magnitude in each inclined member
+    n_chord = (P / 2) * (s / 2) / h  # tension in the bottom chord
+    return dict(
+        statement=f"A symmetric pin-jointed triangular truss has supports at A (pin) and B (roller) {_fmt(s)} m apart; "
+                  f"the apex C is {_fmt(h)} m above the midpoint of AB. A vertical load of {_fmt(P)} kN acts downward "
+                  f"at C. Find the axial force magnitude in each inclined member (kN, compression) and the force in the "
+                  f"bottom chord AB (kN, tension).",
+        answers={"N_diagonal": "kN", "N_chord": "kN"},
+        expected={"N_diagonal": n_diag, "N_chord": n_chord},
+        ptah=("truss2d", {"nodes": {"A": [0, 0], "B": [s, 0], "C": [s / 2, h]},
+                          "members": [{"i": "A", "j": "B"}, {"i": "A", "j": "C"}, {"i": "B", "j": "C"}],
+                          "E": "200 GPa", "A": "2000 mm^2", "supports": {"A": "pin", "B": "roller_x"},
+                          "loads": {"C": [0, -P]}, "force_unit": "kN"}),
+        map={"N_diagonal": "-member_forces.1.force", "N_chord": "member_forces.0.force"},
+        formula="method of joints: N_diag = (P/2)/sin(theta), N_chord = (P/2)/tan(theta)")
+
+
+@amun_family("structural")
+def bearing_strip(g):
+    B, Df, phi, gam = _r(g.uniform(1, 3), 2), _r(g.uniform(0.5, 2), 2), g.choice([26, 28, 30, 32, 34, 36]), \
+        _r(g.uniform(16, 20), 3)
+    t = math.tan(math.radians(phi))
+    nq = math.exp(math.pi * t) * math.tan(math.radians(45 + phi / 2)) ** 2
+    ng = 2 * (nq + 1) * t
+    return dict(
+        statement=f"A strip footing {_fmt(B)} m wide is founded at {_fmt(Df)} m depth in a cohesionless soil with "
+                  f"phi = {phi} degrees and unit weight {_fmt(gam)} kN/m^3 (also above the base). Using the general "
+                  f"bearing capacity equation with Nq = e^(pi tan phi) tan^2(45 + phi/2) and Vesic's N_gamma = "
+                  f"2 (Nq + 1) tan phi, no shape or depth factors, find Nq and the ultimate bearing capacity (kPa).",
+        answers={"Nq": "1", "q_ult": "kPa"},
+        expected={"Nq": nq, "q_ult": gam * Df * nq + 0.5 * gam * B * ng},
+        ptah=("bearing_capacity", {"shape": "strip", "B": f"{_fmt(B)} m", "Df": f"{_fmt(Df)} m", "phi": f"{phi} deg",
+                                   "gamma": f"{_fmt(gam)} kN/m^3"}),
+        map={"Nq": "Nq", "q_ult": "q_ult"},
+        formula="q_ult = q Nq + 0.5 gamma B N_gamma (Vesic N_gamma)")
+
+
+@amun_family("structural")
+def resultant_forces(g):
+    xs = sorted(_r(g.uniform(0, 10), 2) for _ in range(3))
+    fy = [_r(g.uniform(-60, 60), 2) for _ in range(3)]
+    return dict(
+        statement=f"Three vertical forces act on a beam: {_fmt(fy[0])} kN at x = {_fmt(xs[0])} m, {_fmt(fy[1])} kN at "
+                  f"x = {_fmt(xs[1])} m and {_fmt(fy[2])} kN at x = {_fmt(xs[2])} m (upward positive). Find their "
+                  f"resultant (kN, upward positive) and their moment about x = 0 (kN*m, counterclockwise positive).",
+        answers={"sum_Fy": "kN", "sum_M": "kN*m"},
+        expected={"sum_Fy": sum(fy), "sum_M": sum(x * f for x, f in zip(xs, fy))},
+        ptah=("equilibrium", {"forces": [{"Fy": f"{_fmt(f)} kN", "x": f"{_fmt(x)} m"} for x, f in zip(xs, fy)]}),
+        map={"sum_Fy": "sum_Fy", "sum_M": "sum_M_origin"},
+        formula="R = sum Fy; M_O = sum x Fy")
+
+
+@amun_family("structural")
+def shear_bending_rect(g):
+    b, h = _r(g.uniform(150, 400), 2), _r(g.uniform(300, 800), 2)
+    V, M = _r(g.uniform(20, 300), 2), _r(g.uniform(10, 300), 2)
+    return dict(
+        statement=f"A solid rectangular beam section {_fmt(b)} mm wide and {_fmt(h)} mm deep carries a shear force of "
+                  f"{_fmt(V)} kN and a sagging bending moment of {_fmt(M)} kN*m. Find the maximum shear stress (MPa) "
+                  f"and the bending stress at the bottom fibre (MPa, tension positive).",
+        answers={"tau_max": "MPa", "sigma_bottom": "MPa"},
+        expected={"tau_max": 1.5 * V * 1e3 / (b * h), "sigma_bottom": M * 1e6 / (b * h * h / 6)},
+        ptah=("member_stress", {"section": {"shape": "rectangle", "b": f"{_fmt(b)} mm", "h": f"{_fmt(h)} mm"},
+                                "V": f"{_fmt(V)} kN", "M": f"{_fmt(M)} kN*m"}),
+        map={"tau_max": "tau_max", "sigma_bottom": "sigma_bottom"},
+        formula="tau = 1.5 V/(bh), sigma = 6M/(bh^2)")
+
+
+@amun_family("structural")
+def concrete_quantities(g):
+    n, L, W, H = g.choice([4, 6, 8, 10]), _r(g.uniform(1.2, 3), 2), _r(g.uniform(1.2, 3), 2), _r(g.uniform(0.4, 1), 2)
+    m, D, Hc, waste = g.choice([4, 6, 8, 10]), _r(g.uniform(0.3, 0.6), 2), _r(g.uniform(2.5, 4.5), 2), g.choice([3, 5, 7])
+    net = n * L * W * H + m * math.pi * D * D / 4 * Hc
+    form = n * 2 * (L + W) * H + m * math.pi * D * Hc
+    return dict(
+        statement=f"A foundation package has {n} rectangular footings {_fmt(L)} m x {_fmt(W)} m x {_fmt(H)} m deep and "
+                  f"{m} circular columns {_fmt(D)} m in diameter and {_fmt(Hc)} m high. With {waste}% waste, find the "
+                  f"gross concrete volume (m^3) and the formwork area of the vertical faces (m^2).",
+        answers={"gross_volume": "m^3", "formwork": "m^2"},
+        expected={"gross_volume": net * (1 + waste / 100), "formwork": form},
+        ptah=("material_quantities", {"elements": [
+            {"kind": "box", "length": f"{_fmt(L)} m", "width": f"{_fmt(W)} m", "height": f"{_fmt(H)} m", "count": n},
+            {"kind": "cylinder", "diameter": f"{_fmt(D)} m", "height": f"{_fmt(Hc)} m", "count": m}],
+            "waste_pct": waste}),
+        map={"gross_volume": "gross_volume", "formwork": "formwork_sides"},
+        formula="V = n l w h + m pi d^2 h/4; gross = V (1 + waste); formwork = lateral areas")
+
+
+@amun_family("electrical")
+def neutral_current(g):
+    import cmath
+    V = g.choice([120, 127, 220, 230, 240])
+    P = [_r(g.uniform(1, 20), 2) for _ in range(3)]
+    ang = (0.0, -2 * math.pi / 3, 2 * math.pi / 3)
+    cur = [cmath.rect(p * 1e3 / V, a) for p, a in zip(P, ang)]  # unity power factor: current in phase with voltage
+    return dict(
+        statement=f"A 3-phase 4-wire system has {V} V line-to-neutral with balanced voltages (A at 0, B at -120, C at "
+                  f"+120 degrees). Resistive single-phase loads of {_fmt(P[0])} kW on A, {_fmt(P[1])} kW on B and "
+                  f"{_fmt(P[2])} kW on C are connected. Find the phase A current (A) and the neutral current (A).",
+        answers={"I_A": "A", "I_N": "A"},
+        expected={"I_A": abs(cur[0]), "I_N": abs(sum(cur))},
+        ptah=("load_balance", {"V_LN": f"{V} V", "loads": [{"phase": ph, "P": f"{_fmt(p)} kW", "pf": 1}
+                                                           for ph, p in zip("ABC", P)]}),
+        map={"I_A": "phases.A.I", "I_N": "neutral_current"},
+        formula="I_p = P_p/V (unity pf); I_N = |I_A + I_B + I_C| by phasors")
+
+
+@amun_family("electrical")
+def cable_derating(g):
+    P, V, pf = _r(g.uniform(20, 200), 2), g.choice([380, 400, 415, 480]), _r(g.uniform(0.8, 0.95), 2)
+    It, k1, k2 = g.choice([100, 125, 160, 200, 250, 320, 400]), g.choice([0.87, 0.91, 0.94, 1.0]), \
+        g.choice([0.7, 0.75, 0.8, 0.85, 1.0])
+    Ib = P * 1e3 / (math.sqrt(3) * V * pf)
+    return dict(
+        statement=f"A three-phase {_fmt(P)} kW load at {V} V and power factor {_fmt(pf)} is fed by a cable whose "
+                  f"tabulated current-carrying capacity is {It} A. The ambient and grouping correction factors are "
+                  f"{k1} and {k2}. Find the design current Ib (A), the derated capacity Iz (A) and the utilisation "
+                  f"Ib/Iz.",
+        answers={"Ib": "A", "Iz": "A", "utilisation": "1"},
+        expected={"Ib": Ib, "Iz": It * k1 * k2, "utilisation": Ib / (It * k1 * k2)},
+        ptah=("cable_capacity", {"P": f"{_fmt(P)} kW", "V": f"{V} V", "pf": pf, "phases": 3, "I_table": f"{It} A",
+                                 "correction_factors": [{"name": "ambient", "value": k1},
+                                                        {"name": "grouping", "value": k2}]}),
+        map={"Ib": "Ib", "Iz": "Iz", "utilisation": "utilisation"},
+        formula="Ib = P/(sqrt(3) V pf); Iz = I_table k1 k2")
+
+
+@amun_family("electrical")
+def two_source_node(g):
+    V1, V2 = _r(g.uniform(6, 48), 2), _r(g.uniform(6, 48), 2)
+    R1, R2, R3 = (_r(g.uniform(10, 1000), 2) for _ in range(3))
+    vn = (V1 / R1 + V2 / R2) / (1 / R1 + 1 / R2 + 1 / R3)
+    p = (V1 - vn) ** 2 / R1 + (V2 - vn) ** 2 / R2 + vn ** 2 / R3
+    return dict(
+        statement=f"Two DC sources share a common negative terminal (node 0): {_fmt(V1)} V through R1 = {_fmt(R1)} ohm "
+                  f"and {_fmt(V2)} V through R2 = {_fmt(R2)} ohm both feed node N, which returns to node 0 through "
+                  f"R3 = {_fmt(R3)} ohm. Find the voltage at node N (V) and the total power dissipated in the three "
+                  f"resistors (W).",
+        answers={"V_N": "V", "power": "W"},
+        expected={"V_N": vn, "power": p},
+        ptah=("dc_network", {"resistors": [{"a": "1", "b": "2", "R": f"{_fmt(R1)} ohm"},
+                                           {"a": "3", "b": "2", "R": f"{_fmt(R2)} ohm"},
+                                           {"a": "2", "b": "0", "R": f"{_fmt(R3)} ohm"}],
+                             "voltage_sources": [{"plus": "1", "minus": "0", "V": f"{_fmt(V1)} V"},
+                                                 {"plus": "3", "minus": "0", "V": f"{_fmt(V2)} V"}]}),
+        map={"V_N": "node_voltages.2", "power": "power_dissipated"},
+        formula="Millman: V_N = (V1/R1 + V2/R2)/(1/R1 + 1/R2 + 1/R3)")
+
+
+@amun_family("hydraulic")
+def manning_full_pipe(g):
+    D, n, S = g.choice([0.3, 0.45, 0.6, 0.75, 0.9, 1.2]), _r(g.uniform(0.011, 0.015), 2), _r(g.uniform(5e-4, 5e-3), 2)
+    V = (1 / n) * (D / 4) ** (2 / 3) * math.sqrt(S)
+    return dict(
+        statement=f"A circular storm sewer {_fmt(D)} m in diameter flows full under gravity (uniform flow). Manning "
+                  f"n = {_fmt(n)} and the slope is {_fmt(S)}. Find the mean velocity (m/s) and the full-pipe discharge "
+                  f"(m^3/s).",
+        answers={"velocity": "m/s", "discharge": "m^3/s"},
+        expected={"velocity": V, "discharge": V * math.pi * D * D / 4},
+        ptah=("manning", {"section": "circular_full", "D": f"{_fmt(D)} m", "n": n, "S": S}),
+        map={"velocity": "velocity", "discharge": "discharge"},
+        formula="R = D/4; V = (1/n) R^(2/3) S^(1/2); Q = V pi D^2/4")
+
+
+@amun_family("mechanical")
+def moist_air_state(g):
+    t, W = _r(g.uniform(10, 40), 3), _r(g.uniform(0.003, 0.012), 2)
+    p = 101.325
+    return dict(
+        statement=f"Moist air at {_fmt(t)} degC and {p} kPa has a humidity ratio of {_fmt(W)} kg/kg dry air. With "
+                  f"h = 1.006 t + W (2501 + 1.86 t) kJ/kg and v = 0.287042 T (1 + 1.607858 W)/p, find the specific "
+                  f"enthalpy (kJ/kg dry air) and the specific volume (m^3/kg dry air).",
+        answers={"h": "kJ/kg", "v": "m^3/kg"},
+        expected={"h": 1.006 * t + W * (2501 + 1.86 * t), "v": 0.287042 * (t + 273.15) * (1 + 1.607858 * W) / p},
+        ptah=("psychrometrics", {"T_db": f"{_fmt(t)} degC", "p": f"{p} kPa", "W": W}),
+        map={"h": "h", "v": "v"},
+        formula="ASHRAE ideal-gas moist air relations")
+
+
+@amun_family("mechanical")
+def cooling_coil(g):
+    t1, t2 = _r(g.uniform(24, 32), 3), _r(g.uniform(10, 16), 3)
+    W1, W2 = _r(g.uniform(0.009, 0.013), 2), _r(g.uniform(0.006, 0.0085), 2)
+    m = _r(g.uniform(0.5, 6), 2)
+    h = lambda t, w: 1.006 * t + w * (2501 + 1.86 * t)  # noqa: E731
+    return dict(
+        statement=f"A cooling coil takes {_fmt(m)} kg/s of dry air from {_fmt(t1)} degC, W = {_fmt(W1)} to "
+                  f"{_fmt(t2)} degC, W = {_fmt(W2)} (101.325 kPa). With h = 1.006 t + W (2501 + 1.86 t) kJ/kg, find "
+                  f"the total heat removed (kW) and the sensible part, m (1.006 + 1.86 W1)(t1 - t2) (kW).",
+        answers={"Q_total": "kW", "Q_sensible": "kW"},
+        expected={"Q_total": m * (h(t1, W1) - h(t2, W2)), "Q_sensible": m * (1.006 + 1.86 * W1) * (t1 - t2)},
+        ptah=("air_process", {"p": "101.325 kPa", "T1": f"{_fmt(t1)} degC", "T2": f"{_fmt(t2)} degC",
+                              "state1_W": W1, "state2_W": W2, "mdot_da": f"{_fmt(m)} kg/s"}),
+        map={"Q_total": "Q_total", "Q_sensible": "Q_sensible"},
+        formula="Q = m (h1 - h2); Q_s = m cp_moist (t1 - t2)")
+
+
+@amun_family("financial")
+def unit_price(g):
+    qm, pm, wm = _r(g.uniform(2, 10), 2), _r(g.uniform(5, 50), 2), g.choice([0, 3, 5])
+    crew, wage, eq_rate = g.choice([2, 3, 4, 5]), _r(g.uniform(40, 120), 2), _r(g.uniform(5, 40), 2)
+    rend, hpd = _r(g.uniform(4, 20), 2), 8
+    ind, prof = g.choice([8, 10, 12, 15]), g.choice([5, 8, 10])
+    mat = qm * (1 + wm / 100) * pm
+    lab = crew * wage / rend
+    equ = 1 * eq_rate / (rend / hpd)
+    direct = mat + lab + equ
+    price = direct * (1 + ind / 100) * (1 + prof / 100)
+    return dict(
+        statement=f"Unit-price analysis per m3: material {_fmt(qm)} units/m3 at {_fmt(pm)} per unit with {wm}% waste; "
+                  f"a crew of {crew} workers at {_fmt(wage)} per day each; one machine at {_fmt(eq_rate)} per hour; "
+                  f"crew output {_fmt(rend)} m3 per day of {hpd} hours. Indirect costs {ind}% of direct cost, profit "
+                  f"{prof}% of direct plus indirect. Find the direct cost and the unit price before tax (currency/m3).",
+        answers={"direct": "currency", "unit_price": "currency"},
+        expected={"direct": direct, "unit_price": price},
+        ptah=("apu_matrix", {"output_unit": "m3", "productivity": {"value": rend, "per": "day"}, "hours_per_day": hpd,
+                             "materials": [{"description": "material", "unit": "u", "quantity": qm,
+                                            "unit_price": pm, "waste_pct": wm}],
+                             "labor": [{"description": "crew", "quantity": crew, "rate": wage, "rate_per": "day"}],
+                             "equipment": [{"description": "machine", "quantity": 1, "rate": eq_rate,
+                                            "rate_per": "hour"}],
+                             "indirect_pct": ind, "profit_pct": prof}),
+        map={"direct": "direct", "unit_price": "unit_price_before_tax"},
+        formula="direct = materials + labour + equipment; price = direct (1+ind)(1+profit)", tol_engine=5e-4)
+
+
+@amun_family("financial")
+def two_alternatives(g):
+    i, n = g.choice([5, 6, 7, 8, 10]), g.choice([10, 15, 20, 25])
+    a = (_r(g.uniform(1e4, 2e5), 2), _r(g.uniform(1e3, 2e4), 2))
+    b = (_r(g.uniform(1e4, 2e5), 2), _r(g.uniform(1e3, 2e4), 2))
+    pv = sorted(c0 + _pv_annuity(ann, i / 100, n) for c0, ann in (a, b))
+    return dict(
+        statement=f"Alternative A costs {_fmt(a[0])} now and {_fmt(a[1])} per year; alternative B costs {_fmt(b[0])} "
+                  f"now and {_fmt(b[1])} per year (end-of-year costs, {n} years, discount rate {i}% per year). Find the "
+                  f"present value of the cheaper alternative and of the more expensive one.",
+        answers={"pv_lower": "currency", "pv_higher": "currency"},
+        expected={"pv_lower": pv[0], "pv_higher": pv[1]},
+        ptah=("compare_alternatives", {"discount_pct": i, "years": n,
+                                       "alternatives": [{"name": "A", "initial": a[0], "annual": a[1]},
+                                                        {"name": "B", "initial": b[0], "annual": b[1]}]}),
+        map={"pv_lower": "ranking_by_present_value.0.present_value",
+             "pv_higher": "ranking_by_present_value.1.present_value"},
+        formula="PV = C0 + A (1 - (1+i)^-n)/i")
+
+
+def _build(families, seed, variants, tag=""):
     out = []
-    for discipline, name, fn in FAMILIES:
-        g = random.Random(f"pharaoh:{name}")
+    for discipline, name, fn in families:
+        g = random.Random(f"{seed}:{name}")
         for k in range(variants):
             p = fn(g)
             calc, inputs = p.pop("ptah")
-            out.append({"id": f"{discipline[:4]}-{name}-{k + 1}", "discipline": discipline, "family": name,
+            out.append({"id": f"{tag}{discipline[:4]}-{name}-{k + 1}", "discipline": discipline, "family": name,
                         "ptah": {"calc": calc, "inputs": inputs}, "tol": LIVE_TOL, **p})
     return out
+
+
+def problems(variants: int = VARIANTS) -> list:
+    """The PHARAOH set (V4): 27 families x 5, unchanged."""
+    return _build(FAMILIES, "pharaoh", variants)
+
+
+HOLDOUT_VARIANTS = 3
+
+
+def amun_sets() -> dict:
+    """V5 AMUN: development set (PHARAOH plus the new families, 200 problems) and a reserved validation set
+    (every family again, from a separate seed, 120 problems), never run before the code under test was frozen."""
+    dev = _build(FAMILIES, "pharaoh", VARIANTS) + _build(AMUN_FAMILIES, "amun", VARIANTS)
+    hold = _build(FAMILIES + AMUN_FAMILIES, "amun-holdout", HOLDOUT_VARIANTS, tag="H-")
+    return {"dev": dev, "holdout": hold}
+
+
+def fingerprint(problems_list) -> str:
+    import hashlib
+    import json
+    body = json.dumps([{k: p[k] for k in ("id", "statement", "expected")} for p in problems_list], sort_keys=True)
+    return hashlib.sha256(body.encode()).hexdigest()
 
 
 if __name__ == "__main__":
     import collections
     ps = problems()
-    print(len(ps), dict(collections.Counter(p["discipline"] for p in ps)))
+    print("pharaoh", len(ps), dict(collections.Counter(p["discipline"] for p in ps)))
+    for k, v in amun_sets().items():
+        print(k, len(v), dict(collections.Counter(p["discipline"] for p in v)), fingerprint(v)[:16])

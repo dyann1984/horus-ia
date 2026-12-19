@@ -34,11 +34,14 @@ ROLE = {"beam": "ATLAS", "section_properties": "ATLAS", "member_stress": "ATLAS"
         "heat_exchanger": "VULCAN", "lifecycle_cost": "MIDAS"}
 
 
-def load_problems():
+def load_problems(which: str = "pharaoh"):
     spec = importlib.util.spec_from_file_location("pharaoh_problems", os.path.join(HERE, "problems.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.problems()
+    if which == "pharaoh":
+        return mod.problems()
+    sets = mod.amun_sets()
+    return sets["dev"] + sets["holdout"] if which == "all" else sets[which]
 
 
 def guard_output(path: str) -> str:
@@ -118,7 +121,7 @@ def engine_mode(problems, root):
             got, unit = resolve(outs, path)
             exp = p["expected"][name]
             checks[name] = {"expected": exp, "ptah": got, "unit": unit,
-                            "ok": got is not None and rel(got, exp) <= ENGINE_TOL,
+                            "ok": got is not None and rel(got, exp) <= p.get("tol_engine", ENGINE_TOL),
                             "rel_err": None if got is None else float(f"{rel(got, exp):.3g}")}
         row["checks"] = checks
         row["ok"] = all(c["ok"] for c in checks.values())
@@ -153,7 +156,10 @@ def engine_mode(problems, root):
                 tgt["si"] = tgt["si"] * PERTURB
         elif isinstance(node, dict):
             node[leaf] = str(float(tgt) * PERTURB) if isinstance(tgt, str) else tgt * PERTURB
-        row["fault_detected"] = aegis.review(res)["overall"] == "FAIL"
+        # detected = GATE 2 (formulas) fails on the corrupted result; a result already FAIL for a physical or
+        # normative reason (unbalanced forces, overloaded cable) must not count as a detection
+        row["fault_detected"] = aegis.review(res)["gates"][aegis.GATES[1]]["status"] == "FAIL"
+        row["aegis_fail_on_correct_result"] = row["aegis"] == "FAIL"
         # tokens of the tool result the model reads: first call, and a second call of the same calculation
         seen = {} if v4 else None
         first_view = compact(out, seen) if v4 else compact(out)
@@ -181,6 +187,7 @@ def engine_summary(rows):
             "claims_true_values_pass_gate2": rate("claims_true_pass"),
             "claims_5pct_off_fail_gate2": rate("claims_false_fail"),
             "fault_5pct_detected_by_aegis": rate("fault_detected"),
+            "aegis_fail_on_correct_results": sum(bool(r.get("aegis_fail_on_correct_result")) for r in rows),
             "formula_audit_applied": sum(r.get("formula_audit_findings", 0) > 0 for r in rows),
             "physics_rules_applied": sum(r.get("physics_findings", 0) > 0 for r in rows),
             "tool_tokens_first_total": sum(r.get("tool_tokens_first", 0) for r in rows),
@@ -413,6 +420,8 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--per-discipline", type=int, default=2)
     ap.add_argument("--ids", default="")
+    ap.add_argument("--set", default="pharaoh", choices=("pharaoh", "dev", "holdout", "all"),
+                    help="pharaoh: the V4 set (135); dev / holdout: the V5 AMUN sets (200 / 120)")
     ap.add_argument("--trace", default="")
     ap.add_argument("--effort", default="medium")
     ap.add_argument("--transcripts", default="", help="JSONL file that keeps every reply, tool call and tool result")
@@ -420,14 +429,15 @@ def main(argv=None):
     out = guard_output(a.out)
     root = os.path.abspath(a.root)
     sys.path.insert(0, root)
-    problems = load_problems()
+    problems = load_problems(a.set)
     started = time.time()
     if a.mode == "engine":
         rows, summary = engine_mode(problems, root)
     else:
         sel = pick(problems, a.per_discipline, [x for x in a.ids.split(",") if x])
         rows, summary = asyncio.run(live_mode(sel, root, a.trace or None, a.effort, a.transcripts or None))
-    doc = {"official": False, "label": LABEL, "benchmark": "PHARAOH", "mode": a.mode, "horus_root": root,
+    doc = {"official": False, "label": LABEL, "benchmark": "PHARAOH" if a.set == "pharaoh" else f"AMUN-{a.set}",
+           "mode": a.mode, "horus_root": root,
            "horus_commit": commit_of(root), "date": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
            "wall_s": round(time.time() - started, 1), "summary": summary, "problems": rows}
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
