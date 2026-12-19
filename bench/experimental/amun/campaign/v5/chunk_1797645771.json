@@ -1,0 +1,196 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-ia",
+ "horus_commit": "da1f9b6",
+ "date": "2026-12-19T02:02:51Z",
+ "wall_s": 68.5,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 2,
+  "passed": 2,
+  "not_run": 2,
+  "errors": 0,
+  "model_calls": 9,
+  "ok_calls": 6,
+  "http_429": 2,
+  "tokens_in": 5095,
+  "tokens_out": 1718,
+  "tokens_per_solved_problem": 3406,
+  "latency_ms_median": 433.0,
+  "seconds_total": 61.0,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": false,
+    "circuit_open": false,
+    "requests_last_minute": 4,
+    "requests_today": 9,
+    "rpm": 30,
+    "rpd": 100,
+    "tpm": 8000,
+    "tpd": 200000,
+    "tokens_last_minute": 4252,
+    "tokens_today": 8758,
+    "quota_exhausted": true,
+    "paced_seconds": 52.9,
+    "concurrency_limit": 1,
+    "concurrency_changes": {
+     "down": 1,
+     "up": 0
+    },
+    "latency_ms_ewma": 837.5,
+    "notes": "free tier; limits per model, organisation-wide (TPM/TPD from the console table, corrected at run time by the limits stated in 429 replies)"
+   }
+  ],
+  "amun": {
+   "certified": 2,
+   "unverified": 0,
+   "abstained": 0,
+   "certified_correct": 2,
+   "correction_rounds": 0,
+   "deterministic_repairs": 0,
+   "cache_hits": 0
+  }
+ },
+ "problems": [
+  {
+   "id": "H-stru-ss_beam_udl-1",
+   "discipline": "structural",
+   "family": "ss_beam_udl",
+   "pass": true,
+   "checks": {
+    "M_max": {
+     "expected": 259.46875,
+     "got": 259.468751,
+     "ok": true
+    },
+    "deflection_max": {
+     "expected": 42.79432508680556,
+     "got": 42.7943251,
+     "ok": true
+    },
+    "reaction": {
+     "expected": 109.25,
+     "got": 109.25,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 2272,
+    "tokens_out": 1214,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 1.8,
+   "answer_parsed": true,
+   "answer": "{\"M_max\":259.468751,\"deflection_max\":42.7943251,\"reaction\":109.25}",
+   "amun": {
+    "status": "CERTIFIED",
+    "rounds": 0,
+    "repairs": [],
+    "abstain_reason": null,
+    "log": [
+     {
+      "round": 0,
+      "problems": [],
+      "repairs": [],
+      "contradictions": []
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 2
+    }
+   }
+  },
+  {
+   "id": "H-elec-single_phase_power-1",
+   "discipline": "electrical",
+   "family": "single_phase_power",
+   "pass": true,
+   "checks": {
+    "P": {
+     "expected": 6.4752,
+     "got": 6.4752,
+     "ok": true
+    },
+    "S": {
+     "expected": 9.12,
+     "got": 9.12,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 2823,
+    "tokens_out": 504,
+    "retries": 2,
+    "statuses": [
+     503,
+     429
+    ]
+   },
+   "seconds": 59.2,
+   "answer_parsed": true,
+   "answer": "{\"P\":6.4752,\"S\":9.12}",
+   "amun": {
+    "status": "CERTIFIED",
+    "rounds": 0,
+    "repairs": [],
+    "abstain_reason": null,
+    "log": [
+     {
+      "round": 0,
+      "problems": [],
+      "repairs": [],
+      "contradictions": []
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 5
+    }
+   }
+  },
+  {
+   "id": "H-hydr-manning_trap-1",
+   "discipline": "hydraulic",
+   "family": "manning_trap",
+   "pass": false,
+   "not_run": "daily quota reached (groq: daily quota used up (Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-20b` in organization `org_[redacted] ... on req)"
+  },
+  {
+   "id": "H-fina-lcc_escalating-1",
+   "discipline": "financial",
+   "family": "lcc_escalating",
+   "pass": false,
+   "not_run": "stopped: daily quota reached (groq: daily quota used up (Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-20b` in organization `org_[redacted] ... on req)"
+  }
+ ]
+}

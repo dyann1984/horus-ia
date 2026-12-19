@@ -1,0 +1,200 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v3",
+ "horus_commit": "096e46c",
+ "date": "2026-12-19T01:51:11Z",
+ "wall_s": 69.8,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 3,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 15,
+  "ok_calls": 11,
+  "http_429": 4,
+  "tokens_in": 10703,
+  "tokens_out": 6219,
+  "tokens_per_solved_problem": 5641,
+  "latency_ms_median": 374.7,
+  "seconds_total": 69.3,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 9,
+    "requests_today": 15,
+    "rpm": 30,
+    "rpd": 1000,
+    "latency_ms_ewma": 562.3,
+    "notes": "free tier; limits per model, organisation-wide"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-elec-three_phase_power-1",
+   "discipline": "electrical",
+   "family": "three_phase_power",
+   "pass": true,
+   "checks": {
+    "P": {
+     "expected": 83.1384387633061,
+     "got": 83.1384,
+     "ok": true
+    },
+    "Q": {
+     "expected": 73.32121111929344,
+     "got": 73.3212,
+     "ok": true
+    },
+    "S": {
+     "expected": 110.85125168440814,
+     "got": 110.8513,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 4,
+    "tokens_in": 3919,
+    "tokens_out": 1715,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 2.8,
+   "answer_parsed": true,
+   "answer": "{\"P\":83.1384,\"Q\":73.3212,\"S\":110.8513}"
+  },
+  {
+   "id": "H-hydr-manning_rect-1",
+   "discipline": "hydraulic",
+   "family": "manning_rect",
+   "pass": true,
+   "checks": {
+    "velocity": {
+     "expected": 1.386068271852571,
+     "got": 1.386,
+     "ok": true
+    },
+    "discharge": {
+     "expected": 6.251167906055095,
+     "got": 6.251,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 4,
+    "tokens_in": 4068,
+    "tokens_out": 3773,
+    "retries": 3,
+    "statuses": [
+     429,
+     503,
+     429
+    ]
+   },
+   "seconds": 55.0,
+   "answer_parsed": true,
+   "answer": "{\"velocity\":\"1.386 m/s\",\"discharge\":\"6.251 m^3/s\"}"
+  },
+  {
+   "id": "H-mech-ideal_gas-1",
+   "discipline": "mechanical",
+   "family": "ideal_gas",
+   "pass": false,
+   "checks": {
+    "p": {
+     "expected": 165.19797914138752,
+     "got": 105.7,
+     "ok": false
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 876,
+    "tokens_out": 421,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 0.6,
+   "answer_parsed": true,
+   "answer": "{\"p\":105.7}"
+  },
+  {
+   "id": "H-fina-lcc_level-1",
+   "discipline": "financial",
+   "family": "lcc_level",
+   "pass": true,
+   "checks": {
+    "present_value": {
+     "expected": 432028.985070584,
+     "got": 432028.9851,
+     "ok": true
+    },
+    "equivalent_annual_cost": {
+     "expected": 50745.96247725457,
+     "got": 50745.96248,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 1840,
+    "tokens_out": 310,
+    "retries": 2,
+    "statuses": [
+     429,
+     429
+    ]
+   },
+   "seconds": 10.9,
+   "answer_parsed": true,
+   "answer": "{\"present_value\":432028.9851,\"equivalent_annual_cost\":50745.96248}"
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v4",
+ "horus_commit": "49be464",
+ "date": "2026-12-19T01:53:26Z",
+ "wall_s": 123.1,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 3,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 10,
+  "ok_calls": 10,
+  "http_429": 0,
+  "tokens_in": 10555,
+  "tokens_out": 4881,
+  "tokens_per_solved_problem": 5145,
+  "latency_ms_median": 558.0,
+  "seconds_total": 122.5,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 1,
+    "requests_today": 10,
+    "rpm": 30,
+    "rpd": 1000,
+    "tpm": 8000,
+    "tpd": 200000,
+    "tokens_last_minute": 1315,
+    "tokens_today": 15436,
+    "quota_exhausted": false,
+    "paced_seconds": 114.8,
+    "latency_ms_ewma": 813.0,
+    "notes": "free tier; limits per model, organisation-wide (TPM/TPD from the console table, corrected at run time by the limits stated in 429 replies)"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-elec-three_phase_power-1",
+   "discipline": "electrical",
+   "family": "three_phase_power",
+   "pass": true,
+   "checks": {
+    "P": {
+     "expected": 83.1384387633061,
+     "got": 83.138,
+     "ok": true
+    },
+    "Q": {
+     "expected": 73.32121111929344,
+     "got": 73.321,
+     "ok": true
+    },
+    "S": {
+     "expected": 110.85125168440814,
+     "got": 110.851,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3642,
+    "tokens_out": 1142,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 1.9,
+   "answer_parsed": true,
+   "answer": "{\"P\":83.138,\"Q\":73.321,\"S\":110.851}"
+  },
+  {
+   "id": "H-hydr-manning_rect-1",
+   "discipline": "hydraulic",
+   "family": "manning_rect",
+   "pass": true,
+   "checks": {
+    "velocity": {
+     "expected": 1.386068271852571,
+     "got": 1.38607,
+     "ok": true
+    },
+    "discharge": {
+     "expected": 6.251167906055095,
+     "got": 6.25117,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 2989,
+    "tokens_out": 1397,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 59.6,
+   "answer_parsed": true,
+   "answer": "{\"velocity\":1.38607,\"discharge\":6.25117}"
+  },
+  {
+   "id": "H-mech-ideal_gas-1",
+   "discipline": "mechanical",
+   "family": "ideal_gas",
+   "pass": true,
+   "checks": {
+    "p": {
+     "expected": 165.19797914138752,
+     "got": 165.2,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 2100,
+    "tokens_out": 519,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 0.9,
+   "answer_parsed": true,
+   "answer": "{\"p\":165.2}"
+  },
+  {
+   "id": "H-fina-lcc_level-1",
+   "discipline": "financial",
+   "family": "lcc_level",
+   "pass": false,
+   "checks": {
+    "present_value": {
+     "expected": 432028.985070584,
+     "got": 871869.7163057748,
+     "ok": false
+    },
+    "equivalent_annual_cost": {
+     "expected": 50745.96247725457,
+     "got": 44052.6661658209,
+     "ok": false
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 1824,
+    "tokens_out": 1823,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 60.1,
+   "answer_parsed": true,
+   "answer": "{\"present_value\":871869.7163057747,\"equivalent_annual_cost\":44052.6661658209}"
+  }
+ ]
+}

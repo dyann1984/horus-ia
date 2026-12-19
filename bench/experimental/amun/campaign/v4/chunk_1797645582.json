@@ -1,0 +1,200 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v4",
+ "horus_commit": "49be464",
+ "date": "2026-12-19T01:59:42Z",
+ "wall_s": 124.0,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 3,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 11,
+  "ok_calls": 11,
+  "http_429": 0,
+  "tokens_in": 10694,
+  "tokens_out": 3615,
+  "tokens_per_solved_problem": 4770,
+  "latency_ms_median": 522.6,
+  "seconds_total": 123.4,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 3,
+    "requests_today": 11,
+    "rpm": 30,
+    "rpd": 1000,
+    "tpm": 8000,
+    "tpd": 200000,
+    "tokens_last_minute": 3907,
+    "tokens_today": 14309,
+    "quota_exhausted": false,
+    "paced_seconds": 116.6,
+    "latency_ms_ewma": 602.3,
+    "notes": "free tier; limits per model, organisation-wide (TPM/TPD from the console table, corrected at run time by the limits stated in 429 replies)"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-stru-ss_beam_udl-1",
+   "discipline": "structural",
+   "family": "ss_beam_udl",
+   "pass": true,
+   "checks": {
+    "M_max": {
+     "expected": 259.46875,
+     "got": 259.468751,
+     "ok": true
+    },
+    "deflection_max": {
+     "expected": 42.79432508680556,
+     "got": 42.7943251,
+     "ok": true
+    },
+    "reaction": {
+     "expected": 109.25,
+     "got": 109.25,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3319,
+    "tokens_out": 732,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 1.7,
+   "answer_parsed": true,
+   "answer": "{\"M_max\":259.468751,\"deflection_max\":42.7943251,\"reaction\":109.25}"
+  },
+  {
+   "id": "H-elec-single_phase_power-1",
+   "discipline": "electrical",
+   "family": "single_phase_power",
+   "pass": true,
+   "checks": {
+    "P": {
+     "expected": 6.4752,
+     "got": 6.4752,
+     "ok": true
+    },
+    "S": {
+     "expected": 9.12,
+     "got": 9.12,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 1914,
+    "tokens_out": 559,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 59.5,
+   "answer_parsed": true,
+   "answer": "{\"P\":6.4752,\"S\":9.120}"
+  },
+  {
+   "id": "H-hydr-manning_trap-1",
+   "discipline": "hydraulic",
+   "family": "manning_trap",
+   "pass": true,
+   "checks": {
+    "velocity": {
+     "expected": 0.9742213591185646,
+     "got": 0.9742,
+     "ok": true
+    },
+    "discharge": {
+     "expected": 2.6706330117517214,
+     "got": 2.6706,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3073,
+    "tokens_out": 805,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 1.5,
+   "answer_parsed": true,
+   "answer": "{\"velocity\":0.9742,\"discharge\":2.6706}"
+  },
+  {
+   "id": "H-fina-lcc_escalating-1",
+   "discipline": "financial",
+   "family": "lcc_escalating",
+   "pass": false,
+   "checks": {
+    "present_value": {
+     "expected": 378825.34921542957,
+     "got": null,
+     "ok": false
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 2388,
+    "tokens_out": 1519,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 60.7,
+   "answer_parsed": false,
+   "answer": ""
+  }
+ ]
+}

@@ -1,0 +1,4969 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "engine",
+ "horus_root": "/workspaces/horus-v3",
+ "horus_commit": "096e46c",
+ "date": "2026-12-19T01:43:20Z",
+ "wall_s": 0.8,
+ "summary": {
+  "problems": 120,
+  "families": 40,
+  "ptah_within_1e-4": {
+   "n": 120,
+   "true": 117
+  },
+  "aegis_overall": {
+   "PASS": 0,
+   "FAIL": 6,
+   "UNKNOWN": 114
+  },
+  "claims_true_values_pass_gate2": {
+   "n": 120,
+   "true": 120
+  },
+  "claims_5pct_off_fail_gate2": {
+   "n": 120,
+   "true": 120
+  },
+  "fault_5pct_detected_by_aegis": {
+   "n": 120,
+   "true": 0
+  },
+  "aegis_fail_on_correct_results": 6,
+  "formula_audit_applied": 0,
+  "physics_rules_applied": 0,
+  "tool_tokens_first_total": 43258,
+  "tool_tokens_repeat_total": 43232,
+  "engine_ms_median": 0.4,
+  "by_discipline": {
+   "structural": {
+    "problems": 39,
+    "ptah_exact": 39,
+    "fault_detected": 0
+   },
+   "electrical": {
+    "problems": 24,
+    "ptah_exact": 24,
+    "fault_detected": 0
+   },
+   "hydraulic": {
+    "problems": 18,
+    "ptah_exact": 15,
+    "fault_detected": 0
+   },
+   "mechanical": {
+    "problems": 24,
+    "ptah_exact": 24,
+    "fault_detected": 0
+   },
+   "financial": {
+    "problems": 15,
+    "ptah_exact": 15,
+    "fault_detected": 0
+   }
+  }
+ },
+ "problems": [
+  {
+   "id": "H-stru-ss_beam_udl-1",
+   "discipline": "structural",
+   "family": "ss_beam_udl",
+   "calc": "beam",
+   "engine_ms": 12.86,
+   "checks": {
+    "M_max": {
+     "expected": 259.46875,
+     "ptah": 259.468750738,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 2.84e-09
+    },
+    "deflection_max": {
+     "expected": 42.79432508680556,
+     "ptah": 42.7943250921,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 1.24e-10
+    },
+    "reaction": {
+     "expected": 109.25,
+     "ptah": 109.250000155,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 1.42e-09
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 432,
+   "tool_tokens_repeat": 432
+  },
+  {
+   "id": "H-stru-ss_beam_udl-2",
+   "discipline": "structural",
+   "family": "ss_beam_udl",
+   "calc": "beam",
+   "engine_ms": 11.16,
+   "checks": {
+    "M_max": {
+     "expected": 68.34375,
+     "ptah": 68.3437501263,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 1.85e-09
+    },
+    "deflection_max": {
+     "expected": 3.003387451171875,
+     "ptah": 3.0033874524,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 4.09e-10
+    },
+    "reaction": {
+     "expected": 60.75,
+     "ptah": 60.7500000561,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 9.23e-10
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 434,
+   "tool_tokens_repeat": 434
+  },
+  {
+   "id": "H-stru-ss_beam_udl-3",
+   "discipline": "structural",
+   "family": "ss_beam_udl",
+   "calc": "beam",
+   "engine_ms": 13.65,
+   "checks": {
+    "M_max": {
+     "expected": 72.03000000000002,
+     "ptah": 72.029998783,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 1.69e-08
+    },
+    "deflection_max": {
+     "expected": 4.003334027777779,
+     "ptah": 4.00333398631,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 1.04e-08
+    },
+    "reaction": {
+     "expected": 58.800000000000004,
+     "ptah": 58.8000004967,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 8.45e-09
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 440,
+   "tool_tokens_repeat": 439
+  },
+  {
+   "id": "H-stru-ss_beam_point-1",
+   "discipline": "structural",
+   "family": "ss_beam_point",
+   "calc": "beam",
+   "engine_ms": 9.92,
+   "checks": {
+    "M_max": {
+     "expected": 123.25,
+     "ptah": 123.250000404,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 3.28e-09
+    },
+    "deflection_max": {
+     "expected": 8.226448412698412,
+     "ptah": 8.22644842652,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 1.68e-09
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 432,
+   "tool_tokens_repeat": 432
+  },
+  {
+   "id": "H-stru-ss_beam_point-2",
+   "discipline": "structural",
+   "family": "ss_beam_point",
+   "calc": "beam",
+   "engine_ms": 15.06,
+   "checks": {
+    "M_max": {
+     "expected": 53.3,
+     "ptah": 53.3000000174,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 3.26e-10
+    },
+    "deflection_max": {
+     "expected": 4.977627777777776,
+     "ptah": 4.97762777609,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 3.39e-10
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 432,
+   "tool_tokens_repeat": 432
+  },
+  {
+   "id": "H-stru-ss_beam_point-3",
+   "discipline": "structural",
+   "family": "ss_beam_point",
+   "calc": "beam",
+   "engine_ms": 9.78,
+   "checks": {
+    "M_max": {
+     "expected": 117.0,
+     "ptah": 116.999999777,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 1.91e-09
+    },
+    "deflection_max": {
+     "expected": 9.8865,
+     "ptah": 9.88649998865,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 1.15e-09
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 437,
+   "tool_tokens_repeat": 437
+  },
+  {
+   "id": "H-stru-cantilever_point-1",
+   "discipline": "structural",
+   "family": "cantilever_point",
+   "calc": "beam",
+   "engine_ms": 9.81,
+   "checks": {
+    "M_fixed": {
+     "expected": 225.4,
+     "ptah": 225.400017107,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 7.59e-08
+    },
+    "deflection_max": {
+     "expected": 60.13171111111112,
+     "ptah": 60.1317150695,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 6.58e-08
+    }
+   },
+   "ok": true,
+   "aegis": "FAIL",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "FAIL",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": true,
+   "tool_tokens_first": 532,
+   "tool_tokens_repeat": 532
+  },
+  {
+   "id": "H-stru-cantilever_point-2",
+   "discipline": "structural",
+   "family": "cantilever_point",
+   "calc": "beam",
+   "engine_ms": 10.24,
+   "checks": {
+    "M_fixed": {
+     "expected": 21.729999999999997,
+     "ptah": 21.7300002085,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 9.6e-09
+    },
+    "deflection_max": {
+     "expected": 9.366187179487177,
+     "ptah": 9.36618727081,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 9.75e-09
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 437,
+   "tool_tokens_repeat": 436
+  },
+  {
+   "id": "H-stru-cantilever_point-3",
+   "discipline": "structural",
+   "family": "cantilever_point",
+   "calc": "beam",
+   "engine_ms": 9.69,
+   "checks": {
+    "M_fixed": {
+     "expected": 171.6,
+     "ptah": 171.600007835,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 4.57e-08
+    },
+    "deflection_max": {
+     "expected": 20.7636,
+     "ptah": 20.7636008846,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 4.26e-08
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 436,
+   "tool_tokens_repeat": 436
+  },
+  {
+   "id": "H-stru-cantilever_udl-1",
+   "discipline": "structural",
+   "family": "cantilever_udl",
+   "calc": "beam",
+   "engine_ms": 11.33,
+   "checks": {
+    "M_fixed": {
+     "expected": 64.258,
+     "ptah": 64.257999897,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 1.6e-09
+    },
+    "deflection_max": {
+     "expected": 7.249105624999999,
+     "ptah": 7.24910560856,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 2.27e-09
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 438,
+   "tool_tokens_repeat": 438
+  },
+  {
+   "id": "H-stru-cantilever_udl-2",
+   "discipline": "structural",
+   "family": "cantilever_udl",
+   "calc": "beam",
+   "engine_ms": 11.26,
+   "checks": {
+    "M_fixed": {
+     "expected": 63.87799999999999,
+     "ptah": 63.8779996639,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 5.26e-09
+    },
+    "deflection_max": {
+     "expected": 31.58203470588234,
+     "ptah": 31.5820345439,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 5.13e-09
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 437,
+   "tool_tokens_repeat": 436
+  },
+  {
+   "id": "H-stru-cantilever_udl-3",
+   "discipline": "structural",
+   "family": "cantilever_udl",
+   "calc": "beam",
+   "engine_ms": 11.7,
+   "checks": {
+    "M_fixed": {
+     "expected": 155.52,
+     "ptah": 155.520005371,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 3.45e-08
+    },
+    "deflection_max": {
+     "expected": 16.79616,
+     "ptah": 16.7961606795,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 4.05e-08
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 436,
+   "tool_tokens_repeat": 436
+  },
+  {
+   "id": "H-stru-rect_section-1",
+   "discipline": "structural",
+   "family": "rect_section",
+   "calc": "section_properties",
+   "engine_ms": 0.47,
+   "checks": {
+    "A": {
+     "expected": 213300.0,
+     "ptah": 213300.0,
+     "unit": "mm^2",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "I": {
+     "expected": 11093377500.0,
+     "ptah": 11093377500.0,
+     "unit": "mm^4",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "S": {
+     "expected": 28084500.0,
+     "ptah": 28084500.0,
+     "unit": "mm^3",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 280,
+   "tool_tokens_repeat": 280
+  },
+  {
+   "id": "H-stru-rect_section-2",
+   "discipline": "structural",
+   "family": "rect_section",
+   "calc": "section_properties",
+   "engine_ms": 0.54,
+   "checks": {
+    "A": {
+     "expected": 168000.0,
+     "ptah": 168000.0,
+     "unit": "mm^2",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "I": {
+     "expected": 5040000000.0,
+     "ptah": 5040000000.0,
+     "unit": "mm^4",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "S": {
+     "expected": 16800000.0,
+     "ptah": 16800000.0,
+     "unit": "mm^3",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 280,
+   "tool_tokens_repeat": 280
+  },
+  {
+   "id": "H-stru-rect_section-3",
+   "discipline": "structural",
+   "family": "rect_section",
+   "calc": "section_properties",
+   "engine_ms": 0.43,
+   "checks": {
+    "A": {
+     "expected": 128800.0,
+     "ptah": 128800.0,
+     "unit": "mm^2",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "I": {
+     "expected": 2271173333.3333335,
+     "ptah": 2271173333.33,
+     "unit": "mm^4",
+     "ok": true,
+     "rel_err": 1.47e-12
+    },
+    "S": {
+     "expected": 9874666.666666666,
+     "ptah": 9874666.66667,
+     "unit": "mm^3",
+     "ok": true,
+     "rel_err": 3.38e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 283,
+   "tool_tokens_repeat": 283
+  },
+  {
+   "id": "H-stru-combined_stress-1",
+   "discipline": "structural",
+   "family": "combined_stress",
+   "calc": "member_stress",
+   "engine_ms": 0.42,
+   "checks": {
+    "sigma_axial": {
+     "expected": 4.030501089324619,
+     "ptah": 4.03050108932,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 1.15e-12
+    },
+    "sigma_max_abs": {
+     "expected": 19.409201589132387,
+     "ptah": 19.4092015891,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 1.67e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "UNKNOWN",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 470,
+   "tool_tokens_repeat": 470
+  },
+  {
+   "id": "H-stru-combined_stress-2",
+   "discipline": "structural",
+   "family": "combined_stress",
+   "calc": "member_stress",
+   "engine_ms": 0.4,
+   "checks": {
+    "sigma_axial": {
+     "expected": 2.0408163265306123,
+     "ptah": 2.04081632653,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 3e-13
+    },
+    "sigma_max_abs": {
+     "expected": 7.223841917719469,
+     "ptah": 7.22384191772,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 7.35e-14
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "UNKNOWN",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 470,
+   "tool_tokens_repeat": 470
+  },
+  {
+   "id": "H-stru-combined_stress-3",
+   "discipline": "structural",
+   "family": "combined_stress",
+   "calc": "member_stress",
+   "engine_ms": 0.43,
+   "checks": {
+    "sigma_axial": {
+     "expected": 3.392857142857143,
+     "ptah": 3.39285714286,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 8.42e-13
+    },
+    "sigma_max_abs": {
+     "expected": 9.51530612244898,
+     "ptah": 9.51530612245,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 1.07e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "UNKNOWN",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 470,
+   "tool_tokens_repeat": 470
+  },
+  {
+   "id": "H-stru-elastic_settlement-1",
+   "discipline": "structural",
+   "family": "elastic_settlement",
+   "calc": "elastic_settlement",
+   "engine_ms": 0.22,
+   "checks": {
+    "settlement": {
+     "expected": 11.698176000000002,
+     "ptah": 11.698176,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 1.52e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 275,
+   "tool_tokens_repeat": 275
+  },
+  {
+   "id": "H-stru-elastic_settlement-2",
+   "discipline": "structural",
+   "family": "elastic_settlement",
+   "calc": "elastic_settlement",
+   "engine_ms": 0.2,
+   "checks": {
+    "settlement": {
+     "expected": 13.720851692307694,
+     "ptah": 13.7208516923,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 5.61e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 276,
+   "tool_tokens_repeat": 276
+  },
+  {
+   "id": "H-stru-elastic_settlement-3",
+   "discipline": "structural",
+   "family": "elastic_settlement",
+   "calc": "elastic_settlement",
+   "engine_ms": 0.2,
+   "checks": {
+    "settlement": {
+     "expected": 49.45630813953488,
+     "ptah": 49.4563081395,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 7.05e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 276,
+   "tool_tokens_repeat": 276
+  },
+  {
+   "id": "H-stru-consolidation-1",
+   "discipline": "structural",
+   "family": "consolidation",
+   "calc": "consolidation_settlement",
+   "engine_ms": 0.21,
+   "checks": {
+    "settlement": {
+     "expected": 30.840145206584065,
+     "ptah": 30.8401452066,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 5.17e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 284,
+   "tool_tokens_repeat": 284
+  },
+  {
+   "id": "H-stru-consolidation-2",
+   "discipline": "structural",
+   "family": "consolidation",
+   "calc": "consolidation_settlement",
+   "engine_ms": 0.22,
+   "checks": {
+    "settlement": {
+     "expected": 184.39946912353147,
+     "ptah": 184.399469124,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 2.54e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 284,
+   "tool_tokens_repeat": 284
+  },
+  {
+   "id": "H-stru-consolidation-3",
+   "discipline": "structural",
+   "family": "consolidation",
+   "calc": "consolidation_settlement",
+   "engine_ms": 0.21,
+   "checks": {
+    "settlement": {
+     "expected": 220.82536703396042,
+     "ptah": 220.825367034,
+     "unit": "mm",
+     "ok": true,
+     "rel_err": 1.79e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 284,
+   "tool_tokens_repeat": 284
+  },
+  {
+   "id": "H-elec-three_phase_power-1",
+   "discipline": "electrical",
+   "family": "three_phase_power",
+   "calc": "ac_power",
+   "engine_ms": 0.24,
+   "checks": {
+    "P": {
+     "expected": 83.1384387633061,
+     "ptah": 83.1384387633,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 7.33e-14
+    },
+    "Q": {
+     "expected": 73.32121111929344,
+     "ptah": 73.3212111193,
+     "unit": "kvar",
+     "ok": true,
+     "rel_err": 8.95e-14
+    },
+    "S": {
+     "expected": 110.85125168440814,
+     "ptah": 110.851251684,
+     "unit": "kVA",
+     "ok": true,
+     "rel_err": 3.68e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 306,
+   "tool_tokens_repeat": 306
+  },
+  {
+   "id": "H-elec-three_phase_power-2",
+   "discipline": "electrical",
+   "family": "three_phase_power",
+   "calc": "ac_power",
+   "engine_ms": 0.25,
+   "checks": {
+    "P": {
+     "expected": 101.82033877374401,
+     "ptah": 101.820338774,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 2.51e-12
+    },
+    "Q": {
+     "expected": 46.39071687309864,
+     "ptah": 46.3907168731,
+     "unit": "kvar",
+     "ok": true,
+     "rel_err": 2.93e-14
+    },
+    "S": {
+     "expected": 111.89048216894946,
+     "ptah": 111.890482169,
+     "unit": "kVA",
+     "ok": true,
+     "rel_err": 4.52e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 307,
+   "tool_tokens_repeat": 306
+  },
+  {
+   "id": "H-elec-three_phase_power-3",
+   "discipline": "electrical",
+   "family": "three_phase_power",
+   "calc": "ac_power",
+   "engine_ms": 0.23,
+   "checks": {
+    "P": {
+     "expected": 188.18212408993583,
+     "ptah": 188.18212409,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 3.41e-13
+    },
+    "Q": {
+     "expected": 155.93305670383043,
+     "ptah": 155.933056704,
+     "unit": "kvar",
+     "ok": true,
+     "rel_err": 1.09e-12
+    },
+    "S": {
+     "expected": 244.39236894796858,
+     "ptah": 244.392368948,
+     "unit": "kVA",
+     "ok": true,
+     "rel_err": 1.29e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 306,
+   "tool_tokens_repeat": 306
+  },
+  {
+   "id": "H-elec-single_phase_power-1",
+   "discipline": "electrical",
+   "family": "single_phase_power",
+   "calc": "ac_power",
+   "engine_ms": 0.22,
+   "checks": {
+    "P": {
+     "expected": 6.4752,
+     "ptah": 6.4752,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "S": {
+     "expected": 9.12,
+     "ptah": 9.12,
+     "unit": "kVA",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 302,
+   "tool_tokens_repeat": 302
+  },
+  {
+   "id": "H-elec-single_phase_power-2",
+   "discipline": "electrical",
+   "family": "single_phase_power",
+   "calc": "ac_power",
+   "engine_ms": 0.22,
+   "checks": {
+    "P": {
+     "expected": 5.376799999999999,
+     "ptah": 5.3768,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 1.65e-16
+    },
+    "S": {
+     "expected": 5.72,
+     "ptah": 5.72,
+     "unit": "kVA",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 302,
+   "tool_tokens_repeat": 302
+  },
+  {
+   "id": "H-elec-single_phase_power-3",
+   "discipline": "electrical",
+   "family": "single_phase_power",
+   "calc": "ac_power",
+   "engine_ms": 0.22,
+   "checks": {
+    "P": {
+     "expected": 9.3024,
+     "ptah": 9.3024,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "S": {
+     "expected": 12.24,
+     "ptah": 12.24,
+     "unit": "kVA",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 303,
+   "tool_tokens_repeat": 302
+  },
+  {
+   "id": "H-elec-voltage_drop_3ph-1",
+   "discipline": "electrical",
+   "family": "voltage_drop_3ph",
+   "calc": "voltage_drop",
+   "engine_ms": 0.48,
+   "checks": {
+    "delta_V": {
+     "expected": 20.9098131616206,
+     "ptah": 20.9098131616,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 9.85e-13
+    },
+    "delta_V_pct": {
+     "expected": 4.356211075337625,
+     "ptah": 4.35621107534,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 5.45e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "UNKNOWN",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 381,
+   "tool_tokens_repeat": 380
+  },
+  {
+   "id": "H-elec-voltage_drop_3ph-2",
+   "discipline": "electrical",
+   "family": "voltage_drop_3ph",
+   "calc": "voltage_drop",
+   "engine_ms": 0.47,
+   "checks": {
+    "delta_V": {
+     "expected": 5.690248591840397,
+     "ptah": 5.69024859184,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 6.98e-14
+    },
+    "delta_V_pct": {
+     "expected": 1.185468456633416,
+     "ptah": 1.18546845663,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 2.88e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "UNKNOWN",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 380,
+   "tool_tokens_repeat": 380
+  },
+  {
+   "id": "H-elec-voltage_drop_3ph-3",
+   "discipline": "electrical",
+   "family": "voltage_drop_3ph",
+   "calc": "voltage_drop",
+   "engine_ms": 0.47,
+   "checks": {
+    "delta_V": {
+     "expected": 15.810171133643934,
+     "ptah": 15.8101711336,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 2.78e-12
+    },
+    "delta_V_pct": {
+     "expected": 3.952542783410983,
+     "ptah": 3.95254278341,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 2.49e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "UNKNOWN",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 379,
+   "tool_tokens_repeat": 379
+  },
+  {
+   "id": "H-elec-voltage_divider-1",
+   "discipline": "electrical",
+   "family": "voltage_divider",
+   "calc": "dc_network",
+   "engine_ms": 0.8,
+   "checks": {
+    "V_R2": {
+     "expected": 10.81081081081081,
+     "ptah": 10.8108108108,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 1e-12
+    },
+    "power": {
+     "expected": 0.10810810810810811,
+     "ptah": 0.108108108108,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 1e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 326,
+   "tool_tokens_repeat": 326
+  },
+  {
+   "id": "H-elec-voltage_divider-2",
+   "discipline": "electrical",
+   "family": "voltage_divider",
+   "calc": "dc_network",
+   "engine_ms": 0.65,
+   "checks": {
+    "V_R2": {
+     "expected": 20.394736842105264,
+     "ptah": 20.3947368421,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 2.58e-13
+    },
+    "power": {
+     "expected": 0.12644736842105264,
+     "ptah": 0.126447368421,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 4.16e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 326,
+   "tool_tokens_repeat": 326
+  },
+  {
+   "id": "H-elec-voltage_divider-3",
+   "discipline": "electrical",
+   "family": "voltage_divider",
+   "calc": "dc_network",
+   "engine_ms": 0.85,
+   "checks": {
+    "V_R2": {
+     "expected": 14.506666666666666,
+     "ptah": 14.5066666667,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 2.3e-12
+    },
+    "power": {
+     "expected": 0.13653333333333334,
+     "ptah": 0.136533333333,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 2.44e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 326,
+   "tool_tokens_repeat": 326
+  },
+  {
+   "id": "H-elec-parallel_resistors-1",
+   "discipline": "electrical",
+   "family": "parallel_resistors",
+   "calc": "dc_network",
+   "engine_ms": 0.76,
+   "checks": {
+    "V_parallel": {
+     "expected": 4.780876494023904,
+     "ptah": 4.78087649402,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 8.16e-13
+    },
+    "power": {
+     "expected": 0.09711155378486055,
+     "ptah": 0.0971115537849,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 4.06e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 347,
+   "tool_tokens_repeat": 346
+  },
+  {
+   "id": "H-elec-parallel_resistors-2",
+   "discipline": "electrical",
+   "family": "parallel_resistors",
+   "calc": "dc_network",
+   "engine_ms": 0.77,
+   "checks": {
+    "V_parallel": {
+     "expected": 12.698412698412698,
+     "ptah": 12.6984126984,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 1e-12
+    },
+    "power": {
+     "expected": 0.48677248677248675,
+     "ptah": 0.486772486772,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 1e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 344,
+   "tool_tokens_repeat": 344
+  },
+  {
+   "id": "H-elec-parallel_resistors-3",
+   "discipline": "electrical",
+   "family": "parallel_resistors",
+   "calc": "dc_network",
+   "engine_ms": 0.52,
+   "checks": {
+    "V_parallel": {
+     "expected": 13.99103139013453,
+     "ptah": 13.9910313901,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 2.47e-12
+    },
+    "power": {
+     "expected": 1.6014349775784753,
+     "ptah": 1.60143497758,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 9.52e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 344,
+   "tool_tokens_repeat": 344
+  },
+  {
+   "id": "H-hydr-manning_rect-1",
+   "discipline": "hydraulic",
+   "family": "manning_rect",
+   "calc": "manning",
+   "engine_ms": 0.3,
+   "checks": {
+    "velocity": {
+     "expected": 1.386068271852571,
+     "ptah": 1.38606827185,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 1.85e-12
+    },
+    "discharge": {
+     "expected": 6.251167906055095,
+     "ptah": 6.25116790606,
+     "unit": "m^3/s",
+     "ok": true,
+     "rel_err": 7.85e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 322,
+   "tool_tokens_repeat": 322
+  },
+  {
+   "id": "H-hydr-manning_rect-2",
+   "discipline": "hydraulic",
+   "family": "manning_rect",
+   "calc": "manning",
+   "engine_ms": 0.28,
+   "checks": {
+    "velocity": {
+     "expected": 0.5702030419445121,
+     "ptah": 0.570203041945,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 8.56e-13
+    },
+    "discharge": {
+     "expected": 0.8781126845945486,
+     "ptah": 0.878112684595,
+     "unit": "m^3/s",
+     "ok": true,
+     "rel_err": 5.14e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 323,
+   "tool_tokens_repeat": 322
+  },
+  {
+   "id": "H-hydr-manning_rect-3",
+   "discipline": "hydraulic",
+   "family": "manning_rect",
+   "calc": "manning",
+   "engine_ms": 0.34,
+   "checks": {
+    "velocity": {
+     "expected": 0.7777431254840148,
+     "ptah": 0.777743125484,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 1.9e-14
+    },
+    "discharge": {
+     "expected": 1.2132792757550632,
+     "ptah": 1.21327927576,
+     "unit": "m^3/s",
+     "ok": true,
+     "rel_err": 4.07e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 322,
+   "tool_tokens_repeat": 322
+  },
+  {
+   "id": "H-hydr-manning_trap-1",
+   "discipline": "hydraulic",
+   "family": "manning_trap",
+   "calc": "manning",
+   "engine_ms": 0.3,
+   "checks": {
+    "velocity": {
+     "expected": 0.9742213591185646,
+     "ptah": 0.974221359119,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 4.47e-13
+    },
+    "discharge": {
+     "expected": 2.6706330117517214,
+     "ptah": 2.67063301175,
+     "unit": "m^3/s",
+     "ok": true,
+     "rel_err": 6.45e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 326,
+   "tool_tokens_repeat": 326
+  },
+  {
+   "id": "H-hydr-manning_trap-2",
+   "discipline": "hydraulic",
+   "family": "manning_trap",
+   "calc": "manning",
+   "engine_ms": 0.39,
+   "checks": {
+    "velocity": {
+     "expected": 1.2449331216520545,
+     "ptah": 1.24493312165,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 1.65e-12
+    },
+    "discharge": {
+     "expected": 7.62272550387553,
+     "ptah": 7.62272550388,
+     "unit": "m^3/s",
+     "ok": true,
+     "rel_err": 5.86e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 326,
+   "tool_tokens_repeat": 326
+  },
+  {
+   "id": "H-hydr-manning_trap-3",
+   "discipline": "hydraulic",
+   "family": "manning_trap",
+   "calc": "manning",
+   "engine_ms": 0.28,
+   "checks": {
+    "velocity": {
+     "expected": 2.3613150133144307,
+     "ptah": 2.36131501331,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 1.88e-12
+    },
+    "discharge": {
+     "expected": 18.727589370596753,
+     "ptah": 18.7275893706,
+     "unit": "m^3/s",
+     "ok": true,
+     "rel_err": 1.73e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 326,
+   "tool_tokens_repeat": 326
+  },
+  {
+   "id": "H-hydr-hazen_williams-1",
+   "discipline": "hydraulic",
+   "family": "hazen_williams",
+   "calc": "hazen_williams",
+   "engine_ms": 0.28,
+   "checks": {
+    "head_loss": {
+     "expected": 29.20258242449969,
+     "ptah": 29.2213883746,
+     "unit": "m",
+     "ok": false,
+     "rel_err": 0.000644
+    },
+    "velocity": {
+     "expected": 1.8143663512476067,
+     "ptah": 1.81436635125,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 1.32e-12
+    }
+   },
+   "ok": false,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 299,
+   "tool_tokens_repeat": 298
+  },
+  {
+   "id": "H-hydr-hazen_williams-2",
+   "discipline": "hydraulic",
+   "family": "hazen_williams",
+   "calc": "hazen_williams",
+   "engine_ms": 0.3,
+   "checks": {
+    "head_loss": {
+     "expected": 21.347562991965436,
+     "ptah": 21.357846222,
+     "unit": "m",
+     "ok": false,
+     "rel_err": 0.000481
+    },
+    "velocity": {
+     "expected": 2.1220659078919377,
+     "ptah": 2.12206590789,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 9.13e-13
+    }
+   },
+   "ok": false,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 298,
+   "tool_tokens_repeat": 298
+  },
+  {
+   "id": "H-hydr-hazen_williams-3",
+   "discipline": "hydraulic",
+   "family": "hazen_williams",
+   "calc": "hazen_williams",
+   "engine_ms": 0.36,
+   "checks": {
+    "head_loss": {
+     "expected": 7.673788508483906,
+     "ptah": 7.67748501158,
+     "unit": "m",
+     "ok": false,
+     "rel_err": 0.000481
+    },
+    "velocity": {
+     "expected": 1.3015337568403884,
+     "ptah": 1.30153375684,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 2.98e-13
+    }
+   },
+   "ok": false,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 299,
+   "tool_tokens_repeat": 299
+  },
+  {
+   "id": "H-hydr-pipe_turbulent-1",
+   "discipline": "hydraulic",
+   "family": "pipe_turbulent",
+   "calc": "pipe_flow",
+   "engine_ms": 0.62,
+   "checks": {
+    "Re": {
+     "expected": 254138.61312913842,
+     "ptah": 254138.613129,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 5.45e-13
+    },
+    "f": {
+     "expected": 0.023334703916581767,
+     "ptah": 0.0233347039166,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 7.81e-13
+    },
+    "dp_friction": {
+     "expected": 40.270015507285606,
+     "ptah": 40.2700155073,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 3.57e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 402,
+   "tool_tokens_repeat": 402
+  },
+  {
+   "id": "H-hydr-pipe_turbulent-2",
+   "discipline": "hydraulic",
+   "family": "pipe_turbulent",
+   "calc": "pipe_flow",
+   "engine_ms": 0.52,
+   "checks": {
+    "Re": {
+     "expected": 762415.8393874154,
+     "ptah": 762415.839387,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 5.45e-13
+    },
+    "f": {
+     "expected": 0.026347520565095907,
+     "ptah": 0.0263475205651,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 1.55e-13
+    },
+    "dp_friction": {
+     "expected": 16573.597478884898,
+     "ptah": 16573.5974789,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 9.11e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 400,
+   "tool_tokens_repeat": 400
+  },
+  {
+   "id": "H-hydr-pipe_turbulent-3",
+   "discipline": "hydraulic",
+   "family": "pipe_turbulent",
+   "calc": "pipe_flow",
+   "engine_ms": 0.5,
+   "checks": {
+    "Re": {
+     "expected": 364265.3454850984,
+     "ptah": 364265.345485,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 2.7e-13
+    },
+    "f": {
+     "expected": 0.02310773332538309,
+     "ptah": 0.0231077333254,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 7.32e-13
+    },
+    "dp_friction": {
+     "expected": 136.54632008311947,
+     "ptah": 136.546320083,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 8.75e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 403,
+   "tool_tokens_repeat": 402
+  },
+  {
+   "id": "H-hydr-pipe_laminar-1",
+   "discipline": "hydraulic",
+   "family": "pipe_laminar",
+   "calc": "pipe_flow",
+   "engine_ms": 0.57,
+   "checks": {
+    "Re": {
+     "expected": 61.6,
+     "ptah": 61.6,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "dp_friction": {
+     "expected": 181.10399999999998,
+     "ptah": 181.104,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 1.57e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 389,
+   "tool_tokens_repeat": 389
+  },
+  {
+   "id": "H-hydr-pipe_laminar-2",
+   "discipline": "hydraulic",
+   "family": "pipe_laminar",
+   "calc": "pipe_flow",
+   "engine_ms": 0.57,
+   "checks": {
+    "Re": {
+     "expected": 16.34285714285714,
+     "ptah": 16.3428571429,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 2.62e-12
+    },
+    "dp_friction": {
+     "expected": 728.0,
+     "ptah": 728.0,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 389,
+   "tool_tokens_repeat": 389
+  },
+  {
+   "id": "H-hydr-pipe_laminar-3",
+   "discipline": "hydraulic",
+   "family": "pipe_laminar",
+   "calc": "pipe_flow",
+   "engine_ms": 0.47,
+   "checks": {
+    "Re": {
+     "expected": 55.733333333333334,
+     "ptah": 55.7333333333,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 5.98e-13
+    },
+    "dp_friction": {
+     "expected": 501.6,
+     "ptah": 501.6,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 390,
+   "tool_tokens_repeat": 390
+  },
+  {
+   "id": "H-mech-ideal_gas-1",
+   "discipline": "mechanical",
+   "family": "ideal_gas",
+   "calc": "ideal_gas",
+   "engine_ms": 0.35,
+   "checks": {
+    "p": {
+     "expected": 165.19797914138752,
+     "ptah": 165.197979141,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 2.35e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 247,
+   "tool_tokens_repeat": 247
+  },
+  {
+   "id": "H-mech-ideal_gas-2",
+   "discipline": "mechanical",
+   "family": "ideal_gas",
+   "calc": "ideal_gas",
+   "engine_ms": 0.26,
+   "checks": {
+    "p": {
+     "expected": 214.37456116743334,
+     "ptah": 214.374561167,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 2.02e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 247,
+   "tool_tokens_repeat": 246
+  },
+  {
+   "id": "H-mech-ideal_gas-3",
+   "discipline": "mechanical",
+   "family": "ideal_gas",
+   "calc": "ideal_gas",
+   "engine_ms": 0.25,
+   "checks": {
+    "p": {
+     "expected": 79.8188411328,
+     "ptah": 79.8188411328,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 247,
+   "tool_tokens_repeat": 246
+  },
+  {
+   "id": "H-mech-sensible_heat-1",
+   "discipline": "mechanical",
+   "family": "sensible_heat",
+   "calc": "sensible_heat",
+   "engine_ms": 0.22,
+   "checks": {
+    "Q": {
+     "expected": 46219.95,
+     "ptah": 46219.95,
+     "unit": "kJ",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 236,
+   "tool_tokens_repeat": 236
+  },
+  {
+   "id": "H-mech-sensible_heat-2",
+   "discipline": "mechanical",
+   "family": "sensible_heat",
+   "calc": "sensible_heat",
+   "engine_ms": 0.21,
+   "checks": {
+    "Q": {
+     "expected": 26640.0,
+     "ptah": 26640.0,
+     "unit": "kJ",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 235,
+   "tool_tokens_repeat": 235
+  },
+  {
+   "id": "H-mech-sensible_heat-3",
+   "discipline": "mechanical",
+   "family": "sensible_heat",
+   "calc": "sensible_heat",
+   "engine_ms": 0.21,
+   "checks": {
+    "Q": {
+     "expected": 44280.0,
+     "ptah": 44280.0,
+     "unit": "kJ",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 235,
+   "tool_tokens_repeat": 235
+  },
+  {
+   "id": "H-mech-carnot-1",
+   "discipline": "mechanical",
+   "family": "carnot",
+   "calc": "carnot_limits",
+   "engine_ms": 0.18,
+   "checks": {
+    "eta_carnot": {
+     "expected": 0.7424528301886792,
+     "ptah": 0.742452830189,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 4.32e-13
+    },
+    "COP_cooling_carnot": {
+     "expected": 0.3468869123252859,
+     "ptah": 0.346886912325,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 8.24e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 244,
+   "tool_tokens_repeat": 244
+  },
+  {
+   "id": "H-mech-carnot-2",
+   "discipline": "mechanical",
+   "family": "carnot",
+   "calc": "carnot_limits",
+   "engine_ms": 0.15,
+   "checks": {
+    "eta_carnot": {
+     "expected": 0.7046979865771812,
+     "ptah": 0.704697986577,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 2.57e-13
+    },
+    "COP_cooling_carnot": {
+     "expected": 0.41904761904761906,
+     "ptah": 0.419047619048,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 9.09e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 244,
+   "tool_tokens_repeat": 244
+  },
+  {
+   "id": "H-mech-carnot-3",
+   "discipline": "mechanical",
+   "family": "carnot",
+   "calc": "carnot_limits",
+   "engine_ms": 0.24,
+   "checks": {
+    "eta_carnot": {
+     "expected": 0.44025157232704404,
+     "ptah": 0.440251572327,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 1e-13
+    },
+    "COP_cooling_carnot": {
+     "expected": 1.2714285714285714,
+     "ptah": 1.27142857143,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 1.12e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 244,
+   "tool_tokens_repeat": 244
+  },
+  {
+   "id": "H-mech-plane_wall-1",
+   "discipline": "mechanical",
+   "family": "plane_wall",
+   "calc": "heat_conduction",
+   "engine_ms": 0.67,
+   "checks": {
+    "Q": {
+     "expected": 651.4566964285714,
+     "ptah": 651.456696429,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 6.58e-13
+    },
+    "R_total": {
+     "expected": 0.0435946090595047,
+     "ptah": 0.0435946090595,
+     "unit": "K/W",
+     "ok": true,
+     "rel_err": 1.08e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 368,
+   "tool_tokens_repeat": 368
+  },
+  {
+   "id": "H-mech-plane_wall-2",
+   "discipline": "mechanical",
+   "family": "plane_wall",
+   "calc": "heat_conduction",
+   "engine_ms": 0.64,
+   "checks": {
+    "Q": {
+     "expected": 428.73592617007245,
+     "ptah": 428.73592617,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 1.69e-13
+    },
+    "R_total": {
+     "expected": 0.05924392720456144,
+     "ptah": 0.0592439272046,
+     "unit": "K/W",
+     "ok": true,
+     "rel_err": 6.51e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 367,
+   "tool_tokens_repeat": 367
+  },
+  {
+   "id": "H-mech-plane_wall-3",
+   "discipline": "mechanical",
+   "family": "plane_wall",
+   "calc": "heat_conduction",
+   "engine_ms": 0.55,
+   "checks": {
+    "Q": {
+     "expected": 1927.5101088646966,
+     "ptah": 1927.51010886,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 2.44e-12
+    },
+    "R_total": {
+     "expected": 0.017016771973932317,
+     "ptah": 0.0170167719739,
+     "unit": "K/W",
+     "ok": true,
+     "rel_err": 1.9e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 368,
+   "tool_tokens_repeat": 368
+  },
+  {
+   "id": "H-mech-hx_counterflow-1",
+   "discipline": "mechanical",
+   "family": "hx_counterflow",
+   "calc": "heat_exchanger",
+   "engine_ms": 0.38,
+   "checks": {
+    "Q": {
+     "expected": 49.097556945568726,
+     "ptah": 49.0975569456,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 6.37e-13
+    },
+    "T_hot_out": {
+     "expected": 35.365857322210246,
+     "ptah": 35.3658573222,
+     "unit": "degC",
+     "ok": true,
+     "rel_err": 2.9e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 346,
+   "tool_tokens_repeat": 346
+  },
+  {
+   "id": "H-mech-hx_counterflow-2",
+   "discipline": "mechanical",
+   "family": "hx_counterflow",
+   "calc": "heat_exchanger",
+   "engine_ms": 0.45,
+   "checks": {
+    "Q": {
+     "expected": 47.91173138812316,
+     "ptah": 47.9117313881,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 4.83e-13
+    },
+    "T_hot_out": {
+     "expected": 67.02942287062561,
+     "ptah": 67.0294228706,
+     "unit": "degC",
+     "ok": true,
+     "rel_err": 3.82e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 346,
+   "tool_tokens_repeat": 346
+  },
+  {
+   "id": "H-mech-hx_counterflow-3",
+   "discipline": "mechanical",
+   "family": "hx_counterflow",
+   "calc": "heat_exchanger",
+   "engine_ms": 0.47,
+   "checks": {
+    "Q": {
+     "expected": 198.33603491674745,
+     "ptah": 198.336034917,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 1.27e-12
+    },
+    "T_hot_out": {
+     "expected": 37.35998545135523,
+     "ptah": 37.3599854514,
+     "unit": "degC",
+     "ok": true,
+     "rel_err": 1.2e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 346,
+   "tool_tokens_repeat": 346
+  },
+  {
+   "id": "H-mech-hx_parallel-1",
+   "discipline": "mechanical",
+   "family": "hx_parallel",
+   "calc": "heat_exchanger",
+   "engine_ms": 0.46,
+   "checks": {
+    "Q": {
+     "expected": 48.392936492207944,
+     "ptah": 48.3929364922,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 1.64e-13
+    },
+    "T_cold_out": {
+     "expected": 55.996789314639976,
+     "ptah": 55.9967893146,
+     "unit": "degC",
+     "ok": true,
+     "rel_err": 7.14e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 347,
+   "tool_tokens_repeat": 346
+  },
+  {
+   "id": "H-mech-hx_parallel-2",
+   "discipline": "mechanical",
+   "family": "hx_parallel",
+   "calc": "heat_exchanger",
+   "engine_ms": 0.36,
+   "checks": {
+    "Q": {
+     "expected": 149.43748956474693,
+     "ptah": 149.437489565,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 1.69e-12
+    },
+    "T_cold_out": {
+     "expected": 102.97282154988997,
+     "ptah": 102.97282155,
+     "unit": "degC",
+     "ok": true,
+     "rel_err": 1.07e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 346,
+   "tool_tokens_repeat": 346
+  },
+  {
+   "id": "H-mech-hx_parallel-3",
+   "discipline": "mechanical",
+   "family": "hx_parallel",
+   "calc": "heat_exchanger",
+   "engine_ms": 0.38,
+   "checks": {
+    "Q": {
+     "expected": 128.1371823084852,
+     "ptah": 128.137182308,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 3.79e-12
+    },
+    "T_cold_out": {
+     "expected": 44.252971294752484,
+     "ptah": 44.2529712948,
+     "unit": "degC",
+     "ok": true,
+     "rel_err": 1.07e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 347,
+   "tool_tokens_repeat": 346
+  },
+  {
+   "id": "H-fina-lcc_level-1",
+   "discipline": "financial",
+   "family": "lcc_level",
+   "calc": "lifecycle_cost",
+   "engine_ms": 0.34,
+   "checks": {
+    "present_value": {
+     "expected": 432028.985070584,
+     "ptah": 432028.985070584,
+     "unit": null,
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "equivalent_annual_cost": {
+     "expected": 50745.96247725457,
+     "ptah": 50745.9624772546,
+     "unit": null,
+     "ok": true,
+     "rel_err": 5.74e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 363,
+   "tool_tokens_repeat": 363
+  },
+  {
+   "id": "H-fina-lcc_level-2",
+   "discipline": "financial",
+   "family": "lcc_level",
+   "calc": "lifecycle_cost",
+   "engine_ms": 0.29,
+   "checks": {
+    "present_value": {
+     "expected": 609504.2279282586,
+     "ptah": 609504.2279282586,
+     "unit": null,
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "equivalent_annual_cost": {
+     "expected": 57532.88732703249,
+     "ptah": 57532.8873270325,
+     "unit": null,
+     "ok": true,
+     "rel_err": 1.26e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 364,
+   "tool_tokens_repeat": 363
+  },
+  {
+   "id": "H-fina-lcc_level-3",
+   "discipline": "financial",
+   "family": "lcc_level",
+   "calc": "lifecycle_cost",
+   "engine_ms": 0.26,
+   "checks": {
+    "present_value": {
+     "expected": 380358.69810802385,
+     "ptah": 380358.6981080237,
+     "unit": null,
+     "ok": true,
+     "rel_err": 4.59e-16
+    },
+    "equivalent_annual_cost": {
+     "expected": 67317.46626557506,
+     "ptah": 67317.4662655751,
+     "unit": null,
+     "ok": true,
+     "rel_err": 6.49e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 364,
+   "tool_tokens_repeat": 363
+  },
+  {
+   "id": "H-fina-lcc_escalating-1",
+   "discipline": "financial",
+   "family": "lcc_escalating",
+   "calc": "lifecycle_cost",
+   "engine_ms": 0.3,
+   "checks": {
+    "present_value": {
+     "expected": 378825.34921542957,
+     "ptah": 378825.3492154296,
+     "unit": null,
+     "ok": true,
+     "rel_err": 1.54e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 367,
+   "tool_tokens_repeat": 367
+  },
+  {
+   "id": "H-fina-lcc_escalating-2",
+   "discipline": "financial",
+   "family": "lcc_escalating",
+   "calc": "lifecycle_cost",
+   "engine_ms": 0.28,
+   "checks": {
+    "present_value": {
+     "expected": 267777.4327822673,
+     "ptah": 267777.4327822673,
+     "unit": null,
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 367,
+   "tool_tokens_repeat": 367
+  },
+  {
+   "id": "H-fina-lcc_escalating-3",
+   "discipline": "financial",
+   "family": "lcc_escalating",
+   "calc": "lifecycle_cost",
+   "engine_ms": 0.32,
+   "checks": {
+    "present_value": {
+     "expected": 249185.78715499252,
+     "ptah": 249185.7871549925,
+     "unit": null,
+     "ok": true,
+     "rel_err": 1.17e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 367,
+   "tool_tokens_repeat": 367
+  },
+  {
+   "id": "H-fina-lcc_salvage-1",
+   "discipline": "financial",
+   "family": "lcc_salvage",
+   "calc": "lifecycle_cost",
+   "engine_ms": 0.74,
+   "checks": {
+    "present_value": {
+     "expected": 211628.5664895273,
+     "ptah": 211628.5664895272,
+     "unit": null,
+     "ok": true,
+     "rel_err": 4.13e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 366,
+   "tool_tokens_repeat": 366
+  },
+  {
+   "id": "H-fina-lcc_salvage-2",
+   "discipline": "financial",
+   "family": "lcc_salvage",
+   "calc": "lifecycle_cost",
+   "engine_ms": 0.3,
+   "checks": {
+    "present_value": {
+     "expected": 392057.6629043354,
+     "ptah": 392057.6629043353,
+     "unit": null,
+     "ok": true,
+     "rel_err": 2.97e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 366,
+   "tool_tokens_repeat": 366
+  },
+  {
+   "id": "H-fina-lcc_salvage-3",
+   "discipline": "financial",
+   "family": "lcc_salvage",
+   "calc": "lifecycle_cost",
+   "engine_ms": 0.25,
+   "checks": {
+    "present_value": {
+     "expected": 369232.42213882325,
+     "ptah": 369232.4221388231,
+     "unit": null,
+     "ok": true,
+     "rel_err": 4.73e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 367,
+   "tool_tokens_repeat": 366
+  },
+  {
+   "id": "H-stru-truss_triangle-1",
+   "discipline": "structural",
+   "family": "truss_triangle",
+   "calc": "truss2d",
+   "engine_ms": 0.84,
+   "checks": {
+    "N_diagonal": {
+     "expected": 41.46170945214928,
+     "ptah": 41.4617094521,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 1.19e-12
+    },
+    "N_chord": {
+     "expected": 23.729166666666668,
+     "ptah": 23.7291666667,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 1.4e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 366,
+   "tool_tokens_repeat": 365
+  },
+  {
+   "id": "H-stru-truss_triangle-2",
+   "discipline": "structural",
+   "family": "truss_triangle",
+   "calc": "truss2d",
+   "engine_ms": 0.92,
+   "checks": {
+    "N_diagonal": {
+     "expected": 7.222215726492806,
+     "ptah": 7.22221572649,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 3.88e-13
+    },
+    "N_chord": {
+     "expected": 4.0200000000000005,
+     "ptah": 4.02,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 2.21e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 363,
+   "tool_tokens_repeat": 362
+  },
+  {
+   "id": "H-stru-truss_triangle-3",
+   "discipline": "structural",
+   "family": "truss_triangle",
+   "calc": "truss2d",
+   "engine_ms": 0.91,
+   "checks": {
+    "N_diagonal": {
+     "expected": 44.65448738706618,
+     "ptah": 44.6544873871,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 7.57e-13
+    },
+    "N_chord": {
+     "expected": 33.52272727272727,
+     "ptah": 33.5227272727,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 8.13e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 366,
+   "tool_tokens_repeat": 366
+  },
+  {
+   "id": "H-stru-bearing_strip-1",
+   "discipline": "structural",
+   "family": "bearing_strip",
+   "calc": "bearing_capacity",
+   "engine_ms": 0.61,
+   "checks": {
+    "Nq": {
+     "expected": 11.854203059257939,
+     "ptah": 11.8542030593,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 3.55e-12
+    },
+    "q_ult": {
+     "expected": 431.2395922200078,
+     "ptah": 431.23959222,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 1.81e-14
+    }
+   },
+   "ok": true,
+   "aegis": "FAIL",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "FAIL",
+    "4": "UNKNOWN",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": true,
+   "tool_tokens_first": 715,
+   "tool_tokens_repeat": 715
+  },
+  {
+   "id": "H-stru-bearing_strip-2",
+   "discipline": "structural",
+   "family": "bearing_strip",
+   "calc": "bearing_capacity",
+   "engine_ms": 0.54,
+   "checks": {
+    "Nq": {
+     "expected": 11.854203059257939,
+     "ptah": 11.8542030593,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 3.55e-12
+    },
+    "q_ult": {
+     "expected": 551.9239965969697,
+     "ptah": 551.923996597,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 5.5e-14
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "UNKNOWN",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 528,
+   "tool_tokens_repeat": 527
+  },
+  {
+   "id": "H-stru-bearing_strip-3",
+   "discipline": "structural",
+   "family": "bearing_strip",
+   "calc": "bearing_capacity",
+   "engine_ms": 0.4,
+   "checks": {
+    "Nq": {
+     "expected": 14.71988082632187,
+     "ptah": 14.7198808263,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 1.49e-12
+    },
+    "q_ult": {
+     "expected": 597.3347566620664,
+     "ptah": 597.334756662,
+     "unit": "kPa",
+     "ok": true,
+     "rel_err": 1.11e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "UNKNOWN",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 528,
+   "tool_tokens_repeat": 528
+  },
+  {
+   "id": "H-stru-resultant_forces-1",
+   "discipline": "structural",
+   "family": "resultant_forces",
+   "calc": "equilibrium",
+   "engine_ms": 0.45,
+   "checks": {
+    "sum_Fy": {
+     "expected": -86.0,
+     "ptah": -86.0,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "sum_M": {
+     "expected": -504.4,
+     "ptah": -504.4,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "FAIL",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "FAIL",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": true,
+   "tool_tokens_first": 294,
+   "tool_tokens_repeat": 293
+  },
+  {
+   "id": "H-stru-resultant_forces-2",
+   "discipline": "structural",
+   "family": "resultant_forces",
+   "calc": "equilibrium",
+   "engine_ms": 0.36,
+   "checks": {
+    "sum_Fy": {
+     "expected": 59.0,
+     "ptah": 59.0,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "sum_M": {
+     "expected": 480.30000000000007,
+     "ptah": 480.3,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 1.18e-16
+    }
+   },
+   "ok": true,
+   "aegis": "FAIL",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "FAIL",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": true,
+   "tool_tokens_first": 292,
+   "tool_tokens_repeat": 292
+  },
+  {
+   "id": "H-stru-resultant_forces-3",
+   "discipline": "structural",
+   "family": "resultant_forces",
+   "calc": "equilibrium",
+   "engine_ms": 0.64,
+   "checks": {
+    "sum_Fy": {
+     "expected": -31.0,
+     "ptah": -31.0,
+     "unit": "kN",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "sum_M": {
+     "expected": -287.4,
+     "ptah": -287.4,
+     "unit": "kN*m",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "FAIL",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "FAIL",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": true,
+   "tool_tokens_first": 294,
+   "tool_tokens_repeat": 293
+  },
+  {
+   "id": "H-stru-shear_bending_rect-1",
+   "discipline": "structural",
+   "family": "shear_bending_rect",
+   "calc": "member_stress",
+   "engine_ms": 0.43,
+   "checks": {
+    "tau_max": {
+     "expected": 2.6988636363636362,
+     "ptah": 2.69886363636,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 1.35e-12
+    },
+    "sigma_bottom": {
+     "expected": 28.40909090909091,
+     "ptah": 28.4090909091,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 3.2e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "UNKNOWN",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 470,
+   "tool_tokens_repeat": 470
+  },
+  {
+   "id": "H-stru-shear_bending_rect-2",
+   "discipline": "structural",
+   "family": "shear_bending_rect",
+   "calc": "member_stress",
+   "engine_ms": 0.41,
+   "checks": {
+    "tau_max": {
+     "expected": 0.34814323607427056,
+     "ptah": 0.348143236074,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 7.77e-13
+    },
+    "sigma_bottom": {
+     "expected": 13.719930485685538,
+     "ptah": 13.7199304857,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 1.05e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "UNKNOWN",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 470,
+   "tool_tokens_repeat": 470
+  },
+  {
+   "id": "H-stru-shear_bending_rect-3",
+   "discipline": "structural",
+   "family": "shear_bending_rect",
+   "calc": "member_stress",
+   "engine_ms": 0.42,
+   "checks": {
+    "tau_max": {
+     "expected": 2.7027027027027026,
+     "ptah": 2.7027027027,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 1e-12
+    },
+    "sigma_bottom": {
+     "expected": 39.65355316706668,
+     "ptah": 39.6535531671,
+     "unit": "MPa",
+     "ok": true,
+     "rel_err": 8.4e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "UNKNOWN",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 470,
+   "tool_tokens_repeat": 470
+  },
+  {
+   "id": "H-stru-concrete_quantities-1",
+   "discipline": "structural",
+   "family": "concrete_quantities",
+   "calc": "material_quantities",
+   "engine_ms": 0.43,
+   "checks": {
+    "gross_volume": {
+     "expected": 26.42712075871024,
+     "ptah": 26.4271207587,
+     "unit": "m^3",
+     "ok": true,
+     "rel_err": 3.88e-13
+    },
+    "formwork": {
+     "expected": 75.51159054348506,
+     "ptah": 75.5115905435,
+     "unit": "m^2",
+     "ok": true,
+     "rel_err": 1.98e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 317,
+   "tool_tokens_repeat": 317
+  },
+  {
+   "id": "H-stru-concrete_quantities-2",
+   "discipline": "structural",
+   "family": "concrete_quantities",
+   "calc": "material_quantities",
+   "engine_ms": 0.4,
+   "checks": {
+    "gross_volume": {
+     "expected": 20.216144190948214,
+     "ptah": 20.2161441909,
+     "unit": "m^3",
+     "ok": true,
+     "rel_err": 2.38e-12
+    },
+    "formwork": {
+     "expected": 64.96990877275948,
+     "ptah": 64.9699087728,
+     "unit": "m^2",
+     "ok": true,
+     "rel_err": 6.24e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 317,
+   "tool_tokens_repeat": 317
+  },
+  {
+   "id": "H-stru-concrete_quantities-3",
+   "discipline": "structural",
+   "family": "concrete_quantities",
+   "calc": "material_quantities",
+   "engine_ms": 0.4,
+   "checks": {
+    "gross_volume": {
+     "expected": 17.734375858683567,
+     "ptah": 17.7343758587,
+     "unit": "m^3",
+     "ok": true,
+     "rel_err": 9.27e-13
+    },
+    "formwork": {
+     "expected": 45.61922023056941,
+     "ptah": 45.6192202306,
+     "unit": "m^2",
+     "ok": true,
+     "rel_err": 6.71e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 317,
+   "tool_tokens_repeat": 317
+  },
+  {
+   "id": "H-elec-neutral_current-1",
+   "discipline": "electrical",
+   "family": "neutral_current",
+   "calc": "load_balance",
+   "engine_ms": 0.61,
+   "checks": {
+    "I_A": {
+     "expected": 15.833333333333334,
+     "ptah": 15.8333333333,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 2.11e-12
+    },
+    "I_N": {
+     "expected": 26.53940989882362,
+     "ptah": 26.5394098988,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 8.9e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 357,
+   "tool_tokens_repeat": 357
+  },
+  {
+   "id": "H-elec-neutral_current-2",
+   "discipline": "electrical",
+   "family": "neutral_current",
+   "calc": "load_balance",
+   "engine_ms": 0.55,
+   "checks": {
+    "I_A": {
+     "expected": 42.72727272727273,
+     "ptah": 42.7272727273,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 6.38e-13
+    },
+    "I_N": {
+     "expected": 14.30916021699745,
+     "ptah": 14.309160217,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 1.78e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 356,
+   "tool_tokens_repeat": 356
+  },
+  {
+   "id": "H-elec-neutral_current-3",
+   "discipline": "electrical",
+   "family": "neutral_current",
+   "calc": "load_balance",
+   "engine_ms": 0.56,
+   "checks": {
+    "I_A": {
+     "expected": 72.72727272727273,
+     "ptah": 72.7272727273,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 3.75e-13
+    },
+    "I_N": {
+     "expected": 18.181818181818205,
+     "ptah": 18.1818181818,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 1e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 353,
+   "tool_tokens_repeat": 352
+  },
+  {
+   "id": "H-elec-cable_derating-1",
+   "discipline": "electrical",
+   "family": "cable_derating",
+   "calc": "cable_capacity",
+   "engine_ms": 0.28,
+   "checks": {
+    "Ib": {
+     "expected": 201.13813994122543,
+     "ptah": 201.138139941,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 1.12e-12
+    },
+    "Iz": {
+     "expected": 199.75,
+     "ptah": 199.75,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "utilisation": {
+     "expected": 1.006949386439176,
+     "ptah": 1.00694938644,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 8.18e-13
+    }
+   },
+   "ok": true,
+   "aegis": "FAIL",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "FAIL",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": true,
+   "tool_tokens_first": 400,
+   "tool_tokens_repeat": 400
+  },
+  {
+   "id": "H-elec-cable_derating-2",
+   "discipline": "electrical",
+   "family": "cable_derating",
+   "calc": "cable_capacity",
+   "engine_ms": 0.3,
+   "checks": {
+    "Ib": {
+     "expected": 80.0513955582673,
+     "ptah": 80.0513955583,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 4.08e-13
+    },
+    "Iz": {
+     "expected": 175.0,
+     "ptah": 175.0,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "utilisation": {
+     "expected": 0.4574365460472417,
+     "ptah": 0.457436546047,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 5.28e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "PASS",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 362,
+   "tool_tokens_repeat": 362
+  },
+  {
+   "id": "H-elec-cable_derating-3",
+   "discipline": "electrical",
+   "family": "cable_derating",
+   "calc": "cable_capacity",
+   "engine_ms": 0.35,
+   "checks": {
+    "Ib": {
+     "expected": 44.19123251061629,
+     "ptah": 44.1912325106,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 3.69e-13
+    },
+    "Iz": {
+     "expected": 139.2,
+     "ptah": 139.2,
+     "unit": "A",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "utilisation": {
+     "expected": 0.3174657507946573,
+     "ptah": 0.317465750795,
+     "unit": "1",
+     "ok": true,
+     "rel_err": 1.08e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "PASS",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 363,
+   "tool_tokens_repeat": 363
+  },
+  {
+   "id": "H-elec-two_source_node-1",
+   "discipline": "electrical",
+   "family": "two_source_node",
+   "calc": "dc_network",
+   "engine_ms": 0.59,
+   "checks": {
+    "V_N": {
+     "expected": 27.055397565692186,
+     "ptah": 27.0553975657,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 2.89e-13
+    },
+    "power": {
+     "expected": 0.9209418723694688,
+     "ptah": 0.920941872369,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 5.09e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 368,
+   "tool_tokens_repeat": 368
+  },
+  {
+   "id": "H-elec-two_source_node-2",
+   "discipline": "electrical",
+   "family": "two_source_node",
+   "calc": "dc_network",
+   "engine_ms": 0.66,
+   "checks": {
+    "V_N": {
+     "expected": 10.670525634572519,
+     "ptah": 10.6705256346,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 2.58e-12
+    },
+    "power": {
+     "expected": 0.6234270511253326,
+     "ptah": 0.623427051125,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 5.34e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 368,
+   "tool_tokens_repeat": 368
+  },
+  {
+   "id": "H-elec-two_source_node-3",
+   "discipline": "electrical",
+   "family": "two_source_node",
+   "calc": "dc_network",
+   "engine_ms": 0.74,
+   "checks": {
+    "V_N": {
+     "expected": 10.874388254486133,
+     "ptah": 10.8743882545,
+     "unit": "V",
+     "ok": true,
+     "rel_err": 1.28e-12
+    },
+    "power": {
+     "expected": 0.6740619902120718,
+     "ptah": 0.674061990212,
+     "unit": "W",
+     "ok": true,
+     "rel_err": 1.07e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 368,
+   "tool_tokens_repeat": 368
+  },
+  {
+   "id": "H-hydr-manning_full_pipe-1",
+   "discipline": "hydraulic",
+   "family": "manning_full_pipe",
+   "calc": "manning",
+   "engine_ms": 0.24,
+   "checks": {
+    "velocity": {
+     "expected": 1.1034625551063082,
+     "ptah": 1.10346255511,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 3.35e-12
+    },
+    "discharge": {
+     "expected": 0.311996687097006,
+     "ptah": 0.311996687097,
+     "unit": "m^3/s",
+     "ok": true,
+     "rel_err": 1.92e-14
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 312,
+   "tool_tokens_repeat": 311
+  },
+  {
+   "id": "H-hydr-manning_full_pipe-2",
+   "discipline": "hydraulic",
+   "family": "manning_full_pipe",
+   "calc": "manning",
+   "engine_ms": 0.23,
+   "checks": {
+    "velocity": {
+     "expected": 1.0670345602161417,
+     "ptah": 1.06703456022,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 3.62e-12
+    },
+    "discharge": {
+     "expected": 0.3016969141951302,
+     "ptah": 0.301696914195,
+     "unit": "m^3/s",
+     "ok": true,
+     "rel_err": 4.31e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 312,
+   "tool_tokens_repeat": 311
+  },
+  {
+   "id": "H-hydr-manning_full_pipe-3",
+   "discipline": "hydraulic",
+   "family": "manning_full_pipe",
+   "calc": "manning",
+   "engine_ms": 0.22,
+   "checks": {
+    "velocity": {
+     "expected": 1.3171422618545203,
+     "ptah": 1.31714226185,
+     "unit": "m/s",
+     "ok": true,
+     "rel_err": 3.43e-12
+    },
+    "discharge": {
+     "expected": 0.20948242546222448,
+     "ptah": 0.209482425462,
+     "unit": "m^3/s",
+     "ok": true,
+     "rel_err": 1.07e-12
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "NOT APPLICABLE",
+    "4": "NOT APPLICABLE",
+    "5": "PASS",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 312,
+   "tool_tokens_repeat": 312
+  },
+  {
+   "id": "H-mech-moist_air_state-1",
+   "discipline": "mechanical",
+   "family": "moist_air_state",
+   "calc": "psychrometrics",
+   "engine_ms": 0.35,
+   "checks": {
+    "h": {
+     "expected": 26.211550000000003,
+     "ptah": 26.21155,
+     "unit": "kJ/kg",
+     "ok": true,
+     "rel_err": 1.36e-16
+    },
+    "v": {
+     "expected": 0.818574555329421,
+     "ptah": 0.818574555329,
+     "unit": "m^3/kg",
+     "ok": true,
+     "rel_err": 5.14e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 314,
+   "tool_tokens_repeat": 314
+  },
+  {
+   "id": "H-mech-moist_air_state-2",
+   "discipline": "mechanical",
+   "family": "moist_air_state",
+   "calc": "psychrometrics",
+   "engine_ms": 0.35,
+   "checks": {
+    "h": {
+     "expected": 47.825062,
+     "ptah": 47.825062,
+     "unit": "kJ/kg",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "v": {
+     "expected": 0.8660026526473104,
+     "ptah": 0.866002652647,
+     "unit": "m^3/kg",
+     "ok": true,
+     "rel_err": 3.58e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 314,
+   "tool_tokens_repeat": 314
+  },
+  {
+   "id": "H-mech-moist_air_state-3",
+   "discipline": "mechanical",
+   "family": "moist_air_state",
+   "calc": "psychrometrics",
+   "engine_ms": 0.31,
+   "checks": {
+    "h": {
+     "expected": 55.6508456,
+     "ptah": 55.6508456,
+     "unit": "kJ/kg",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "v": {
+     "expected": 0.8938145129661733,
+     "ptah": 0.893814512966,
+     "unit": "m^3/kg",
+     "ok": true,
+     "rel_err": 1.94e-13
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 315,
+   "tool_tokens_repeat": 315
+  },
+  {
+   "id": "H-mech-cooling_coil-1",
+   "discipline": "mechanical",
+   "family": "cooling_coil",
+   "calc": "air_process",
+   "engine_ms": 0.53,
+   "checks": {
+    "Q_total": {
+     "expected": 66.8112956,
+     "ptah": 66.8112956,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "Q_sensible": {
+     "expected": 43.11132,
+     "ptah": 43.11132,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 311,
+   "tool_tokens_repeat": 310
+  },
+  {
+   "id": "H-mech-cooling_coil-2",
+   "discipline": "mechanical",
+   "family": "cooling_coil",
+   "calc": "air_process",
+   "engine_ms": 0.45,
+   "checks": {
+    "Q_total": {
+     "expected": 31.214663760000004,
+     "ptah": 31.21466376,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 1.14e-16
+    },
+    "Q_sensible": {
+     "expected": 20.622188159999997,
+     "ptah": 20.62218816,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 1.72e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 312,
+   "tool_tokens_repeat": 312
+  },
+  {
+   "id": "H-mech-cooling_coil-3",
+   "discipline": "mechanical",
+   "family": "cooling_coil",
+   "calc": "air_process",
+   "engine_ms": 0.43,
+   "checks": {
+    "Q_total": {
+     "expected": 80.59078800000002,
+     "ptah": 80.590788,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 1.76e-16
+    },
+    "Q_sensible": {
+     "expected": 45.24608,
+     "ptah": 45.24608,
+     "unit": "kW",
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 310,
+   "tool_tokens_repeat": 310
+  },
+  {
+   "id": "H-fina-unit_price-1",
+   "discipline": "financial",
+   "family": "unit_price",
+   "calc": "apu_matrix",
+   "engine_ms": 0.38,
+   "checks": {
+    "direct": {
+     "expected": 216.52941176470588,
+     "ptah": 216.52941176470588,
+     "unit": null,
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "unit_price": {
+     "expected": 245.5443529411765,
+     "ptah": 245.54435294117647,
+     "unit": null,
+     "ok": true,
+     "rel_err": 1.16e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 572,
+   "tool_tokens_repeat": 572
+  },
+  {
+   "id": "H-fina-unit_price-2",
+   "discipline": "financial",
+   "family": "unit_price",
+   "calc": "apu_matrix",
+   "engine_ms": 0.32,
+   "checks": {
+    "direct": {
+     "expected": 296.5761111111111,
+     "ptah": 296.5761111111111,
+     "unit": null,
+     "ok": true,
+     "rel_err": 0.0
+    },
+    "unit_price": {
+     "expected": 365.381768888889,
+     "ptah": 365.38176888888887,
+     "unit": null,
+     "ok": true,
+     "rel_err": 3.11e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 588,
+   "tool_tokens_repeat": 588
+  },
+  {
+   "id": "H-fina-unit_price-3",
+   "discipline": "financial",
+   "family": "unit_price",
+   "calc": "apu_matrix",
+   "engine_ms": 0.34,
+   "checks": {
+    "direct": {
+     "expected": 91.26722222222223,
+     "ptah": 91.26722222222222,
+     "unit": null,
+     "ok": true,
+     "rel_err": 1.56e-16
+    },
+    "unit_price": {
+     "expected": 110.20517083333333,
+     "ptah": 110.20517083333333,
+     "unit": null,
+     "ok": true,
+     "rel_err": 0.0
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 588,
+   "tool_tokens_repeat": 588
+  },
+  {
+   "id": "H-fina-two_alternatives-1",
+   "discipline": "financial",
+   "family": "two_alternatives",
+   "calc": "compare_alternatives",
+   "engine_ms": 0.28,
+   "checks": {
+    "pv_lower": {
+     "expected": 169770.99355620792,
+     "ptah": 169770.9935562079,
+     "unit": null,
+     "ok": true,
+     "rel_err": 1.71e-16
+    },
+    "pv_higher": {
+     "expected": 262168.5065855703,
+     "ptah": 262168.5065855702,
+     "unit": null,
+     "ok": true,
+     "rel_err": 2.22e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 399,
+   "tool_tokens_repeat": 399
+  },
+  {
+   "id": "H-fina-two_alternatives-2",
+   "discipline": "financial",
+   "family": "two_alternatives",
+   "calc": "compare_alternatives",
+   "engine_ms": 0.29,
+   "checks": {
+    "pv_lower": {
+     "expected": 245546.52411047992,
+     "ptah": 245546.5241104798,
+     "unit": null,
+     "ok": true,
+     "rel_err": 4.74e-16
+    },
+    "pv_higher": {
+     "expected": 331857.5758231799,
+     "ptah": 331857.5758231798,
+     "unit": null,
+     "ok": true,
+     "rel_err": 3.51e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 399,
+   "tool_tokens_repeat": 399
+  },
+  {
+   "id": "H-fina-two_alternatives-3",
+   "discipline": "financial",
+   "family": "two_alternatives",
+   "calc": "compare_alternatives",
+   "engine_ms": 0.28,
+   "checks": {
+    "pv_lower": {
+     "expected": 187711.26229063421,
+     "ptah": 187711.2622906341,
+     "unit": null,
+     "ok": true,
+     "rel_err": 6.2e-16
+    },
+    "pv_higher": {
+     "expected": 321597.057622761,
+     "ptah": 321597.0576227609,
+     "unit": null,
+     "ok": true,
+     "rel_err": 3.62e-16
+    }
+   },
+   "ok": true,
+   "aegis": "UNKNOWN",
+   "gates": {
+    "1": "UNKNOWN",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "NOT APPLICABLE",
+    "5": "NOT APPLICABLE",
+    "6": "NOT APPLICABLE"
+   },
+   "formula_audit_findings": 0,
+   "physics_findings": 0,
+   "claims_true_pass": true,
+   "claims_false_fail": true,
+   "fault_detected": false,
+   "aegis_fail_on_correct_result": false,
+   "tool_tokens_first": 399,
+   "tool_tokens_repeat": 399
+  }
+ ]
+}
