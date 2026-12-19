@@ -35,7 +35,8 @@ def py_files():
 
 def main():
     report = {"syntax_3_12": [], "newer_stdlib": [], "engine_imports": {}, "serve_imports": [], "files": 0}
-    local = {os.path.splitext(f)[0] for f in os.listdir(ROOT) if f.endswith(".py")} | {"ptah"}
+    local = {os.path.splitext(f)[0] for f in os.listdir(ROOT) if f.endswith(".py")} | {
+        d for d in os.listdir(ROOT) if os.path.isfile(os.path.join(ROOT, d, "__init__.py"))}  # ptah, thoth, ...
     stdlib = set(sys.stdlib_module_names)
     for path in py_files():
         report["files"] += 1
