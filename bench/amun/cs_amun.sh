@@ -6,8 +6,10 @@ cd /workspaces/horus-ia
 GITHUB_TOKEN=$(grep -m1 "^GITHUB_TOKEN=" /workspaces/.codespaces/shared/.env | cut -d= -f2-); export GITHUB_TOKEN
 G() { git -c credential.helper= -c "credential.helper=!f() { echo username=x-access-token; echo password=\$GITHUB_TOKEN; }; f" "$@"; }
 G fetch -q --tags origin
+mkdir -p /workspaces/untracked_backup && for f in $(git status --porcelain --untracked-files=all bench/experimental | awk '/^\?\?/{print $2}'); do mkdir -p /workspaces/untracked_backup/$(dirname $f) && mv "$f" /workspaces/untracked_backup/$f; done
 git checkout -q v5-amun 2>/dev/null || git checkout -q -b v5-amun origin/v5-amun
 G pull -q --ff-only origin v5-amun
+[ "$(git rev-parse --abbrev-ref HEAD)" = v5-amun ] || { echo "not on v5-amun: stop"; exit 3; }
 [ -d /workspaces/horus-v3 ] || git worktree add -q /workspaces/horus-v3 v3-certified
 [ -d /workspaces/horus-v4 ] || git worktree add -q /workspaces/horus-v4 v4-certified
 for d in /workspaces/horus-v3 /workspaces/horus-v4 /workspaces/horus-ia; do echo "$d: $(git -C $d log --oneline -1)"; done
