@@ -1,0 +1,204 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v4",
+ "horus_commit": "49be464",
+ "date": "2026-12-19T23:24:00Z",
+ "wall_s": 182.6,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 4,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 12,
+  "ok_calls": 12,
+  "http_429": 0,
+  "tokens_in": 12917,
+  "tokens_out": 5270,
+  "tokens_per_solved_problem": 4547,
+  "latency_ms_median": 476.4,
+  "seconds_total": 182.0,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 3,
+    "requests_today": 12,
+    "rpm": 30,
+    "rpd": 1000,
+    "tpm": 8000,
+    "tpd": 200000,
+    "tokens_last_minute": 3837,
+    "tokens_today": 18187,
+    "quota_exhausted": false,
+    "paced_seconds": 173.8,
+    "latency_ms_ewma": 559.9,
+    "notes": "free tier; limits per model, organisation-wide (TPM/TPD from the console table, corrected at run time by the limits stated in 429 replies)"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-stru-cantilever_point-1",
+   "discipline": "structural",
+   "family": "cantilever_point",
+   "pass": true,
+   "checks": {
+    "M_fixed": {
+     "expected": 225.4,
+     "got": 225.4,
+     "ok": true
+    },
+    "deflection_max": {
+     "expected": 60.13171111111112,
+     "got": 60.13,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 4,
+    "tokens_in": 4487,
+    "tokens_out": 1345,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 2.2,
+   "answer_parsed": true,
+   "answer": "{\"M_fixed\":225.4,\"deflection_max\":60.13}"
+  },
+  {
+   "id": "H-elec-voltage_divider-1",
+   "discipline": "electrical",
+   "family": "voltage_divider",
+   "pass": true,
+   "checks": {
+    "V_R2": {
+     "expected": 10.81081081081081,
+     "got": 10.8108,
+     "ok": true
+    },
+    "power": {
+     "expected": 0.10810810810810811,
+     "got": 0.108108,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 4,
+    "tokens_in": 4286,
+    "tokens_out": 2514,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 119.4,
+   "answer_parsed": true,
+   "answer": "{\"V_R2\":10.8108,\"power\":0.108108}"
+  },
+  {
+   "id": "H-hydr-hazen_williams-1",
+   "discipline": "hydraulic",
+   "family": "hazen_williams",
+   "pass": true,
+   "checks": {
+    "head_loss": {
+     "expected": 29.20258242449969,
+     "got": 29.2214,
+     "ok": true
+    },
+    "velocity": {
+     "expected": 1.8143663512476067,
+     "got": 1.8144,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 2054,
+    "tokens_out": 1029,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 1.5,
+   "answer_parsed": true,
+   "answer": "{\"head_loss\": 29.2214, \"velocity\": 1.8144}"
+  },
+  {
+   "id": "H-mech-carnot-1",
+   "discipline": "mechanical",
+   "family": "carnot",
+   "pass": true,
+   "checks": {
+    "eta_carnot": {
+     "expected": 0.7424528301886792,
+     "got": 0.74245283,
+     "ok": true
+    },
+    "COP_cooling_carnot": {
+     "expected": 0.3468869123252859,
+     "got": 0.346886912,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 2090,
+    "tokens_out": 382,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 58.9,
+   "answer_parsed": true,
+   "answer": "{\"eta_carnot\":0.74245283,\"COP_cooling_carnot\":0.346886912}"
+  }
+ ]
+}

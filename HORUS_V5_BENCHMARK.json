@@ -37,6 +37,8 @@
     "tool_tokens_first_total": 46714,
     "tool_tokens_repeat_total": 46678,
     "engine_ms_median": 0.4,
+    "aegis_integrity_fail_on_correct_results": null,
+    "aegis_normative_fail_only": null,
     "commit": "096e46c",
     "misses": [
      "hydr-hazen_williams-1",
@@ -207,6 +209,8 @@
     "tool_tokens_first_total": 44452,
     "tool_tokens_repeat_total": 26917,
     "engine_ms_median": 0.49,
+    "aegis_integrity_fail_on_correct_results": null,
+    "aegis_normative_fail_only": null,
     "commit": "49be464",
     "misses": [
      "hydr-hazen_williams-1",
@@ -257,7 +261,69 @@
     "tool_tokens_first_total": 44605,
     "tool_tokens_repeat_total": 26995,
     "engine_ms_median": 0.6,
+    "aegis_integrity_fail_on_correct_results": null,
+    "aegis_normative_fail_only": null,
     "commit": "c7d4c33",
+    "misses": [],
+    "faults_missed": []
+   },
+   "v5_1": {
+    "problems": 135,
+    "ptah_within_1e-4": {
+     "n": 135,
+     "true": 135
+    },
+    "claims_true_values_pass_gate2": {
+     "n": 135,
+     "true": 135
+    },
+    "claims_5pct_off_fail_gate2": {
+     "n": 135,
+     "true": 135
+    },
+    "fault_5pct_detected_by_aegis": {
+     "n": 135,
+     "true": 135
+    },
+    "aegis_fail_on_correct_results": 0,
+    "formula_audit_applied": 135,
+    "physics_rules_applied": 120,
+    "tool_tokens_first_total": 44605,
+    "tool_tokens_repeat_total": 26995,
+    "engine_ms_median": 1.83,
+    "aegis_integrity_fail_on_correct_results": 0,
+    "aegis_normative_fail_only": 0,
+    "commit": "2f4cef9",
+    "misses": [],
+    "faults_missed": []
+   },
+   "v5_2": {
+    "problems": 135,
+    "ptah_within_1e-4": {
+     "n": 135,
+     "true": 135
+    },
+    "claims_true_values_pass_gate2": {
+     "n": 135,
+     "true": 135
+    },
+    "claims_5pct_off_fail_gate2": {
+     "n": 135,
+     "true": 135
+    },
+    "fault_5pct_detected_by_aegis": {
+     "n": 135,
+     "true": 135
+    },
+    "aegis_fail_on_correct_results": 0,
+    "formula_audit_applied": 135,
+    "physics_rules_applied": 120,
+    "tool_tokens_first_total": 44605,
+    "tool_tokens_repeat_total": 26995,
+    "engine_ms_median": 2.17,
+    "aegis_integrity_fail_on_correct_results": 0,
+    "aegis_normative_fail_only": 0,
+    "commit": "162d99b",
     "misses": [],
     "faults_missed": []
    }
@@ -287,6 +353,8 @@
     "tool_tokens_first_total": 71623,
     "tool_tokens_repeat_total": 71568,
     "engine_ms_median": 0.425,
+    "aegis_integrity_fail_on_correct_results": null,
+    "aegis_normative_fail_only": null,
     "commit": "096e46c",
     "misses": [
      "hydr-hazen_williams-1",
@@ -522,6 +590,8 @@
     "tool_tokens_first_total": 68229,
     "tool_tokens_repeat_total": 42450,
     "engine_ms_median": 0.495,
+    "aegis_integrity_fail_on_correct_results": null,
+    "aegis_normative_fail_only": null,
     "commit": "49be464",
     "misses": [
      "hydr-hazen_williams-1",
@@ -632,7 +702,69 @@
     "tool_tokens_first_total": 68659,
     "tool_tokens_repeat_total": 42803,
     "engine_ms_median": 0.66,
+    "aegis_integrity_fail_on_correct_results": null,
+    "aegis_normative_fail_only": null,
     "commit": "c7d4c33",
+    "misses": [],
+    "faults_missed": []
+   },
+   "v5_1": {
+    "problems": 200,
+    "ptah_within_1e-4": {
+     "n": 200,
+     "true": 200
+    },
+    "claims_true_values_pass_gate2": {
+     "n": 200,
+     "true": 200
+    },
+    "claims_5pct_off_fail_gate2": {
+     "n": 200,
+     "true": 200
+    },
+    "fault_5pct_detected_by_aegis": {
+     "n": 200,
+     "true": 200
+    },
+    "aegis_fail_on_correct_results": 4,
+    "formula_audit_applied": 200,
+    "physics_rules_applied": 175,
+    "tool_tokens_first_total": 68159,
+    "tool_tokens_repeat_total": 42233,
+    "engine_ms_median": 1.795,
+    "aegis_integrity_fail_on_correct_results": 0,
+    "aegis_normative_fail_only": 4,
+    "commit": "2f4cef9",
+    "misses": [],
+    "faults_missed": []
+   },
+   "v5_2": {
+    "problems": 200,
+    "ptah_within_1e-4": {
+     "n": 200,
+     "true": 200
+    },
+    "claims_true_values_pass_gate2": {
+     "n": 200,
+     "true": 200
+    },
+    "claims_5pct_off_fail_gate2": {
+     "n": 200,
+     "true": 200
+    },
+    "fault_5pct_detected_by_aegis": {
+     "n": 200,
+     "true": 200
+    },
+    "aegis_fail_on_correct_results": 4,
+    "formula_audit_applied": 200,
+    "physics_rules_applied": 175,
+    "tool_tokens_first_total": 68262,
+    "tool_tokens_repeat_total": 42233,
+    "engine_ms_median": 1.9,
+    "aegis_integrity_fail_on_correct_results": 0,
+    "aegis_normative_fail_only": 4,
+    "commit": "162d99b",
     "misses": [],
     "faults_missed": []
    }
@@ -662,6 +794,8 @@
     "tool_tokens_first_total": 43258,
     "tool_tokens_repeat_total": 43232,
     "engine_ms_median": 0.4,
+    "aegis_integrity_fail_on_correct_results": null,
+    "aegis_normative_fail_only": null,
     "commit": "096e46c",
     "misses": [
      "H-hydr-hazen_williams-1",
@@ -815,6 +949,8 @@
     "tool_tokens_first_total": 41198,
     "tool_tokens_repeat_total": 25732,
     "engine_ms_median": 0.505,
+    "aegis_integrity_fail_on_correct_results": null,
+    "aegis_normative_fail_only": null,
     "commit": "49be464",
     "misses": [
      "H-hydr-hazen_williams-1",
@@ -893,14 +1029,76 @@
     "tool_tokens_first_total": 41562,
     "tool_tokens_repeat_total": 26051,
     "engine_ms_median": 0.61,
+    "aegis_integrity_fail_on_correct_results": null,
+    "aegis_normative_fail_only": null,
     "commit": "c7d4c33",
+    "misses": [],
+    "faults_missed": []
+   },
+   "v5_1": {
+    "problems": 120,
+    "ptah_within_1e-4": {
+     "n": 120,
+     "true": 120
+    },
+    "claims_true_values_pass_gate2": {
+     "n": 120,
+     "true": 120
+    },
+    "claims_5pct_off_fail_gate2": {
+     "n": 120,
+     "true": 120
+    },
+    "fault_5pct_detected_by_aegis": {
+     "n": 120,
+     "true": 120
+    },
+    "aegis_fail_on_correct_results": 3,
+    "formula_audit_applied": 120,
+    "physics_rules_applied": 105,
+    "tool_tokens_first_total": 41260,
+    "tool_tokens_repeat_total": 25708,
+    "engine_ms_median": 1.84,
+    "aegis_integrity_fail_on_correct_results": 2,
+    "aegis_normative_fail_only": 1,
+    "commit": "2f4cef9",
+    "misses": [],
+    "faults_missed": []
+   },
+   "v5_2": {
+    "problems": 120,
+    "ptah_within_1e-4": {
+     "n": 120,
+     "true": 120
+    },
+    "claims_true_values_pass_gate2": {
+     "n": 120,
+     "true": 120
+    },
+    "claims_5pct_off_fail_gate2": {
+     "n": 120,
+     "true": 120
+    },
+    "fault_5pct_detected_by_aegis": {
+     "n": 120,
+     "true": 120
+    },
+    "aegis_fail_on_correct_results": 1,
+    "formula_audit_applied": 120,
+    "physics_rules_applied": 105,
+    "tool_tokens_first_total": 40928,
+    "tool_tokens_repeat_total": 25315,
+    "engine_ms_median": 2.185,
+    "aegis_integrity_fail_on_correct_results": 0,
+    "aegis_normative_fail_only": 1,
+    "commit": "162d99b",
     "misses": [],
     "faults_missed": []
    }
   }
  },
  "live_mode": {
-  "problems_compared": 4,
+  "problems_compared": 16,
   "selection": "one reserved (holdout) problem per family",
   "dates": [
    "2026-12-19"
@@ -913,130 +1111,178 @@
     "commits": [
      "096e46c"
     ],
-    "passed": 3,
-    "ran": 4,
+    "passed": 15,
+    "ran": 16,
     "errors": 0,
-    "accuracy": 0.75,
-    "model_calls": 11,
-    "tokens": 16922,
-    "tokens_per_problem": 4230,
-    "seconds_total": 69.3,
+    "accuracy": 0.9375,
+    "model_calls": 35,
+    "tokens": 56313,
+    "tokens_per_problem": 3520,
+    "seconds_total": 196.7,
     "cost_usd": 0.0,
     "by_discipline": {
      "electrical": {
-      "n": 1,
-      "passed": 1
+      "n": 4,
+      "passed": 4
      },
      "financial": {
-      "n": 1,
-      "passed": 1
+      "n": 3,
+      "passed": 3
      },
      "hydraulic": {
-      "n": 1,
-      "passed": 1
+      "n": 3,
+      "passed": 3
      },
      "mechanical": {
-      "n": 1,
-      "passed": 0
+      "n": 3,
+      "passed": 2
+     },
+     "structural": {
+      "n": 3,
+      "passed": 3
      }
     },
     "trace_all_runs": {
-     "model_calls": 15,
-     "ok_calls": 11,
-     "http_429": 4,
+     "model_calls": 45,
+     "ok_calls": 35,
+     "http_429": 10,
      "other_errors": 0,
-     "latency_ms_median": 374.7
-    }
+     "latency_ms_median": 483.7
+    },
+    "accuracy_wilson95": [
+     0.717,
+     0.989
+    ],
+    "tool_calls": {
+     "total": 19,
+     "errors": 8,
+     "per_problem": 1.19
+    },
+    "seconds_per_problem_median": 4.2
    },
    "v4": {
     "commits": [
      "49be464"
     ],
-    "passed": 3,
-    "ran": 4,
+    "passed": 14,
+    "ran": 16,
     "errors": 0,
-    "accuracy": 0.75,
-    "model_calls": 10,
-    "tokens": 15436,
-    "tokens_per_problem": 3859,
-    "seconds_total": 122.5,
+    "accuracy": 0.875,
+    "model_calls": 45,
+    "tokens": 67844,
+    "tokens_per_problem": 4240,
+    "seconds_total": 610.1,
     "cost_usd": 0.0,
     "by_discipline": {
      "electrical": {
-      "n": 1,
-      "passed": 1
+      "n": 4,
+      "passed": 4
      },
      "financial": {
-      "n": 1,
-      "passed": 0
+      "n": 3,
+      "passed": 1
      },
      "hydraulic": {
-      "n": 1,
-      "passed": 1
+      "n": 3,
+      "passed": 3
      },
      "mechanical": {
-      "n": 1,
-      "passed": 1
+      "n": 3,
+      "passed": 3
+     },
+     "structural": {
+      "n": 3,
+      "passed": 3
      }
     },
     "trace_all_runs": {
-     "model_calls": 21,
-     "ok_calls": 21,
-     "http_429": 0,
+     "model_calls": 46,
+     "ok_calls": 45,
+     "http_429": 1,
      "other_errors": 0,
-     "latency_ms_median": 522.6
-    }
+     "latency_ms_median": 492.5
+    },
+    "accuracy_wilson95": [
+     0.64,
+     0.965
+    ],
+    "tool_calls": {
+     "total": 29,
+     "errors": 15,
+     "per_problem": 1.81
+    },
+    "seconds_per_problem_median": 30.6
    },
    "v5": {
     "commits": [
-     "da1f9b6"
+     "5b04965"
     ],
-    "passed": 3,
-    "ran": 4,
+    "passed": 15,
+    "ran": 16,
     "errors": 0,
-    "accuracy": 0.75,
-    "model_calls": 10,
-    "tokens": 12798,
-    "tokens_per_problem": 3200,
-    "seconds_total": 121.8,
+    "accuracy": 0.9375,
+    "model_calls": 39,
+    "tokens": 61046,
+    "tokens_per_problem": 3815,
+    "seconds_total": 493.3,
     "cost_usd": 0.0,
     "by_discipline": {
      "electrical": {
-      "n": 1,
-      "passed": 1
+      "n": 4,
+      "passed": 4
      },
      "financial": {
-      "n": 1,
-      "passed": 0
+      "n": 3,
+      "passed": 2
      },
      "hydraulic": {
-      "n": 1,
-      "passed": 1
+      "n": 3,
+      "passed": 3
      },
      "mechanical": {
-      "n": 1,
-      "passed": 1
+      "n": 3,
+      "passed": 3
+     },
+     "structural": {
+      "n": 3,
+      "passed": 3
      }
     },
     "trace_all_runs": {
-     "model_calls": 19,
-     "ok_calls": 16,
-     "http_429": 2,
-     "other_errors": 1,
-     "latency_ms_median": 394.5
+     "model_calls": 40,
+     "ok_calls": 39,
+     "http_429": 1,
+     "other_errors": 0,
+     "latency_ms_median": 490.9
     },
+    "accuracy_wilson95": [
+     0.717,
+     0.989
+    ],
+    "tool_calls": {
+     "total": 22,
+     "errors": 9,
+     "per_problem": 1.38
+    },
+    "seconds_per_problem_median": 30.4,
     "amun": {
-     "certified": 4,
-     "certified_correct": 3,
-     "unverified": 0,
+     "certified": 13,
+     "certified_correct": 12,
+     "unverified": 3,
      "abstained": 0,
-     "correction_rounds": 0,
-     "deterministic_repairs": 0,
+     "correction_rounds": 1,
+     "deterministic_repairs": 1,
      "cache_hits": 0
     }
    }
   },
   "per_problem": [
+   {
+    "id": "H-elec-single_phase_power-1",
+    "v3": true,
+    "v4": true,
+    "v5": true
+   },
    {
     "id": "H-elec-three_phase_power-1",
     "v3": true,
@@ -1044,10 +1290,40 @@
     "v5": true
    },
    {
+    "id": "H-elec-voltage_divider-1",
+    "v3": true,
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-elec-voltage_drop_3ph-1",
+    "v3": true,
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-fina-lcc_escalating-1",
+    "v3": true,
+    "v4": false,
+    "v5": true
+   },
+   {
     "id": "H-fina-lcc_level-1",
     "v3": true,
     "v4": false,
+    "v5": true
+   },
+   {
+    "id": "H-fina-lcc_salvage-1",
+    "v3": true,
+    "v4": true,
     "v5": false
+   },
+   {
+    "id": "H-hydr-hazen_williams-1",
+    "v3": true,
+    "v4": true,
+    "v5": true
    },
    {
     "id": "H-hydr-manning_rect-1",
@@ -1056,8 +1332,253 @@
     "v5": true
    },
    {
+    "id": "H-hydr-manning_trap-1",
+    "v3": true,
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-mech-carnot-1",
+    "v3": true,
+    "v4": true,
+    "v5": true
+   },
+   {
     "id": "H-mech-ideal_gas-1",
     "v3": false,
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-mech-sensible_heat-1",
+    "v3": true,
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-stru-cantilever_point-1",
+    "v3": true,
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-stru-ss_beam_point-1",
+    "v3": true,
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-stru-ss_beam_udl-1",
+    "v3": true,
+    "v4": true,
+    "v5": true
+   }
+  ]
+ },
+ "live_mode_v4_v5": {
+  "problems_compared": 16,
+  "selection": "one reserved (holdout) problem per family",
+  "dates": [
+   "2026-12-19"
+  ],
+  "model": [
+   "openai/gpt-oss-20b"
+  ],
+  "by_version": {
+   "v4": {
+    "commits": [
+     "49be464"
+    ],
+    "passed": 14,
+    "ran": 16,
+    "errors": 0,
+    "accuracy": 0.875,
+    "model_calls": 45,
+    "tokens": 67844,
+    "tokens_per_problem": 4240,
+    "seconds_total": 610.1,
+    "cost_usd": 0.0,
+    "by_discipline": {
+     "electrical": {
+      "n": 4,
+      "passed": 4
+     },
+     "financial": {
+      "n": 3,
+      "passed": 1
+     },
+     "hydraulic": {
+      "n": 3,
+      "passed": 3
+     },
+     "mechanical": {
+      "n": 3,
+      "passed": 3
+     },
+     "structural": {
+      "n": 3,
+      "passed": 3
+     }
+    },
+    "trace_all_runs": {
+     "model_calls": 46,
+     "ok_calls": 45,
+     "http_429": 1,
+     "other_errors": 0,
+     "latency_ms_median": 492.5
+    },
+    "accuracy_wilson95": [
+     0.64,
+     0.965
+    ],
+    "tool_calls": {
+     "total": 29,
+     "errors": 15,
+     "per_problem": 1.81
+    },
+    "seconds_per_problem_median": 30.6
+   },
+   "v5": {
+    "commits": [
+     "5b04965"
+    ],
+    "passed": 15,
+    "ran": 16,
+    "errors": 0,
+    "accuracy": 0.9375,
+    "model_calls": 39,
+    "tokens": 61046,
+    "tokens_per_problem": 3815,
+    "seconds_total": 493.3,
+    "cost_usd": 0.0,
+    "by_discipline": {
+     "electrical": {
+      "n": 4,
+      "passed": 4
+     },
+     "financial": {
+      "n": 3,
+      "passed": 2
+     },
+     "hydraulic": {
+      "n": 3,
+      "passed": 3
+     },
+     "mechanical": {
+      "n": 3,
+      "passed": 3
+     },
+     "structural": {
+      "n": 3,
+      "passed": 3
+     }
+    },
+    "trace_all_runs": {
+     "model_calls": 40,
+     "ok_calls": 39,
+     "http_429": 1,
+     "other_errors": 0,
+     "latency_ms_median": 490.9
+    },
+    "accuracy_wilson95": [
+     0.717,
+     0.989
+    ],
+    "tool_calls": {
+     "total": 22,
+     "errors": 9,
+     "per_problem": 1.38
+    },
+    "seconds_per_problem_median": 30.4,
+    "amun": {
+     "certified": 13,
+     "certified_correct": 12,
+     "unverified": 3,
+     "abstained": 0,
+     "correction_rounds": 1,
+     "deterministic_repairs": 1,
+     "cache_hits": 0
+    }
+   }
+  },
+  "per_problem": [
+   {
+    "id": "H-elec-single_phase_power-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-elec-three_phase_power-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-elec-voltage_divider-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-elec-voltage_drop_3ph-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-fina-lcc_escalating-1",
+    "v4": false,
+    "v5": true
+   },
+   {
+    "id": "H-fina-lcc_level-1",
+    "v4": false,
+    "v5": true
+   },
+   {
+    "id": "H-fina-lcc_salvage-1",
+    "v4": true,
+    "v5": false
+   },
+   {
+    "id": "H-hydr-hazen_williams-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-hydr-manning_rect-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-hydr-manning_trap-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-mech-carnot-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-mech-ideal_gas-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-mech-sensible_heat-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-stru-cantilever_point-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-stru-ss_beam_point-1",
+    "v4": true,
+    "v5": true
+   },
+   {
+    "id": "H-stru-ss_beam_udl-1",
     "v4": true,
     "v5": true
    }

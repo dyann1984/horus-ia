@@ -1,0 +1,80 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v4",
+ "horus_commit": "49be464",
+ "date": "2026-12-19T23:31:15Z",
+ "wall_s": 0.7,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 0,
+  "passed": 0,
+  "not_run": 4,
+  "errors": 0,
+  "model_calls": 1,
+  "ok_calls": 0,
+  "http_429": 1,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "tokens_per_solved_problem": null,
+  "latency_ms_median": null,
+  "seconds_total": 0,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": false,
+    "circuit_open": false,
+    "requests_last_minute": 1,
+    "requests_today": 1,
+    "rpm": 30,
+    "rpd": 100,
+    "tpm": 8000,
+    "tpd": 200000,
+    "tokens_last_minute": 0,
+    "tokens_today": 0,
+    "quota_exhausted": true,
+    "paced_seconds": 0.0,
+    "latency_ms_ewma": null,
+    "notes": "free tier; limits per model, organisation-wide (TPM/TPD from the console table, corrected at run time by the limits stated in 429 replies)"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-stru-cantilever_udl-1",
+   "discipline": "structural",
+   "family": "cantilever_udl",
+   "pass": false,
+   "not_run": "daily quota reached (groq: daily quota used up (Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-20b` in organization `org_[redacted] ... on req)"
+  },
+  {
+   "id": "H-hydr-pipe_turbulent-1",
+   "discipline": "hydraulic",
+   "family": "pipe_turbulent",
+   "pass": false,
+   "not_run": "stopped: daily quota reached (groq: daily quota used up (Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-20b` in organization `org_[redacted] ... on req)"
+  },
+  {
+   "id": "H-mech-plane_wall-1",
+   "discipline": "mechanical",
+   "family": "plane_wall",
+   "pass": false,
+   "not_run": "stopped: daily quota reached (groq: daily quota used up (Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-20b` in organization `org_[redacted] ... on req)"
+  },
+  {
+   "id": "H-fina-unit_price-1",
+   "discipline": "financial",
+   "family": "unit_price",
+   "pass": false,
+   "not_run": "stopped: daily quota reached (groq: daily quota used up (Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-20b` in organization `org_[redacted] ... on req)"
+  }
+ ]
+}

@@ -1,0 +1,178 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v3",
+ "horus_commit": "096e46c",
+ "date": "2026-12-19T23:16:06Z",
+ "wall_s": 38.3,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 4,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 11,
+  "ok_calls": 8,
+  "http_429": 3,
+  "tokens_in": 8166,
+  "tokens_out": 5447,
+  "tokens_per_solved_problem": 3403,
+  "latency_ms_median": 565.2,
+  "seconds_total": 37.7,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 11,
+    "requests_today": 11,
+    "rpm": 30,
+    "rpd": 1000,
+    "latency_ms_ewma": 997.4,
+    "notes": "free tier; limits per model, organisation-wide"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-stru-ss_beam_point-1",
+   "discipline": "structural",
+   "family": "ss_beam_point",
+   "pass": true,
+   "checks": {
+    "M_max": {
+     "expected": 123.25,
+     "got": 123.25,
+     "ok": true
+    },
+    "deflection_max": {
+     "expected": 8.226448412698412,
+     "got": 8.226,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3246,
+    "tokens_out": 1585,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 2.4,
+   "answer_parsed": true,
+   "answer": "{\"M_max\":123.25,\"deflection_max\":8.226}"
+  },
+  {
+   "id": "H-elec-voltage_drop_3ph-1",
+   "discipline": "electrical",
+   "family": "voltage_drop_3ph",
+   "pass": true,
+   "checks": {
+    "delta_V": {
+     "expected": 20.9098131616206,
+     "got": 20.9098,
+     "ok": true
+    },
+    "delta_V_pct": {
+     "expected": 4.356211075337625,
+     "got": 4.3562,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 2176,
+    "tokens_out": 1250,
+    "retries": 2,
+    "statuses": [
+     429,
+     503
+    ]
+   },
+   "seconds": 21.8,
+   "answer_parsed": true,
+   "answer": "{\"delta_V\":20.9098,\"delta_V_pct\":4.3562}"
+  },
+  {
+   "id": "H-mech-sensible_heat-1",
+   "discipline": "mechanical",
+   "family": "sensible_heat",
+   "pass": true,
+   "checks": {
+    "Q": {
+     "expected": 46219.95,
+     "got": 46220.0,
+     "ok": true
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 882,
+    "tokens_out": 211,
+    "retries": 1,
+    "statuses": [
+     429
+    ]
+   },
+   "seconds": 5.5,
+   "answer_parsed": true,
+   "answer": "{\"Q\": 46220.0}"
+  },
+  {
+   "id": "H-fina-lcc_salvage-1",
+   "discipline": "financial",
+   "family": "lcc_salvage",
+   "pass": true,
+   "checks": {
+    "present_value": {
+     "expected": 211628.5664895273,
+     "got": 211628.5665,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 1862,
+    "tokens_out": 2401,
+    "retries": 1,
+    "statuses": [
+     429
+    ]
+   },
+   "seconds": 8.0,
+   "answer_parsed": true,
+   "answer": "{\"present_value\":211628.5665}"
+  }
+ ]
+}

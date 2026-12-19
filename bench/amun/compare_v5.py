@@ -27,10 +27,11 @@ def engine():
     out = {}
     keys = ("problems", "ptah_within_1e-4", "claims_true_values_pass_gate2", "claims_5pct_off_fail_gate2",
             "fault_5pct_detected_by_aegis", "aegis_fail_on_correct_results", "formula_audit_applied",
-            "physics_rules_applied", "tool_tokens_first_total", "tool_tokens_repeat_total", "engine_ms_median")
+            "physics_rules_applied", "tool_tokens_first_total", "tool_tokens_repeat_total", "engine_ms_median",
+            "aegis_integrity_fail_on_correct_results", "aegis_normative_fail_only")
     for s in ("pharaoh", "dev", "holdout"):
         row = {}
-        for v in V:
+        for v in V + ("v5_1", "v5_2"):  # v5 = frozen da1f9b6; v5_1 aefbe97; v5_2 d7fc815 (code under certification)
             d = load(os.path.join(EXP, f"engine_{s}_{v}.json"))
             if d:
                 row[v] = {k: d["summary"].get(k) for k in keys}
@@ -39,6 +40,17 @@ def engine():
                 row[v]["faults_missed"] = [p["id"] for p in d["problems"] if not p.get("fault_detected")]
         out[s] = row
     return out
+
+
+def wilson(k, n, z=1.96):
+    """95 % Wilson score interval for k successes in n trials (None if n = 0)."""
+    if not n:
+        return None
+    p = k / n
+    den = 1 + z * z / n
+    mid = (p + z * z / (2 * n)) / den
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / den
+    return [round(mid - half, 3), round(mid + half, 3)]
 
 
 def campaign_rows(v):
@@ -71,13 +83,13 @@ def trace_stats(v):
             "latency_ms_median": round(statistics.median(lat), 1) if lat else None}
 
 
-def live():
-    per = {v: campaign_rows(v) for v in V}
-    common = sorted(set.intersection(*(set(per[v][0]) for v in V))) if all(per[v][0] for v in V) else []
+def live(vs=V):
+    per = {v: campaign_rows(v) for v in vs}
+    common = sorted(set.intersection(*(set(per[v][0]) for v in vs))) if all(per[v][0] for v in vs) else []
     out = {"problems_compared": len(common), "selection": "one reserved (holdout) problem per family",
-           "dates": sorted({per[v][0][i]["_date"][:10] for v in V for i in common}),
-           "model": sorted({per[v][0][i]["_model"] for v in V for i in common}), "by_version": {}}
-    for v in V:
+           "dates": sorted({per[v][0][i]["_date"][:10] for v in vs for i in common}),
+           "model": sorted({per[v][0][i]["_model"] for v in vs for i in common}), "by_version": {}}
+    for v in vs:
         rows, commits = per[v]
         rs = [rows[i] for i in common]
         u = [r.get("usage", {}) for r in rs]
@@ -88,6 +100,12 @@ def live():
              "tokens": tok, "tokens_per_problem": round(tok / len(rs)) if rs else None,
              "seconds_total": round(sum(r.get("seconds", 0) for r in rs), 1), "cost_usd": 0.0,
              "by_discipline": {}, "trace_all_runs": trace_stats(v)}
+        b["accuracy_wilson95"] = wilson(passed, len(rs))
+        tc = [t for r in rs for t in r.get("tool_calls", [])]
+        b["tool_calls"] = {"total": len(tc), "errors": sum(bool(t.get("error")) for t in tc),
+                           "per_problem": round(len(tc) / len(rs), 2) if rs else None}
+        secs = [r.get("seconds", 0) for r in rs]
+        b["seconds_per_problem_median"] = round(statistics.median(secs), 1) if secs else None
         for r in rs:
             d = b["by_discipline"].setdefault(r["discipline"], {"n": 0, "passed": 0})
             d["n"] += 1
@@ -102,7 +120,7 @@ def live():
                          "deterministic_repairs": sum(len(a["repairs"]) for a in am),
                          "cache_hits": sum(a["cache"]["hits"] for a in am)}
         out["by_version"][v] = b
-    out["per_problem"] = [{"id": i, **{v: per[v][0][i]["pass"] for v in V}} for i in common]
+    out["per_problem"] = [{"id": i, **{v: per[v][0][i]["pass"] for v in vs}} for i in common]
     return out
 
 
@@ -129,7 +147,7 @@ def main(extra=None):
            "benchmark": {"sets": {"pharaoh": 135, "dev": 200, "holdout": 120},
                          "commitment": "bench/amun/HOLDOUT_COMMITMENT.md",
                          "references": "closed-form expressions computed in bench/pharaoh/problems.py, not by PTAH"},
-           "engine_mode": engine(), "live_mode": live(), "thoth_live": thoth(),
+           "engine_mode": engine(), "live_mode": live(), "live_mode_v4_v5": live(("v4", "v5")), "thoth_live": thoth(),
            "extremes_v5": ext["summary"] if ext else None,
            "maat": {v: load(os.path.join(EXP, f"maat_{v}.json")) for v in V}}
     if extra:

@@ -1,0 +1,193 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v4",
+ "horus_commit": "49be464",
+ "date": "2026-12-19T23:17:49Z",
+ "wall_s": 182.7,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 4,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 12,
+  "ok_calls": 12,
+  "http_429": 0,
+  "tokens_in": 12847,
+  "tokens_out": 7065,
+  "tokens_per_solved_problem": 4978,
+  "latency_ms_median": 467.2,
+  "seconds_total": 182.2,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 3,
+    "requests_today": 12,
+    "rpm": 30,
+    "rpd": 1000,
+    "tpm": 8000,
+    "tpd": 200000,
+    "tokens_last_minute": 5684,
+    "tokens_today": 19912,
+    "quota_exhausted": false,
+    "paced_seconds": 171.8,
+    "latency_ms_ewma": 1048.0,
+    "notes": "free tier; limits per model, organisation-wide (TPM/TPD from the console table, corrected at run time by the limits stated in 429 replies)"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-stru-ss_beam_point-1",
+   "discipline": "structural",
+   "family": "ss_beam_point",
+   "pass": true,
+   "checks": {
+    "M_max": {
+     "expected": 123.25,
+     "got": 123.25,
+     "ok": true
+    },
+    "deflection_max": {
+     "expected": 8.226448412698412,
+     "got": 8.226,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3273,
+    "tokens_out": 1821,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 2.6,
+   "answer_parsed": true,
+   "answer": "{\"M_max\":123.25,\"deflection_max\":8.226}"
+  },
+  {
+   "id": "H-elec-voltage_drop_3ph-1",
+   "discipline": "electrical",
+   "family": "voltage_drop_3ph",
+   "pass": true,
+   "checks": {
+    "delta_V": {
+     "expected": 20.9098131616206,
+     "got": 20.91,
+     "ok": true
+    },
+    "delta_V_pct": {
+     "expected": 4.356211075337625,
+     "got": 4.356,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 6,
+    "tokens_in": 6848,
+    "tokens_out": 2286,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 119.5,
+   "answer_parsed": true,
+   "answer": "{\"delta_V\":\"20.91 V\",\"delta_V_pct\":\"4.356 %\"}"
+  },
+  {
+   "id": "H-mech-sensible_heat-1",
+   "discipline": "mechanical",
+   "family": "sensible_heat",
+   "pass": true,
+   "checks": {
+    "Q": {
+     "expected": 46219.95,
+     "got": 46220.0,
+     "ok": true
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 882,
+    "tokens_out": 152,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 1.5,
+   "answer_parsed": true,
+   "answer": "{\"Q\": 46220}"
+  },
+  {
+   "id": "H-fina-lcc_salvage-1",
+   "discipline": "financial",
+   "family": "lcc_salvage",
+   "pass": true,
+   "checks": {
+    "present_value": {
+     "expected": 211628.5664895273,
+     "got": 211628.5665,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 1844,
+    "tokens_out": 2806,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 58.6,
+   "answer_parsed": true,
+   "answer": "{\"present_value\":211628.5665}"
+  }
+ ]
+}

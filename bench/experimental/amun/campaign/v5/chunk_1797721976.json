@@ -1,0 +1,279 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-ia",
+ "horus_commit": "5b04965",
+ "date": "2026-12-19T23:12:57Z",
+ "wall_s": 124.0,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 3,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 12,
+  "ok_calls": 11,
+  "http_429": 1,
+  "tokens_in": 11439,
+  "tokens_out": 4142,
+  "tokens_per_solved_problem": 5194,
+  "latency_ms_median": 531.1,
+  "seconds_total": 123.5,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 4,
+    "requests_today": 12,
+    "rpm": 30,
+    "rpd": 1000,
+    "tpm": 8000,
+    "tpd": 200000,
+    "tokens_last_minute": 5255,
+    "tokens_today": 15581,
+    "quota_exhausted": false,
+    "paced_seconds": 96.3,
+    "concurrency_limit": 2,
+    "concurrency_changes": {
+     "down": 1,
+     "up": 1
+    },
+    "latency_ms_ewma": 574.0,
+    "notes": "free tier; limits per model, organisation-wide (TPM/TPD from the console table, corrected at run time by the limits stated in 429 replies)"
+   }
+  ],
+  "amun": {
+   "certified": 4,
+   "unverified": 0,
+   "abstained": 0,
+   "certified_correct": 3,
+   "correction_rounds": 0,
+   "deterministic_repairs": 0,
+   "cache_hits": 0
+  }
+ },
+ "problems": [
+  {
+   "id": "H-stru-ss_beam_point-1",
+   "discipline": "structural",
+   "family": "ss_beam_point",
+   "pass": true,
+   "checks": {
+    "M_max": {
+     "expected": 123.25,
+     "got": 123.25,
+     "ok": true
+    },
+    "deflection_max": {
+     "expected": 8.226448412698412,
+     "got": 8.2264,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3384,
+    "tokens_out": 1028,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 2.0,
+   "answer_parsed": true,
+   "answer": "{\"M_max\":123.25,\"deflection_max\":8.2264}",
+   "amun": {
+    "status": "CERTIFIED",
+    "rounds": 0,
+    "repairs": [],
+    "abstain_reason": null,
+    "log": [
+     {
+      "round": 0,
+      "problems": [],
+      "repairs": [],
+      "contradictions": []
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 3
+    }
+   }
+  },
+  {
+   "id": "H-elec-voltage_drop_3ph-1",
+   "discipline": "electrical",
+   "family": "voltage_drop_3ph",
+   "pass": true,
+   "checks": {
+    "delta_V": {
+     "expected": 20.9098131616206,
+     "got": 20.91,
+     "ok": true
+    },
+    "delta_V_pct": {
+     "expected": 4.356211075337625,
+     "got": 4.356,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3264,
+    "tokens_out": 1428,
+    "retries": 2,
+    "statuses": [
+     429,
+     503
+    ]
+   },
+   "seconds": 60.7,
+   "answer_parsed": true,
+   "answer": "{\"delta_V\":20.91,\"delta_V_pct\":4.356}",
+   "amun": {
+    "status": "CERTIFIED",
+    "rounds": 0,
+    "repairs": [],
+    "abstain_reason": null,
+    "log": [
+     {
+      "round": 0,
+      "problems": [],
+      "repairs": [],
+      "contradictions": []
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 5
+    }
+   }
+  },
+  {
+   "id": "H-mech-sensible_heat-1",
+   "discipline": "mechanical",
+   "family": "sensible_heat",
+   "pass": true,
+   "checks": {
+    "Q": {
+     "expected": 46219.95,
+     "got": 46220.0,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 2052,
+    "tokens_out": 545,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 20.3,
+   "answer_parsed": true,
+   "answer": "{\"Q\":46220}",
+   "amun": {
+    "status": "CERTIFIED",
+    "rounds": 0,
+    "repairs": [],
+    "abstain_reason": null,
+    "log": [
+     {
+      "round": 0,
+      "problems": [],
+      "repairs": [],
+      "contradictions": []
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 2
+    }
+   }
+  },
+  {
+   "id": "H-fina-lcc_salvage-1",
+   "discipline": "financial",
+   "family": "lcc_salvage",
+   "pass": false,
+   "checks": {
+    "present_value": {
+     "expected": 211628.5664895273,
+     "got": 320273.0129,
+     "ok": false
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 2739,
+    "tokens_out": 1141,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 40.5,
+   "answer_parsed": true,
+   "answer": "{\"present_value\":320273.0129}",
+   "amun": {
+    "status": "CERTIFIED",
+    "rounds": 0,
+    "repairs": [],
+    "abstain_reason": null,
+    "log": [
+     {
+      "round": 0,
+      "problems": [],
+      "repairs": [],
+      "contradictions": []
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 3
+    }
+   }
+  }
+ ]
+}

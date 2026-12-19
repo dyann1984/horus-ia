@@ -1,0 +1,193 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v3",
+ "horus_commit": "096e46c",
+ "date": "2026-12-19T23:21:57Z",
+ "wall_s": 57.2,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 4,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 11,
+  "ok_calls": 10,
+  "http_429": 1,
+  "tokens_in": 10497,
+  "tokens_out": 4084,
+  "tokens_per_solved_problem": 3645,
+  "latency_ms_median": 450.4,
+  "seconds_total": 56.6,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 11,
+    "requests_today": 11,
+    "rpm": 30,
+    "rpd": 1000,
+    "latency_ms_ewma": 527.2,
+    "notes": "free tier; limits per model, organisation-wide"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-stru-cantilever_point-1",
+   "discipline": "structural",
+   "family": "cantilever_point",
+   "pass": true,
+   "checks": {
+    "M_fixed": {
+     "expected": 225.4,
+     "got": 225.4,
+     "ok": true
+    },
+    "deflection_max": {
+     "expected": 60.13171111111112,
+     "got": 60.13,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3472,
+    "tokens_out": 1182,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 2.1,
+   "answer_parsed": true,
+   "answer": "{\"M_fixed\":225.4,\"deflection_max\":60.13}"
+  },
+  {
+   "id": "H-elec-voltage_divider-1",
+   "discipline": "electrical",
+   "family": "voltage_divider",
+   "pass": true,
+   "checks": {
+    "V_R2": {
+     "expected": 10.81081081081081,
+     "got": 10.8108,
+     "ok": true
+    },
+    "power": {
+     "expected": 0.10810810810810811,
+     "got": 0.108108,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3039,
+    "tokens_out": 1421,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 2.1,
+   "answer_parsed": true,
+   "answer": "{\"V_R2\":10.8108,\"power\":0.108108}"
+  },
+  {
+   "id": "H-hydr-hazen_williams-1",
+   "discipline": "hydraulic",
+   "family": "hazen_williams",
+   "pass": true,
+   "checks": {
+    "head_loss": {
+     "expected": 29.20258242449969,
+     "got": 29.26,
+     "ok": true
+    },
+    "velocity": {
+     "expected": 1.8143663512476067,
+     "got": 1.814,
+     "ok": true
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 833,
+    "tokens_out": 963,
+    "retries": 3,
+    "statuses": [
+     429,
+     503,
+     503
+    ]
+   },
+   "seconds": 51.3,
+   "answer_parsed": true,
+   "answer": "{\"head_loss\":29.26,\"velocity\":1.814}"
+  },
+  {
+   "id": "H-mech-carnot-1",
+   "discipline": "mechanical",
+   "family": "carnot",
+   "pass": true,
+   "checks": {
+    "eta_carnot": {
+     "expected": 0.7424528301886792,
+     "got": 0.742452830189,
+     "ok": true
+    },
+    "COP_cooling_carnot": {
+     "expected": 0.3468869123252859,
+     "got": 0.346886912325,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3153,
+    "tokens_out": 518,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 1.1,
+   "answer_parsed": true,
+   "answer": "{\"eta_carnot\":0.742452830189,\"COP_cooling_carnot\":0.346886912325}"
+  }
+ ]
+}
