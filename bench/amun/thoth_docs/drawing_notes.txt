@@ -1,0 +1,9 @@
+PROJECT ORION-7 - GENERAL NOTES ON DRAWINGS S-001 TO S-010 (FICTITIOUS TEST DOCUMENT)
+
+NOTE 1. All dimensions are in millimetres unless noted otherwise.
+NOTE 2. Do not scale the drawings.
+NOTE 3. Reinforcement cover to foundations: 75 mm.
+NOTE 4. Concrete strength f'c for foundations = 35 MPa.
+NOTE 5. Number of storeys above grade: 6.
+NOTE 6. Pipe material for the fire main: ductile iron. Roughness: not specified here.
+NOTE 7. Refer to the structural design basis for wind data.
