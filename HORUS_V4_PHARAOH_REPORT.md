@@ -46,7 +46,7 @@ Fecha: 18-12-2026 · Rama `v4-pharaoh` (desde el commit certificado `096e46c`) �
 
 ### Modo motor (135 problemas, sin modelo)
 
-| Métrica | V3 (`096e46c`) | V4 (`1df59d3`) |
+| Métrica | V3 (`096e46c`) | V4 (`8be4cb2`) |
 |---|---|---|
 | PTAH dentro de 1e-4 de la referencia | 130/135 | 130/135 |
 | Valores declarados verdaderos aceptados por GATE 2 | 135/135 | 135/135 |
@@ -61,7 +61,7 @@ Fecha: 18-12-2026 · Rama `v4-pharaoh` (desde el commit certificado `096e46c`) �
 - **Las 5 diferencias de PTAH son todas de Hazen-Williams (0,05–0,08 %).** PTAH usa el exponente D^4,8704, una variante documentada en su fórmula, y el enunciado usa 4,87. Es una diferencia de convención, no un error de cálculo. **PTAH no se ajustó al benchmark.**
 - **Los 15 fallos inyectados que V4 no detecta** son los de esfuerzo combinado y de redes de CC. En esos casos no existe auditoría de forma cerrada, y el fallo afecta a una tensión de nodo sin romper el balance de potencia.
 
-### Modo en vivo (Groq, `openai/gpt-oss-20b`, los mismos 10 problemas: 2 por disciplina)
+### Modo en vivo (Groq, `openai/gpt-oss-20b`, los mismos 10 problemas: 2 por disciplina; V3 `096e46c`, V4 `1df59d3`)
 
 | Métrica | V3 | V4 |
 |---|---|---|
