@@ -45,6 +45,14 @@ APU = tool("calculate_apu", "Exact decimal unit-price analysis (APU) from task-s
            decimals={"type": "integer", "description": "optional rounded copy of the totals (0-10)"})
 
 
+THOTH = tool("thoth_search", "THOTH evidence search over the task's own documents (text files and PDFs): returns the "
+             "best-matching passages with file, line range and a hash, to quote and cite exactly. It knows nothing "
+             "outside the task's files. To check whether a cited standard or clause is in the documents, set locate "
+             "to the reference (e.g. 'ASCE 7-22 section 2.3.1').", [], query=S,
+             locate={"type": "string", "description": "a reference to look up instead of a free-text query"},
+             k={"type": "integer", "description": "number of passages (1-10, default 5)"})
+
+
 def ptah_spec(engine) -> dict:
     """The PTAH tool, listing only the calculators of the task's active roles (ORACLE selection)."""
     return {"type": "function", "function": {"name": "ptah_calc", "description": (
@@ -86,15 +94,17 @@ def clip(text: str, limit: int = RESULT_CHARS) -> str:
 class ToolBox:
     """The tools of one role in one task session."""
 
-    def __init__(self, session, evidence, mcp=None, *, writable: bool, apu: bool = True, engine=None):
+    def __init__(self, session, evidence, mcp=None, *, writable: bool, apu: bool = True, engine=None, thoth=None):
         self.session, self.evidence, self.mcp = session, evidence, mcp
-        self.writable, self.apu, self.engine = writable, apu, engine
+        self.writable, self.apu, self.engine, self.thoth = writable, apu, engine, thoth
         self.reserve = 0.0  # seconds before the deadline at which this step wraps up
 
     def specs(self) -> list:
         out = [BASH, READ] + ([WRITE, EDIT] if self.writable else []) + ([APU] if self.apu else [])
         if self.engine is not None and self.engine.allowed:
             out.append(ptah_spec(self.engine))
+        if self.thoth is not None and self.thoth.candidates:
+            out.append(THOTH)
         if self.mcp is not None:
             out += self.mcp.specs(read_only=not self.writable)
         return out
@@ -184,12 +194,24 @@ class ToolBox:
                                    args.get("financing_pct"), args.get("decimals"))
             return json.dumps(result, ensure_ascii=False)
         if name == "ptah_calc" and self.engine is not None:
+            limits = _json_arg(args.get("limits"), "limits")
+            if self.thoth is not None and isinstance(limits, list) and any(
+                    isinstance(x, dict) and x.get("source") for x in limits):
+                self.engine.evidence = await self.thoth.ensure()  # limit sources are located in the task documents
             out = self.engine.run(str(args.get("calc", "")), _json_arg(args.get("inputs"), "inputs"),
-                                  _json_arg(args.get("claims"), "claims"), _json_arg(args.get("limits"), "limits"),
+                                  _json_arg(args.get("claims"), "claims"), limits,
                                   _json_arg(args.get("rules"), "rules"), args.get("claim_tol"))
             if args.get("detail") != "full":
-                out = compact(out)
+                out = compact(out, self.engine.shown)
             return json.dumps(out, ensure_ascii=False, allow_nan=False, default=str, separators=(",", ":"))
+        if name == "thoth_search" and self.thoth is not None:
+            if args.get("locate"):
+                out = await self.thoth.locate(str(args["locate"]))
+            elif isinstance(args.get("query"), str) and args["query"].strip():
+                out = await self.thoth.search(args["query"], args.get("k") or 5)
+            else:
+                return "error: give 'query' (free text) or 'locate' (a reference)"
+            return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
         if self.mcp is not None:
             if name == "mcp_find" and self.mcp.catalog_mode:
                 return self.mcp.find(str(args.get("query", "")), read_only=not self.writable)

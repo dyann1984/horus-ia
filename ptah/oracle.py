@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import collections
 import copy
+import hashlib
 import json
 import re
 import time
@@ -67,7 +68,7 @@ def _slim(node):
     """Output records without SI duplicates when the display unit is already the value's meaning."""
     if isinstance(node, dict):
         if "value" in node and "unit" in node:
-            return f"{node['value']:.12g} {node['unit']}" if isinstance(node["value"], (int, float)) \
+            return f"{node['value']:.{DIGITS}g} {node['unit']}" if isinstance(node["value"], (int, float)) \
                 and not isinstance(node["value"], bool) else {"value": node["value"], "unit": node["unit"]}
         return {k: _slim(v) for k, v in node.items()}
     if isinstance(node, list):
@@ -75,7 +76,11 @@ def _slim(node):
     return node
 
 
-def compact(out: dict) -> dict:
+DIGITS = 9  # V4: significant digits shown to the model (FEM noise at 1e-10 hidden; claims still use full values)
+TRACE_KEYS = ("formula", "references", "assumptions", "validity", "uncertainty")
+
+
+def compact(out: dict, seen: dict | None = None) -> dict:
     """Token-lean view of an Engine.run result for the model (MAAT/RA, mission 006).
 
     Keeps every output, the formula, references, assumptions, validity, warnings and uncertainty;
@@ -98,6 +103,17 @@ def compact(out: dict) -> dict:
                                                                                     "findings": v["findings"]}
     res = {"outputs": _slim(r["outputs"]), "formula": r["formula"], "references": r["references"],
            "assumptions": r["assumptions"], "validity": r["validity"], "uncertainty": r["uncertainty"]}
+    repeat = False
+    if seen is not None:  # V4: the traceability block is sent once per calculation and task, then referred to
+        digest = hashlib.sha256(json.dumps([r.get(k) for k in TRACE_KEYS], default=str, sort_keys=True)
+                                .encode()).hexdigest()[:12]
+        repeat = seen.get(out["calc"]) == digest
+        seen[out["calc"]] = digest
+        if repeat:
+            for k in TRACE_KEYS:
+                res.pop(k)
+            res["traceability"] = f"formula, references, assumptions, validity and uncertainty as in the first " \
+                                  f"{out['calc']} result of this task"
     if r["warnings"]:
         res["warnings"] = r["warnings"]
     res["checks_passed"] = n_pass
@@ -105,8 +121,17 @@ def compact(out: dict) -> dict:
         res["checks_not_passed"] = checks
     if xs:
         res["cross_checks_not_passed"] = xs
-    return {"calc": out["calc"], "aegis": out["aegis"]["overall"], "gates": gates, "result": res,
-            "oracle": out["oracle"], "disclaimer": out["aegis"]["disclaimer"]}
+    if seen is None:
+        return {"calc": out["calc"], "aegis": out["aegis"]["overall"], "gates": gates, "result": res,
+                "oracle": out["oracle"], "disclaimer": out["aegis"]["disclaimer"]}
+    oracle = {k: v for k, v in out["oracle"].items() if k != "engine_ms" and v not in (None, False)}
+    body = {"calc": out["calc"], "aegis": out["aegis"]["overall"], "gates": gates, "result": res}
+    if oracle:
+        body["oracle"] = oracle
+    if not seen.get("_disclaimer"):
+        seen["_disclaimer"] = True
+        body["disclaimer"] = out["aegis"]["disclaimer"]
+    return body
 
 
 def _raw(inputs) -> str:
@@ -121,6 +146,8 @@ class Engine:
         self.cache: collections.OrderedDict = collections.OrderedDict()  # LRU, per task
         self.stats = {"calls": 0, "cache_hits": 0, "errors": 0, "engine_ms": 0.0, "by_calc": {}}
         self.findings: list = []  # (calc, overall status) for the evidence digest
+        self.shown: dict = {}  # V4: traceability blocks already sent to the model in this task
+        self.evidence = None  # V4: THOTH index of the task's documents, when built
 
     def catalog(self) -> str:
         return "\n".join(f"- {n}: {CALCS[n].summary}. Inputs: {CALCS[n].inputs}" for n in self.allowed)
@@ -165,7 +192,7 @@ class Engine:
                 if len(self.cache) > MAX_CACHE:
                     self.cache.popitem(last=False)
                     self.stats["evictions"] = self.stats.get("evictions", 0) + 1
-            verdict = review(result, claims, limits, rules, tol)
+            verdict = review(result, claims, limits, rules, tol, self.evidence)
         except ValueError:
             self.stats["errors"] += 1
             raise

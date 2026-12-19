@@ -15,6 +15,7 @@ import re
 
 import math
 
+from ptah import formulas, physics
 from ptah.result import DISCLAIMER, FAIL, NOT_APPLICABLE, PASS, UNKNOWN, CalcResult, stated_source
 from ptah.units import UnitError, as_q
 
@@ -84,6 +85,9 @@ def gate1(result: CalcResult):
 def gate2(result: CalcResult, claims, tol: float):
     findings = ["inputs passed dimensional analysis and range checks; formula: " + result.formula[:160]]
     statuses = [PASS]
+    for status, text in formulas.audit(result):  # V4: independent closed-form recomputation
+        statuses.append(status)
+        findings.append(text)
     bad = _non_finite(result.outputs)
     if bad:
         statuses.append(FAIL)
@@ -141,7 +145,7 @@ def _checks(result: CalcResult, prefix: str):
 
 
 def gate3(result: CalcResult):
-    items = _checks(result, "phys:")
+    items = _checks(result, "phys:") + physics.scan(result)  # V4: generic physical bounds and balances
     for x in result.cross_checks:
         items.append((x["status"], f"cross-check {x['quantity']} vs {x['method']}: {x['status']} "
                                    f"(relative difference {x['rel_diff']:g}, tolerance {x['tol']:g})"))
@@ -150,7 +154,7 @@ def gate3(result: CalcResult):
     return _gate(combine(s for s, _ in items), [t for _, t in items])
 
 
-def gate4(result: CalcResult, limits):
+def gate4(result: CalcResult, limits, evidence=None):
     items = _checks(result, "limit:")
     for k, lim in enumerate(limits or []):
         if not isinstance(lim, dict):
@@ -170,8 +174,19 @@ def gate4(result: CalcResult, limits):
         ok = OPS[op](value, bound)
         src = lim.get("source") if stated_source(lim.get("source")) else None
         status = (PASS if src else UNKNOWN) if ok else FAIL
+        where = ""
+        if src and evidence is not None:  # V4: the cited source must be found in the task's documents (THOTH)
+            loc = evidence.locate(src)
+            if loc.get("found"):
+                w = loc["where"]
+                where = f" [located by THOTH in {w['path']} lines {w['lines']}, sha256 {w['sha256_12']}]"
+            else:
+                where = f" [THOTH: not found in the task documents - {loc.get('reason', 'no match')}]"
+                if ok:
+                    status = UNKNOWN
         items.append((status, f"{name} {op} {bound:.6g} {si_unit}: {'met' if ok else 'NOT met'} "
-                              f"(value {value:.6g}); source: {src or 'not stated - compliance cannot be established'}"))
+                              f"(value {value:.6g}); source: {src or 'not stated - compliance cannot be established'}"
+                              f"{where}"))
     if not items:
         if result.normative:
             return _gate(UNKNOWN, ["acceptance depends on code or project limits; none were supplied and PTAH "
@@ -232,20 +247,38 @@ def _rule(rule):
     raise ValueError("type must be min, max, range, sum_equals, ratio_max or ratio_min")
 
 
-def review(result: CalcResult, claims=None, limits=None, rules=None, claim_tol: float = 1e-3) -> dict:
+def review(result: CalcResult, claims=None, limits=None, rules=None, claim_tol: float = 1e-3, evidence=None) -> dict:
+    """evidence: a THOTH index of the task's documents (V4); limit sources are then located in it."""
     gates = {
         GATES[0]: gate1(result),
         GATES[1]: gate2(result, claims, claim_tol),
         GATES[2]: gate3(result),
-        GATES[3]: gate4(result, limits),
+        GATES[3]: gate4(result, limits, evidence),
         GATES[4]: gate5(result, rules),
         GATES[5]: _gate(NOT_APPLICABLE, ["deliverable files are checked by OSIRIS after the work stage"]),
     }
     return {"overall": combine(g["status"] for g in gates.values()), "gates": gates, "disclaimer": DISCLAIMER}
 
 
-def deliverable_integrity(path: str, size, text) -> dict:
-    """GATE 6 for one file: exists, non-empty, parses by extension, no non-finite numbers or placeholders."""
+def reference_audit(text: str, evidence) -> list:
+    """[(status, finding)] for the standards a deliverable cites, located in the task's documents (THOTH)."""
+    from thoth import citations
+    cited = citations(text)
+    if not cited or evidence is None:
+        return []
+    found, missing = [], []
+    for ref in cited:
+        (found if evidence.locate(ref).get("found") else missing).append(ref)
+    out = [(PASS, f"normative references located in the task documents: {', '.join(found)}")] if found else []
+    if missing:
+        out.append((UNKNOWN, f"normative references not found in the task documents (cannot be verified here): "
+                             f"{', '.join(missing[:10])}"))
+    return out
+
+
+def deliverable_integrity(path: str, size, text, evidence=None) -> dict:
+    """GATE 6 for one file: exists, non-empty, parses by extension, no non-finite numbers or placeholders;
+    with a THOTH index (V4), the standards it cites are looked up in the task's documents."""
     findings, statuses = [], []
     if size is None:
         return {"path": path, "status": FAIL, "findings": ["file is missing"]}
@@ -287,5 +320,8 @@ def deliverable_integrity(path: str, size, text) -> dict:
     if m:
         statuses.append(UNKNOWN)
         findings.append(f"placeholder text found: '{m.group(0)}'")
+    for status, finding in reference_audit(text, evidence):
+        statuses.append(status)
+        findings.append(finding)
     return {"path": path, "status": combine(statuses), "findings": findings or ["exists and is not empty"]}
 

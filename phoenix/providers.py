@@ -11,6 +11,8 @@ Guarantees:
   0 USD, so only providers marked free are eligible. Unknown prices count as paid.
 - Secrets: API keys are read from environment variables at call time, never stored, logged or traced.
 - Limits: per-provider requests-per-minute and per-day counters, per-job token cap, call timeout.
+- V4 PHARAOH: proactive token-per-minute pacing (waits for room instead of collecting 429s), limits learned
+  from 429 bodies, daily quota detected and reported at once (not retried), per-provider concurrency cap.
 - Recovery: on 429 / 5xx / timeout / connection errors the next eligible provider is tried; a provider that
   fails repeatedly is skipped for a cool-down (circuit breaker).
 - Traceability: one JSON line per attempt (trace id, provider, model, latency, tokens, cost, status, a hash of
@@ -46,6 +48,10 @@ class Provider:
     notes: str = ""
     strip_reasoning: bool = False  # drop provider-specific reasoning fields from replayed assistant turns
     max_output_tokens: int | None = None  # cap on max_completion_tokens (free tiers count it against TPM)
+    tpm: int | None = None  # tokens per minute (None = not paced); replaced by the limit a 429 body states
+    tpd: int | None = None  # tokens per day
+    max_concurrency: int = 2
+    requires_env: str = ""  # an extra switch that must be "1" (paid routes)
 
     @property
     def free(self) -> bool:
@@ -67,7 +73,9 @@ def default_catalog() -> list[Provider]:
     """
     cat = [
         Provider("groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY", "openai/gpt-oss-120b",
-                 rpm=30, rpd=1000, priority=10, strip_reasoning=True, max_output_tokens=8192, notes="free tier; limits per model, organisation-wide"),
+                 rpm=30, rpd=1000, tpm=8000, tpd=200000, priority=10, strip_reasoning=True, max_output_tokens=8192,
+                 notes="free tier; limits per model, organisation-wide (TPM/TPD from the console table, corrected "
+                       "at run time by the limits stated in 429 replies)"),
         Provider("openrouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "openai/gpt-oss-120b:free",
                  rpm=20, rpd=50, priority=20, strip_reasoning=True, max_output_tokens=8192, notes=":free models only; 50 requests/day without purchased credits"),
         Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/", "GEMINI_API_KEY",
@@ -80,6 +88,12 @@ def default_catalog() -> list[Provider]:
         Provider("local", os.environ.get("HORUS_LOCAL_BASE_URL", "http://127.0.0.1:11434/v1"), "HORUS_LOCAL_BASE_URL",
                  "qwen3:8b", rpm=60, rpd=100000, priority=50,
                  notes="self-hosted OpenAI-compatible server; enabled only when HORUS_LOCAL_BASE_URL is set"),
+        Provider("vertex", os.environ.get("MODEL_PROXY_URL", ""), "MODEL_PROXY_KEY", "google-cloud/gemini-4-argon",
+                 usd_in_per_mtok=None, usd_out_per_mtok=None, rpm=30, rpd=5000, priority=60,
+                 requires_env="HORUS_ENABLE_VERTEX",
+                 notes="PLE kit model proxy on a billed Google Cloud project (Vertex AI); prepared, not active: "
+                       "price unknown here, so it counts as paid and a 0 USD budget blocks it; it also needs "
+                       "HORUS_ENABLE_VERTEX=1"),
     ]
     for p in cat:
         p.model = os.environ.get(f"HORUS_{p.name.upper()}_MODEL", p.model)
@@ -125,6 +139,47 @@ def sanitize(messages: list, strip: bool) -> list:
                                 for c in m2["tool_calls"]]
         out.append(m2)
     return out
+
+
+class QuotaExhausted(openai.APIError):
+    """The provider's daily quota is used up: retrying within the task cannot help, so it is not retried."""
+    status_code = 402
+
+    def __init__(self, message):
+        super().__init__(message, request=None, body=None)
+
+
+LIMIT_TEXT = re.compile(r"on (tokens|requests) per (minute|day) \((\w+)\): Limit (\d+), Used (\d+), Requested (\d+)")
+TRY_AGAIN = re.compile(r"try again in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?")
+
+
+def stated_limit(text: str):
+    """(kind, limit, used, requested, wait_seconds) from a 429 body such as Groq's, or None."""
+    m = LIMIT_TEXT.search(text or "")
+    if not m:
+        return None
+    w = TRY_AGAIN.search(text)
+    wait = None
+    if w and any(w.groups()):
+        wait = int(w.group(1) or 0) * 3600 + int(w.group(2) or 0) * 60 + float(w.group(3) or 0)
+    return m.group(3).upper(), int(m.group(4)), int(m.group(5)), int(m.group(6)), wait
+
+
+def error_text(exc) -> str:
+    """Short, redacted error for the trace that keeps the limit statement of a 429."""
+    text = str(exc)
+    m = LIMIT_TEXT.search(text)
+    head = text[:120]
+    if m and m.group(0) not in head:
+        head = f"{head} ... {m.group(0)}"
+    return ORG_ID.sub("org_[redacted]", head)
+
+
+def estimate_tokens(request: dict) -> int:
+    """Rough prompt size (4 characters per token) plus the output allowance the provider counts."""
+    body = json.dumps({"m": request.get("messages"), "t": request.get("tools")}, default=str)
+    out = request.get("max_completion_tokens") or request.get("max_tokens") or 1024
+    return len(body) // 4 + min(int(out), 2048)
 
 
 GLITCH = re.compile(r"tool_use_failed|failed to parse tool call|failed to call a function", re.I)
@@ -184,11 +239,21 @@ class _Health:
         self.failures = 0
         self.open_until = 0.0
         self.latency_ms: float | None = None
+        self.tokens: list[tuple[float, int]] = []  # (time, tokens) of recent calls, for TPM/TPD pacing
+        self.exhausted_until = 0.0  # daily quota used up
+        self.sem: asyncio.Semaphore | None = None
+        self.paced_s = 0.0
+
+    def tokens_in(self, now: float, window: float) -> int:
+        return sum(n for t, n in self.tokens if now - t < window and n > 0)
 
     def usable(self, p: Provider, now: float) -> bool:
         self.minute = [t for t in self.minute if now - t < 60]
         self.day = [t for t in self.day if now - t < 86400]
-        return now >= self.open_until and len(self.minute) < p.rpm and len(self.day) < p.rpd
+        self.tokens = [(t, n) for t, n in self.tokens if now - t < 86400]
+        if p.tpd and self.tokens_in(now, 86400) >= p.tpd:
+            return False
+        return now >= max(self.open_until, self.exhausted_until) and len(self.minute) < p.rpm and len(self.day) < p.rpd
 
 
 class _StreamWrap:
@@ -221,12 +286,13 @@ class RouterClient:
 
     def __init__(self, providers=None, budget: Budget | None = None, trace_path: str | None = None,
                  factory=None, timeout: float = 600, breaker_after: int = 3, cooldown: float = 120,
-                 clock=time.monotonic):
+                 clock=time.monotonic, sleep=asyncio.sleep, max_pace: float = 65.0):
         self.providers = sorted(providers if providers is not None else default_catalog(), key=lambda p: p.priority)
         self.budget = budget or Budget(max_usd=float(os.environ.get("HORUS_MAX_USD", "0") or 0))
         self.tracer = Tracer(trace_path)
         self.factory = factory or self._openai_client
         self.timeout, self.breaker_after, self.cooldown, self.clock = timeout, breaker_after, cooldown, clock
+        self.sleep, self.max_pace = sleep, max_pace
         self.health = {p.name: _Health() for p in self.providers}
         self._clients: dict = {}
         self.chat = type("Chat", (), {})()
@@ -240,7 +306,43 @@ class RouterClient:
 
     def eligible(self) -> list[Provider]:
         now = self.clock()
-        return [p for p in self.providers if p.key() and self.budget.allows(p) and self.health[p.name].usable(p, now)]
+        return [p for p in self.providers if p.key() and (not p.requires_env or os.environ.get(p.requires_env) == "1")
+                and self.budget.allows(p) and self.health[p.name].usable(p, now)]
+
+    def _pace(self, p: Provider, need: int) -> float | None:
+        """Seconds to wait until the provider's TPM window has room for `need` tokens (None: not within max_pace)."""
+        if not p.tpm:
+            return 0.0
+        h, now = self.health[p.name], self.clock()
+        need = min(need, p.tpm)  # one oversized call: wait for an empty window, then let the provider decide
+        recent = sorted((t, abs(n)) for t, n in h.tokens if now - t < 60)
+        used = sum(n for _, n in recent)
+        if used + need <= p.tpm:
+            return 0.0
+        for t, n in recent:  # the window frees up as old calls age out
+            used -= n
+            if used + need <= p.tpm:
+                wait = 60 - (now - t) + 0.5
+                return wait if wait <= self.max_pace else None
+        return None
+
+    def _learn(self, p: Provider, exc) -> None:
+        """Adopts the limit a 429 body states; a daily limit closes the provider until it resets."""
+        info = stated_limit(str(exc))
+        if not info:
+            return
+        kind, limit, _used, _requested, wait = info
+        h, now = self.health[p.name], self.clock()
+        if kind == "TPM":
+            p.tpm = limit
+        elif kind == "RPM":
+            p.rpm = limit
+        elif kind in ("TPD", "RPD"):
+            if kind == "TPD":
+                p.tpd = limit
+            else:
+                p.rpd = limit
+            h.exhausted_until = now + (wait if wait else 3600)
 
     def status(self) -> list[dict]:
         now = self.clock()
@@ -250,7 +352,9 @@ class RouterClient:
             out.append({"name": p.name, "model": p.model, "free": p.free, "configured": bool(p.key()),
                         "allowed_by_budget": self.budget.allows(p), "usable": h.usable(p, now),
                         "circuit_open": now < h.open_until, "requests_last_minute": len(h.minute),
-                        "requests_today": len(h.day), "rpm": p.rpm, "rpd": p.rpd,
+                        "requests_today": len(h.day), "rpm": p.rpm, "rpd": p.rpd, "tpm": p.tpm, "tpd": p.tpd,
+                        "tokens_last_minute": h.tokens_in(now, 60), "tokens_today": h.tokens_in(now, 86400),
+                        "quota_exhausted": now < h.exhausted_until, "paced_seconds": round(h.paced_s, 1),
                         "latency_ms_ewma": None if h.latency_ms is None else round(h.latency_ms, 1),
                         "notes": p.notes})
         return out
@@ -260,6 +364,16 @@ class RouterClient:
         tout = getattr(usage, "completion_tokens", 0) or 0 if usage is not None else 0
         cost = p.cost(tin, tout)
         self.budget.tokens += tin + tout
+        h0 = self.health[p.name]
+        res = [k for k, (_, n) in enumerate(h0.tokens) if n < 0]
+        if res:  # replace this call's reservation with the real count (none if the call failed)
+            k = res[0]
+            if tin + tout or status == "ok":
+                h0.tokens[k] = (h0.tokens[k][0], tin + tout)
+            else:
+                h0.tokens.pop(k)
+        elif tin + tout:
+            h0.tokens.append((self.clock(), tin + tout))
         if cost != float("inf"):
             self.budget.spent_usd += cost
         latency = (self.clock() - started) * 1000
@@ -282,12 +396,24 @@ class RouterClient:
         trace_id = uuid.uuid4().hex[:12]
         req_hash = request_hash(request)
         tried, last = [], None
+        est = estimate_tokens(request)
         for p in self.eligible():
             if self.budget.tokens >= self.budget.max_tokens:
                 raise BudgetExceeded("token budget for this run is used up")
             client = self._clients.get(p.name) or self._clients.setdefault(p.name, self.factory(p))
             h = self.health[p.name]
+            wait = self._pace(p, est)
+            if wait is None:
+                tried.append(f"{p.name}: token-per-minute window full")
+                continue
+            if wait > 0:
+                h.paced_s += wait
+                await self.sleep(wait)
+            if h.sem is None:
+                h.sem = asyncio.Semaphore(p.max_concurrency)
+            await h.sem.acquire()
             now = self.clock()
+            h.tokens.append((now, -est))  # reservation, replaced by the real count in _record
             h.minute.append(now)
             h.day.append(now)
             started = now
@@ -298,12 +424,17 @@ class RouterClient:
                         req[k] = min(req[k], p.max_output_tokens)
             try:
                 result = await asyncio.wait_for(client.chat.completions.create(**req), self.timeout)
+            except asyncio.CancelledError:
+                h.sem.release()  # the harness gave up on this call (its own deadline)
+                raise
             except asyncio.TimeoutError:
+                h.sem.release()
                 self._fail(p)
                 self._record(trace_id, p, req_hash, started, "timeout")
                 tried.append(f"{p.name}: timeout")
                 continue
             except Exception as exc:  # pylint: disable=broad-exception-caught
+                h.sem.release()
                 status = getattr(exc, "status_code", None)
                 if status == 400 and generation_glitch(exc):
                     status = 422  # model output glitch, not a bad request: let the harness sample again
@@ -311,22 +442,30 @@ class RouterClient:
                 retryable = status in RETRYABLE_STATUS or status == 422 or status is None and type(exc).__name__ in (
                     "APIConnectionError", "APITimeoutError", "ConnectionError", "OSError")
                 self._record(trace_id, p, req_hash, started, f"error {status or type(exc).__name__}",
-                             error=str(exc)[:120])
+                             error=error_text(exc))
                 if not retryable:
                     raise
                 self._fail(p)
                 wait = retry_after(exc)
+                if status == 429:
+                    self._learn(p, exc)
+                    if h.exhausted_until > self.clock():
+                        tried.append(f"{p.name}: daily quota used up")
+                        last = QuotaExhausted(f"{p.name}: daily quota used up ({error_text(exc)})")
+                        continue
                 if status == 429 and wait:
                     h.open_until = max(h.open_until, self.clock() + min(wait, 300))
                 tried.append(f"{p.name}: {status or type(exc).__name__}")
                 last = exc
                 continue
             if request.get("stream"):
-                def done(usage, ok, p=p, started=started):
+                def done(usage, ok, p=p, started=started, h=h):
+                    h.sem.release()
                     if not ok:
                         self._fail(p)
                     self._record(trace_id, p, req_hash, started, "ok" if ok else "stream cut", usage)
                 return _StreamWrap(result, done)
+            h.sem.release()
             self._record(trace_id, p, req_hash, started, "ok", getattr(result, "usage", None))
             return result
         if last is not None and getattr(last, "status_code", None) is not None:

@@ -47,6 +47,7 @@ from horus_tools import ToolBox
 from ptah.aegis import deliverable_integrity
 from ptah.deliverables import BINARY_EXT, binary_integrity
 from ptah.oracle import Engine
+from thoth import Thoth, citations
 
 MODEL = os.environ.get("MODEL_NAME", "")
 MAX_EFFORT_MODELS = ("claude", "glm", "gpt-6", "deepseek-v4")
@@ -64,6 +65,12 @@ MIN_STEP_SEC = 120
 MAX_GAPS_CHARS = 1500
 # Non-streamed calls can wait silently; the egress proxy's idle limit is 30 min.
 CALL_TIMEOUT = 1800
+# V4 PHARAOH context compaction: past this many characters of tool output in a conversation, older long tool
+# results are cut to their head and tail before the next call (the newest KEEP_RECENT stay whole).
+COMPACT_CHARS = int(os.environ.get("HORUS_COMPACT_CHARS", "60000"))
+KEEP_RECENT = 4
+COMPACT_HEAD, COMPACT_TAIL = 1200, 400
+COMPACT_NOTE = "\n[... {n} characters cut by HORUS context compaction; run the tool again if you need them ...]\n"
 
 _client = None
 
@@ -162,6 +169,30 @@ async def shorten(session, messages):
   return True
 
 
+def compact_history(messages, limit=None):
+  """Cuts older long tool results once the conversation's tool output passes `limit` characters.
+
+  Returns the number of characters removed. Recent results, the task, the plan and every model turn stay whole.
+  """
+  limit = COMPACT_CHARS if limit is None else limit
+  tools_at = [n for n, m in enumerate(messages) if m["role"] == "tool" and isinstance(m.get("content"), str)]
+  total = sum(len(messages[n]["content"]) for n in tools_at)
+  if total <= limit:
+    return 0
+  removed = 0
+  for n in tools_at[:-KEEP_RECENT] if len(tools_at) > KEEP_RECENT else []:
+    text = messages[n]["content"]
+    if len(text) <= COMPACT_HEAD + COMPACT_TAIL + 200 or "characters cut by HORUS context compaction" in text:
+      continue
+    cut = len(text) - COMPACT_HEAD - COMPACT_TAIL
+    messages[n]["content"] = text[:COMPACT_HEAD] + COMPACT_NOTE.format(n=cut) + text[-COMPACT_TAIL:]
+    removed += cut
+    total -= cut
+    if total <= limit:
+      break
+  return removed
+
+
 def conversation(system, session, prompt, mcp_text=""):
   return [{"role": "system", "content": system.format(workdir=session.workdir, mcp=mcp_text)},
           {"role": "user", "content": prompt}]
@@ -184,6 +215,9 @@ async def agent(session, messages, tools: ToolBox, until, final=False):
     else:
       timeout = left - until
     reply = Reply()
+    cut_chars = compact_history(messages)
+    if cut_chars:
+      await session.log(f"context compaction: {cut_chars} characters of old tool output cut")
     request = dict(model=MODEL, messages=marked(messages), tool_choice="none" if wrap_up else "auto",
                    reasoning_effort=EFFORT, max_completion_tokens=MAX_OUTPUT_TOKENS)
     if specs:
@@ -276,7 +310,7 @@ async def discover(session, minutes):
   return found
 
 
-async def osiris_check(session, evidence, minutes=None):
+async def osiris_check(session, evidence, minutes=None, thoth=None):
   """Deterministic deliverable check: each written file exists and is not empty, then GATE 6 integrity.
 
   Covers the files written with write_file/edit_file and, when `minutes` is given, deliverable-type files
@@ -289,7 +323,7 @@ async def osiris_check(session, evidence, minutes=None):
   paths = list(evidence.files_written)[:200]
   if not paths:
     if evidence.deliverable_check:
-      await integrity_check(session, evidence)
+      await integrity_check(session, evidence, thoth)
     return
   command = "for f in " + " ".join(shlex.quote(p) for p in paths) + \
             "; do if [ -f \"$f\" ]; then printf '%s\\t%s\\n' \"$(stat -c %s -- \"$f\")\" \"$f\"; " \
@@ -304,10 +338,10 @@ async def osiris_check(session, evidence, minutes=None):
     size, _, path = line.partition("\t")
     if path:
       evidence.deliverable_check[path] = int(size) if size.isdigit() else None
-  await integrity_check(session, evidence)
+  await integrity_check(session, evidence, thoth)
 
 
-async def integrity_check(session, evidence):
+async def integrity_check(session, evidence, thoth=None):
   """AEGIS GATE 6 on the written files: parse small text deliverables, flag missing, empty or malformed ones."""
   checked = 0
   for path, size in evidence.deliverable_check.items():
@@ -333,7 +367,10 @@ async def integrity_check(session, evidence):
         raise
       except taskbridge.TaskError:
         text = None
-    evidence.integrity[path] = deliverable_integrity(path, size, text)
+    index = None
+    if thoth is not None and text and citations(text):  # V4: cited standards looked up in the task documents
+      index = await thoth.ensure()
+    evidence.integrity[path] = deliverable_integrity(path, size, text, index)
 
 
 def compose_final(summary, gaps, evidence):
@@ -385,8 +422,9 @@ async def solve(session):
   engine = Engine(tri.active, tri.tier, session.time_left)  # per-task ORACLE engine; dropped with this call
   if not engine.allowed:
     engine = None
-  readers = ToolBox(session, evidence, hub, writable=False, apu=use_apu, engine=engine)
-  workers = ToolBox(session, evidence, hub, writable=True, apu=use_apu, engine=engine)
+  thoth = Thoth(session, files)  # V4: per-task evidence index, built on first use; dropped with this call
+  readers = ToolBox(session, evidence, hub, writable=False, apu=use_apu, engine=engine, thoth=thoth)
+  workers = ToolBox(session, evidence, hub, writable=True, apu=use_apu, engine=engine, thoth=thoth)
   policy = POLICY.format(roles=", ".join(tri.active), briefs=tri.brief()) + (PTAH_POLICY if engine else "")
 
   plan = ""
@@ -410,7 +448,7 @@ async def solve(session):
   for _ in range(tri.fix_rounds):
     if not time_for(until(CHECK_SHARE / 2)):
       break
-    await osiris_check(session, evidence, (time.monotonic() - started) / 60)
+    await osiris_check(session, evidence, (time.monotonic() - started) / 60, thoth)
     check_policy = POLICY.format(roles=", ".join(tri.active), briefs=tri.brief(("AEGIS", "OSIRIS"))) + (
         PTAH_POLICY if engine else "")
     record = evidence.digest() + (("\n" + engine.digest()) if engine and engine.digest() else "")

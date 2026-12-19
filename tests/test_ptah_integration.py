@@ -82,7 +82,9 @@ class PtahHarness(unittest.IsolatedAsyncioTestCase):
         await self.solve([step("plan"), step(calls=[BEAM_CALL]), step("a"), step("PASS")])
         await self.solve([step("plan"), step(calls=[BEAM_CALL]), step("b"), step("PASS")])
         tool_msg = [m for m in self.model.requests[2]["messages"] if m["role"] == "tool"][0]
-        self.assertFalse(json.loads(tool_msg["content"])["oracle"]["cache_hit"])
+        body = json.loads(tool_msg["content"])
+        self.assertFalse(body.get("oracle", {}).get("cache_hit", False))  # V4 omits oracle fields that are off
+        self.assertIn("references", body["result"])  # the per-task traceability block starts fresh
 
 
 if __name__ == "__main__":
