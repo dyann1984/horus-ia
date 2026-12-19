@@ -300,7 +300,7 @@ async def live_problem(p, router, model, waits, effort):
     return {"id": p["id"], "discipline": p["discipline"], "family": p["family"],
             "pass": bool(checks) and all(c["ok"] for c in checks.values()), "checks": checks,
             "tool_calls": tool_calls, "usage": usage, "seconds": round(time.monotonic() - t0, 1),
-            "answer_parsed": ans is not None}
+            "answer_parsed": ans is not None, "answer": final[:400]}
 
 
 class QuotaStop(Exception):
