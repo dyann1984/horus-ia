@@ -84,7 +84,7 @@ def bearing_capacity(raw) -> CalcResult:
                      "gamma and gamma_above are the effective unit weights the user supplied (groundwater already "
                      "reflected in them)"],
         validity=["phi between 0 and 50 degrees", "Df/B within the range of the depth-factor expressions if used"],
-        uncertainty="Bearing capacity factors differ by method (N_gamma most); see cross_checks for the spread. "
+        uncertainty="Bearing capacity factors differ by method (N_gamma most); the spread is given at the end of this note. "
                     "Soil-parameter uncertainty usually dominates.")
     r.outputs = {"q_ult": fmt(qu, "kPa"), "Nc": fmt(nc, "1"), "Nq": fmt(nq, "1"), "Ngamma": fmt(ng, "1"),
                  "overburden_q": fmt(q, "kPa"), "shape_factors": {"sc": sc, "sq": sq, "sgamma": sg},
@@ -101,10 +101,12 @@ def bearing_capacity(raw) -> CalcResult:
             i.get("applied_pressure")
             r.check("limit:applied <= q_allow", None, "factor of safety not supplied")
     r.normative = True
-    others = [m for m in ngs if m != method]
-    for m in others:
-        alt = c * nc * sc * dc + q * nq * sq * dq + 0.5 * gamma * B * ngs[m] * sg * dg
-        r.cross("q_ult", qu.to("kPa"), alt.to("kPa"), f"N_gamma {m}", 0.25)
+    # V5.1: the other N_gamma forms are different models, not independent methods for the same quantity (Vesic is
+    # always >= 4/3 of Hansen), so their spread is reported as text and never judged PASS/FAIL. Not an output:
+    # an answer that used another convention must not find support in it.
+    spread = ", ".join(f"{m} {(c * nc * sc * dc + q * nq * sq * dq + 0.5 * gamma * B * ngs[m] * sg * dg).to('kPa'):.4g}"
+                       for m in ngs if m != method)
+    r.uncertainty += f" q_ult with the other N_gamma forms (kPa): {spread}."
     # MAAT: independent recomputation of Nq and Nc (Reissner form, separate code path)
     nq_alt, nc_alt = bearing_factors_reissner(phi)
     r.cross("Nq", nq, nq_alt, "Reissner (1+sin phi)/(1-sin phi) e^(pi tan phi)", 1e-9)

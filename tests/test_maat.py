@@ -36,6 +36,21 @@ class Vulnerabilities(unittest.TestCase):
             self.assertEqual(xs.get("Nq"), "PASS", deg)
             self.assertEqual(xs.get("Nc"), "PASS", deg)
 
+    def test_other_n_gamma_forms_are_information_not_a_check(self):
+        """V5.1: Vesic vs Hansen differ by model (>= 4/3 on N_gamma); a wide footing must not FAIL GATE 3."""
+        r = imhotep.bearing_capacity({"shape": "strip", "B": "3 m", "Df": "0.5 m", "phi": "36 deg",
+                                      "gamma": "20 kN/m^3"})
+        self.assertNotIn("q_ult", {x["quantity"] for x in r.cross_checks})
+        self.assertIn("hansen", r.uncertainty)
+        self.assertNotEqual(review(r)["gates"]["GATE 3 physical consistency"]["status"], "FAIL")
+
+    def test_beam_equilibrium_tolerance_still_catches_real_errors(self):
+        r = atlas.beam({"L": "4 m", "EI": "8000 kN*m^2", "supports": [{"x": "0 m", "type": "fixed"}],
+                        "loads": [{"type": "point", "x": "4 m", "P": "60 kN"}]})
+        self.assertEqual(r.checks["phys:sum Fy = 0"]["status"], "PASS")
+        tol = float(r.checks["phys:sum Fy = 0"]["detail"].split("tol ")[1].split()[0])
+        self.assertLessEqual(tol, 1e-5)  # a 0.01 % reaction error (6 N on 60 kN) would still FAIL
+
     def test_bearing_nq_fault_is_detected(self):
         orig = imhotep.bearing_factors
         with mock.patch("ptah.imhotep.bearing_factors", lambda phi: (lambda t: (t[0] * 1.2,) + t[1:])(orig(phi))):

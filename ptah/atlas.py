@@ -235,8 +235,12 @@ def beam(raw, budget: str = "normal") -> CalcResult:
             r.normative = True
     else:
         r.warnings.append("EI not given: deflections not computed (reactions of indeterminate beams assume uniform EI)")
-    r.check("phys:sum Fy = 0", abs(sum_fy) <= 1e-7 * fscale, f"residual {sum_fy:.3g} N")
-    r.check("phys:sum M = 0", abs(mom_o) <= 1e-7 * max(scale, 1.0), f"residual {mom_o:.3g} N*m")
+    # V5.1: reactions = K*d - F lose digits to cancellation; the round-off grows with the condition number of the
+    # beam stiffness (about ne^4 for ne elements), so the equilibrium tolerance follows it (1e-7 floor, 1e-5 cap;
+    # any real modelling error is orders of magnitude larger and is also caught by the statics cross-check).
+    eq_tol = min(1e-5, max(1e-7, 10 * 2.2e-16 * (n - 1) ** 4))
+    r.check("phys:sum Fy = 0", abs(sum_fy) <= eq_tol * fscale, f"residual {sum_fy:.3g} N (tol {eq_tol:.1g} rel)")
+    r.check("phys:sum M = 0", abs(mom_o) <= eq_tol * max(scale, 1.0), f"residual {mom_o:.3g} N*m (tol {eq_tol:.1g} rel)")
     r.check("geom:supports and loads within the beam", True, "validated on input")
     # independent method for determinate layouts: reactions from statics alone
     m_loads = lambda xo: (sum(P * (x - xo) for x, P in points)  # noqa: E731

@@ -1,0 +1,2626 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "seed": "amun-gate3-dev",
+ "summary": {
+  "cantilever_point": {
+   "n": 200,
+   "ptah_ok": 200,
+   "gate3_fail_on_correct": 7
+  },
+  "bearing_strip": {
+   "n": 200,
+   "ptah_ok": 200,
+   "gate3_fail_on_correct": 2
+  }
+ },
+ "top_findings": [
+  [
+   "cantilever_point",
+   "sum Fy = 0: FAIL (residual -0.00694 N)",
+   1
+  ],
+  [
+   "cantilever_point",
+   "sum Fy = 0: FAIL (residual 0.0038 N)",
+   1
+  ],
+  [
+   "cantilever_point",
+   "sum Fy = 0: FAIL (residual 0.00553 N)",
+   1
+  ],
+  [
+   "cantilever_point",
+   "sum Fy = 0: FAIL (residual -0.00243 N)",
+   1
+  ],
+  [
+   "cantilever_point",
+   "sum Fy = 0: FAIL (residual 0.00475 N)",
+   1
+  ],
+  [
+   "cantilever_point",
+   "sum Fy = 0: FAIL (residual 0.00632 N)",
+   1
+  ],
+  [
+   "cantilever_point",
+   "sum Fy = 0: FAIL (residual 0.000665 N)",
+   1
+  ],
+  [
+   "bearing_strip",
+   "cross-check q_ult vs N_gamma hansen: FAIL (relative difference 0.253, tolerance 0.25)",
+   1
+  ],
+  [
+   "bearing_strip",
+   "cross-check q_ult vs N_gamma hansen: FAIL (relative difference 0.252, tolerance 0.25)",
+   1
+  ]
+ ],
+ "problems": [
+  {
+   "id": "G3-stru-cantilever_point-1",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-2",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-3",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-4",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-5",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-6",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-7",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-8",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-9",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "FAIL",
+   "findings": [
+    "sum Fy = 0: FAIL (residual -0.00694 N)"
+   ],
+   "inputs": {
+    "L": "3.6 m",
+    "EI": "17000 kN*m^2",
+    "supports": [
+     {
+      "x": "0 m",
+      "type": "fixed"
+     }
+    ],
+    "loads": [
+     {
+      "type": "point",
+      "x": "3.6 m",
+      "P": "55 kN"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G3-stru-cantilever_point-10",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-11",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-12",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-13",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-14",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-15",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-16",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-17",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-18",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-19",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-20",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-21",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-22",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-23",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-24",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-25",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-26",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-27",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-28",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-29",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-30",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-31",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-32",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-33",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-34",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-35",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-36",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-37",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-38",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-39",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-40",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-41",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-42",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-43",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-44",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-45",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-46",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-47",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-48",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-49",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "FAIL",
+   "findings": [
+    "sum Fy = 0: FAIL (residual 0.0038 N)"
+   ],
+   "inputs": {
+    "L": "4.9 m",
+    "EI": "30000 kN*m^2",
+    "supports": [
+     {
+      "x": "0 m",
+      "type": "fixed"
+     }
+    ],
+    "loads": [
+     {
+      "type": "point",
+      "x": "4.9 m",
+      "P": "38 kN"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G3-stru-cantilever_point-50",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-51",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-52",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-53",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-54",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-55",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-56",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-57",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-58",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-59",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "FAIL",
+   "findings": [
+    "sum Fy = 0: FAIL (residual 0.00553 N)"
+   ],
+   "inputs": {
+    "L": "2.7 m",
+    "EI": "4300 kN*m^2",
+    "supports": [
+     {
+      "x": "0 m",
+      "type": "fixed"
+     }
+    ],
+    "loads": [
+     {
+      "type": "point",
+      "x": "2.7 m",
+      "P": "55 kN"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G3-stru-cantilever_point-60",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-61",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-62",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "FAIL",
+   "findings": [
+    "sum Fy = 0: FAIL (residual -0.00243 N)"
+   ],
+   "inputs": {
+    "L": "3.3 m",
+    "EI": "26000 kN*m^2",
+    "supports": [
+     {
+      "x": "0 m",
+      "type": "fixed"
+     }
+    ],
+    "loads": [
+     {
+      "type": "point",
+      "x": "3.3 m",
+      "P": "24 kN"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G3-stru-cantilever_point-63",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-64",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-65",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-66",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-67",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-68",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-69",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-70",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "FAIL",
+   "findings": [
+    "sum Fy = 0: FAIL (residual 0.00475 N)"
+   ],
+   "inputs": {
+    "L": "1.5 m",
+    "EI": "5700 kN*m^2",
+    "supports": [
+     {
+      "x": "0 m",
+      "type": "fixed"
+     }
+    ],
+    "loads": [
+     {
+      "type": "point",
+      "x": "1.5 m",
+      "P": "41 kN"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G3-stru-cantilever_point-71",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-72",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-73",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-74",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-75",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-76",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-77",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-78",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-79",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-80",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-81",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-82",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-83",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "FAIL",
+   "findings": [
+    "sum Fy = 0: FAIL (residual 0.00632 N)"
+   ],
+   "inputs": {
+    "L": "3.7 m",
+    "EI": "24000 kN*m^2",
+    "supports": [
+     {
+      "x": "0 m",
+      "type": "fixed"
+     }
+    ],
+    "loads": [
+     {
+      "type": "point",
+      "x": "3.7 m",
+      "P": "56 kN"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G3-stru-cantilever_point-84",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-85",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-86",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-87",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-88",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-89",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-90",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-91",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-92",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-93",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-94",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-95",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-96",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-97",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-98",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-99",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-100",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-101",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-102",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-103",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-104",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-105",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-106",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-107",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "FAIL",
+   "findings": [
+    "sum Fy = 0: FAIL (residual 0.000665 N)"
+   ],
+   "inputs": {
+    "L": "4.9 m",
+    "EI": "25000 kN*m^2",
+    "supports": [
+     {
+      "x": "0 m",
+      "type": "fixed"
+     }
+    ],
+    "loads": [
+     {
+      "type": "point",
+      "x": "4.9 m",
+      "P": "6.3 kN"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G3-stru-cantilever_point-108",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-109",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-110",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-111",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-112",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-113",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-114",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-115",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-116",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-117",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-118",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-119",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-120",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-121",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-122",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-123",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-124",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-125",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-126",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-127",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-128",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-129",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-130",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-131",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-132",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-133",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-134",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-135",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-136",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-137",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-138",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-139",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-140",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-141",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-142",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-143",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-144",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-145",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-146",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-147",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-148",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-149",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-150",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-151",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-152",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-153",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-154",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-155",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-156",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-157",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-158",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-159",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-160",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-161",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-162",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-163",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-164",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-165",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-166",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-167",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-168",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-169",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-170",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-171",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-172",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-173",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-174",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-175",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-176",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-177",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-178",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-179",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-180",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-181",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-182",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-183",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-184",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-185",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-186",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-187",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-188",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-189",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-190",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-191",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-192",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-193",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-194",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-195",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-196",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-197",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-198",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-199",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-cantilever_point-200",
+   "family": "cantilever_point",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-1",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-2",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-3",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-4",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-5",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-6",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-7",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-8",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-9",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-10",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-11",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-12",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-13",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-14",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-15",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-16",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-17",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-18",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-19",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-20",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-21",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-22",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-23",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-24",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-25",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-26",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-27",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-28",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-29",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-30",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-31",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-32",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-33",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-34",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-35",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-36",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-37",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-38",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-39",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-40",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-41",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-42",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-43",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-44",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-45",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-46",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-47",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-48",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-49",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-50",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-51",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-52",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-53",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-54",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-55",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-56",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-57",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-58",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-59",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-60",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-61",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-62",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-63",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "FAIL",
+   "findings": [
+    "cross-check q_ult vs N_gamma hansen: FAIL (relative difference 0.253, tolerance 0.25)"
+   ],
+   "inputs": {
+    "shape": "strip",
+    "B": "2.6 m",
+    "Df": "0.62 m",
+    "phi": "26 deg",
+    "gamma": "16.3 kN/m^3"
+   }
+  },
+  {
+   "id": "G3-stru-bearing_strip-64",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-65",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-66",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-67",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-68",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-69",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "FAIL",
+   "findings": [
+    "cross-check q_ult vs N_gamma hansen: FAIL (relative difference 0.252, tolerance 0.25)"
+   ],
+   "inputs": {
+    "shape": "strip",
+    "B": "2.8 m",
+    "Df": "0.67 m",
+    "phi": "26 deg",
+    "gamma": "19 kN/m^3"
+   }
+  },
+  {
+   "id": "G3-stru-bearing_strip-70",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-71",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-72",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-73",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-74",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-75",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-76",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-77",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-78",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-79",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-80",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-81",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-82",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-83",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-84",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-85",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-86",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-87",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-88",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-89",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-90",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-91",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-92",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-93",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-94",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-95",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-96",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-97",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-98",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-99",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-100",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-101",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-102",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-103",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-104",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-105",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-106",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-107",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-108",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-109",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-110",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-111",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-112",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-113",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-114",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-115",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-116",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-117",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-118",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-119",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-120",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-121",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-122",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-123",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-124",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-125",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-126",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-127",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-128",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-129",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-130",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-131",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-132",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-133",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-134",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-135",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-136",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-137",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-138",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-139",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-140",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-141",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-142",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-143",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-144",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-145",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-146",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-147",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-148",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-149",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-150",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-151",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-152",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-153",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-154",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-155",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-156",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-157",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-158",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-159",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-160",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-161",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-162",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-163",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-164",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-165",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-166",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-167",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-168",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-169",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-170",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-171",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-172",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-173",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-174",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-175",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-176",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-177",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-178",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-179",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-180",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-181",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-182",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-183",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-184",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-185",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-186",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-187",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-188",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-189",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-190",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-191",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-192",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-193",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-194",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-195",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-196",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-197",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-198",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-199",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  },
+  {
+   "id": "G3-stru-bearing_strip-200",
+   "family": "bearing_strip",
+   "ptah_ok": true,
+   "gate3": "PASS"
+  }
+ ]
+}
