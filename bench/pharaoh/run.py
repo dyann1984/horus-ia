@@ -244,11 +244,19 @@ def to_num(x):
     return None
 
 
-async def live_problem(p, router, model, waits, effort):
+def has_amun(root: str) -> bool:
+    """V5 AMUN features (self-correction, per-task cache) are used only when the checkout under test has them."""
+    return os.path.isfile(os.path.join(root, "amun", "selfcheck.py"))
+
+
+async def live_problem(p, router, model, waits, effort, root="", transcript=None):
     from horus_evidence import Evidence
     from horus_tools import ToolBox, ptah_spec
+    import ptah
     from ptah.oracle import Engine
-    engine = Engine([ROLE[p["ptah"]["calc"]]])
+    amun = has_amun(root)
+    role = ROLE.get(p["ptah"]["calc"]) or ptah.CALCS[p["ptah"]["calc"]].role
+    engine = Engine([role])
     box = ToolBox(_Session(), Evidence(), writable=False, apu=False, engine=engine)
     specs = [ptah_spec(engine)]
     keys = ", ".join(f"{k} ({u})" for k, u in p["answers"].items())
@@ -256,13 +264,19 @@ async def live_problem(p, router, model, waits, effort):
                 {"role": "user", "content": f"{p['statement']}\n\nAnswer keys and units: {keys}"}]
     usage = {"calls": 0, "tokens_in": 0, "tokens_out": 0, "retries": 0, "statuses": []}
     tool_calls, final, t0 = [], "", time.monotonic()
-    for _turn in range(6):
+    create, cache, ctl, tool_texts, record = router.chat.completions.create, None, None, [], None
+    if amun:
+        from amun.cache import TaskCache
+        from amun.selfcheck import Controller
+        cache = TaskCache(create)
+        create = cache.create
+        ctl = Controller(p["answers"], p["tol"])
+    for _turn in range(6 + (ctl.max_rounds if ctl else 0)):
         it = iter(waits)
         while True:
             try:
-                res = await router.chat.completions.create(model=model, messages=messages, tools=specs,
-                                                           tool_choice="auto", reasoning_effort=effort,
-                                                           max_completion_tokens=4096)
+                res = await create(model=model, messages=messages, tools=specs, tool_choice="auto",
+                                   reasoning_effort=effort, max_completion_tokens=4096)
                 break
             except Exception as exc:  # pylint: disable=broad-exception-caught
                 status = getattr(exc, "status_code", None)
@@ -281,9 +295,21 @@ async def live_problem(p, router, model, waits, effort):
         usage["tokens_out"] += getattr(u, "completion_tokens", 0) or 0
         msg = res.choices[0].message
         calls = getattr(msg, "tool_calls", None) or []
+        if transcript is not None:
+            transcript.append({"turn": _turn, "content": msg.content or "",
+                               "tool_calls": [{"name": c.function.name, "arguments": c.function.arguments}
+                                              for c in calls]})
         if not calls:
             final = msg.content or ""
-            break
+            if ctl is None:
+                break
+            fix, record = ctl.review(final, tool_texts, usage["tokens_in"] + usage["tokens_out"])
+            if fix is None:
+                break
+            messages += [{"role": "assistant", "content": final}, {"role": "user", "content": fix}]
+            if transcript is not None:
+                transcript.append({"turn": _turn, "correction": fix})
+            continue
         messages.append({"role": "assistant", "content": msg.content or "",
                          "tool_calls": [{"id": c.id, "type": "function",
                                          "function": {"name": c.function.name, "arguments": c.function.arguments}}
@@ -291,26 +317,43 @@ async def live_problem(p, router, model, waits, effort):
         for c in calls:
             content, _ = await box.run(c.function.name, c.function.arguments)
             tool_calls.append({"name": c.function.name, "error": content.startswith("error:")})
+            tool_texts.append(content)
             messages.append({"role": "tool", "tool_call_id": c.id, "content": content})
-    ans = parse_answer(final)
+            if transcript is not None:
+                transcript.append({"turn": _turn, "tool_result": content[:3000]})
+    if ctl is not None and record is None:  # turns ran out before a final reply was reviewed
+        _fix, record = ctl.review(final, tool_texts, usage["tokens_in"] + usage["tokens_out"], last=True)
     checks = {}
-    for k, exp in p["expected"].items():
-        got = to_num(ans.get(k)) if ans else None
-        checks[k] = {"expected": exp, "got": got, "ok": got is not None and rel(got, exp) <= p["tol"]}
-    return {"id": p["id"], "discipline": p["discipline"], "family": p["family"],
-            "pass": bool(checks) and all(c["ok"] for c in checks.values()), "checks": checks,
-            "tool_calls": tool_calls, "usage": usage, "seconds": round(time.monotonic() - t0, 1),
-            "answer_parsed": ans is not None, "answer": final[:400]}
+    if record is not None:
+        values = record["values"]
+        for k, exp in p["expected"].items():
+            got = values.get(k)
+            checks[k] = {"expected": exp, "got": got, "ok": got is not None and rel(got, exp) <= p["tol"]}
+        ans = values or None
+    else:
+        ans = parse_answer(final)
+        for k, exp in p["expected"].items():
+            got = to_num(ans.get(k)) if ans else None
+            checks[k] = {"expected": exp, "got": got, "ok": got is not None and rel(got, exp) <= p["tol"]}
+    row = {"id": p["id"], "discipline": p["discipline"], "family": p["family"],
+           "pass": bool(checks) and all(c["ok"] for c in checks.values()), "checks": checks,
+           "tool_calls": tool_calls, "usage": usage, "seconds": round(time.monotonic() - t0, 1),
+           "answer_parsed": ans is not None, "answer": final}
+    if record is not None:
+        row["amun"] = {k: record[k] for k in ("status", "rounds", "repairs", "abstain_reason", "log")}
+        row["amun"]["cache"] = {"hits": cache.hits, "misses": cache.misses}
+    return row
 
 
 class QuotaStop(Exception):
     pass
 
 
-async def live_mode(problems, root, trace, effort):
+async def live_mode(problems, root, trace, effort, transcripts=None):
     import harness
     from phoenix.providers import RouterClient
     router = RouterClient(trace_path=trace)
+    tfile = open(transcripts, "a", encoding="utf-8") if transcripts else None  # pylint: disable=consider-using-with
     model = router.providers[0].model if router.providers else "unknown"
     rows, stopped = [], None
     for p in problems:
@@ -318,8 +361,9 @@ async def live_mode(problems, root, trace, effort):
             rows.append({"id": p["id"], "discipline": p["discipline"], "family": p["family"], "pass": False,
                          "not_run": f"stopped: {stopped}"})
             continue
+        tr = [] if tfile else None
         try:
-            rows.append(await live_problem(p, router, model, harness.RETRY_WAITS, effort))
+            rows.append(await live_problem(p, router, model, harness.RETRY_WAITS, effort, root, tr))
         except QuotaStop as exc:
             stopped = f"daily quota reached ({str(exc)[:160]})"
             rows.append({"id": p["id"], "discipline": p["discipline"], "family": p["family"], "pass": False,
@@ -327,6 +371,12 @@ async def live_mode(problems, root, trace, effort):
         except Exception as exc:  # pylint: disable=broad-exception-caught
             rows.append({"id": p["id"], "discipline": p["discipline"], "family": p["family"], "pass": False,
                          "error": f"{type(exc).__name__}: {str(exc)[:200]}"})
+        if tfile:
+            tfile.write(json.dumps({"id": p["id"], "model": model, "root_commit": commit_of(root), "transcript": tr},
+                                   ensure_ascii=False) + "\n")
+            tfile.flush()
+    if tfile:
+        tfile.close()
     ran = [r for r in rows if "usage" in r]
     lat = [x["latency_ms"] for x in router.tracer.records if x["status"] == "ok"]
     st = [x["status"] for x in router.tracer.records]
@@ -340,6 +390,16 @@ async def live_mode(problems, root, trace, effort):
                "latency_ms_median": round(statistics.median(lat), 1) if lat else None,
                "seconds_total": round(sum(r["seconds"] for r in ran), 1),
                "cost_usd": round(router.budget.spent_usd, 6), "router": router.status()}
+    amun_rows = [r["amun"] for r in rows if "amun" in r]
+    if amun_rows:
+        st = [a["status"] for a in amun_rows]
+        cert = [r for r in rows if r.get("amun", {}).get("status") == "CERTIFIED"]
+        summary["amun"] = {"certified": st.count("CERTIFIED"), "unverified": st.count("UNVERIFIED"),
+                           "abstained": st.count("ABSTAIN"),
+                           "certified_correct": sum(r["pass"] for r in cert),
+                           "correction_rounds": sum(a["rounds"] for a in amun_rows),
+                           "deterministic_repairs": sum(len(a["repairs"]) for a in amun_rows),
+                           "cache_hits": sum(a["cache"]["hits"] for a in amun_rows)}
     solved = summary["passed"]
     if solved:
         summary["tokens_per_solved_problem"] = round((summary["tokens_in"] + summary["tokens_out"]) / solved)
@@ -355,6 +415,7 @@ def main(argv=None):
     ap.add_argument("--ids", default="")
     ap.add_argument("--trace", default="")
     ap.add_argument("--effort", default="medium")
+    ap.add_argument("--transcripts", default="", help="JSONL file that keeps every reply, tool call and tool result")
     a = ap.parse_args(argv)
     out = guard_output(a.out)
     root = os.path.abspath(a.root)
@@ -365,7 +426,7 @@ def main(argv=None):
         rows, summary = engine_mode(problems, root)
     else:
         sel = pick(problems, a.per_discipline, [x for x in a.ids.split(",") if x])
-        rows, summary = asyncio.run(live_mode(sel, root, a.trace or None, a.effort))
+        rows, summary = asyncio.run(live_mode(sel, root, a.trace or None, a.effort, a.transcripts or None))
     doc = {"official": False, "label": LABEL, "benchmark": "PHARAOH", "mode": a.mode, "horus_root": root,
            "horus_commit": commit_of(root), "date": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
            "wall_s": round(time.time() - started, 1), "summary": summary, "problems": rows}

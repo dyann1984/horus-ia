@@ -232,6 +232,53 @@ def request_hash(request: dict) -> str:
     return hashlib.sha256(body.encode()).hexdigest()[:16]
 
 
+class AdaptiveLimit:
+    """V5 AMUN: concurrency limit that adapts to the provider's quota (additive increase, multiplicative decrease).
+
+    A 429 halves the number of calls allowed in flight (never below 1); every `grow_after` successes in a row
+    allow one more, up to the provider's max_concurrency. acquire()/release() work like a semaphore's.
+    """
+
+    def __init__(self, cap: int, grow_after: int = 5):
+        self.cap, self.limit, self.active, self.grow_after = max(1, cap), max(1, cap), 0, grow_after
+        self.streak, self.decreases, self.increases = 0, 0, 0
+        self._cond: asyncio.Condition | None = None
+
+    def _c(self) -> asyncio.Condition:
+        if self._cond is None:
+            self._cond = asyncio.Condition()
+        return self._cond
+
+    async def acquire(self) -> None:
+        async with self._c():
+            await self._c().wait_for(lambda: self.active < self.limit)
+            self.active += 1
+
+    def release(self) -> None:
+        self.active = max(0, self.active - 1)
+        cond = self._cond
+        if cond is not None:
+            async def _notify():
+                async with cond:
+                    cond.notify_all()
+            try:
+                asyncio.get_running_loop().create_task(_notify())
+            except RuntimeError:
+                pass
+
+    def on_ok(self) -> None:
+        self.streak += 1
+        if self.streak >= self.grow_after and self.limit < self.cap:
+            self.limit, self.streak = self.limit + 1, 0
+            self.increases += 1
+
+    def on_throttle(self) -> None:
+        self.streak = 0
+        if self.limit > 1:
+            self.limit = max(1, self.limit // 2)
+            self.decreases += 1
+
+
 class _Health:
     def __init__(self):
         self.minute: list[float] = []
@@ -241,7 +288,7 @@ class _Health:
         self.latency_ms: float | None = None
         self.tokens: list[tuple[float, int]] = []  # (time, tokens) of recent calls, for TPM/TPD pacing
         self.exhausted_until = 0.0  # daily quota used up
-        self.sem: asyncio.Semaphore | None = None
+        self.sem: AdaptiveLimit | None = None
         self.paced_s = 0.0
 
     def tokens_in(self, now: float, window: float) -> int:
@@ -355,6 +402,8 @@ class RouterClient:
                         "requests_today": len(h.day), "rpm": p.rpm, "rpd": p.rpd, "tpm": p.tpm, "tpd": p.tpd,
                         "tokens_last_minute": h.tokens_in(now, 60), "tokens_today": h.tokens_in(now, 86400),
                         "quota_exhausted": now < h.exhausted_until, "paced_seconds": round(h.paced_s, 1),
+                        "concurrency_limit": h.sem.limit if h.sem else p.max_concurrency,
+                        "concurrency_changes": {"down": h.sem.decreases, "up": h.sem.increases} if h.sem else None,
                         "latency_ms_ewma": None if h.latency_ms is None else round(h.latency_ms, 1),
                         "notes": p.notes})
         return out
@@ -410,7 +459,7 @@ class RouterClient:
                 h.paced_s += wait
                 await self.sleep(wait)
             if h.sem is None:
-                h.sem = asyncio.Semaphore(p.max_concurrency)
+                h.sem = AdaptiveLimit(p.max_concurrency)
             await h.sem.acquire()
             now = self.clock()
             h.tokens.append((now, -est))  # reservation, replaced by the real count in _record
@@ -448,6 +497,7 @@ class RouterClient:
                 self._fail(p)
                 wait = retry_after(exc)
                 if status == 429:
+                    h.sem.on_throttle()
                     self._learn(p, exc)
                     if h.exhausted_until > self.clock():
                         tried.append(f"{p.name}: daily quota used up")
@@ -466,6 +516,7 @@ class RouterClient:
                     self._record(trace_id, p, req_hash, started, "ok" if ok else "stream cut", usage)
                 return _StreamWrap(result, done)
             h.sem.release()
+            h.sem.on_ok()
             self._record(trace_id, p, req_hash, started, "ok", getattr(result, "usage", None))
             return result
         if last is not None and getattr(last, "status_code", None) is not None:
