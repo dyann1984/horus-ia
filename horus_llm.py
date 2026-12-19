@@ -23,6 +23,10 @@ CALL_FIELDS = {"index", "id", "type", "function"}
 FUNCTION_FIELDS = {"name", "arguments"}
 DELTA_FIELDS = {"role", "content", "tool_calls", "function_call", "refusal", "audio", "annotations",
                 "reasoning_content", "reasoning"}
+# Message-level fields sent back to the model. Others that a gateway adds to a reply (LiteLLM's gpt-oss `channel`,
+# `provider_specific_fields`, ...) are rejected as input by strict providers (HTTP 400, found in `kit check`'s MCP
+# task); Gemini thought signatures live inside tool calls and are kept there.
+ECHO_FIELDS = {"role", "content", "tool_calls", "reasoning_content", "thinking_blocks", "name", "refusal"}
 
 
 class StreamCut(Exception):
@@ -114,8 +118,9 @@ class Reply:
     def message(self) -> dict:
         """The assistant turn to append to the conversation, provider fields included."""
         if self.whole is not None:
-            return dict(self.whole)
-        message = {**self.extra, "role": "assistant", "content": self.text or None}
+            return {k: v for k, v in self.whole.items() if k in ECHO_FIELDS}
+        message = {**{k: v for k, v in self.extra.items() if k in ECHO_FIELDS},
+                   "role": "assistant", "content": self.text or None}
         if self.calls:
             message["tool_calls"] = [
                 {**c["extra"], "id": c["id"], "type": "function",

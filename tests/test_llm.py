@@ -44,6 +44,20 @@ class TestStreaming(unittest.IsolatedAsyncioTestCase):
         model, _ = await run([step("ok")])
         self.assertEqual(model.requests[0]["stream_options"], {"include_usage": True})
 
+    def test_gateway_only_fields_are_not_sent_back(self):
+        """LiteLLM adds `channel` to gpt-oss replies; Groq answers 400 if it comes back (found by kit check MCP)."""
+        reply = Reply()
+        reply.text = "ok"
+        reply.extra = {"channel": "final", "provider_specific_fields": {"x": 1},
+                       "thinking_blocks": [{"type": "thinking", "thinking": "t", "signature": "s"}]}
+        msg = reply.message()
+        self.assertNotIn("channel", msg)
+        self.assertNotIn("provider_specific_fields", msg)
+        self.assertEqual(msg["thinking_blocks"][0]["signature"], "s")  # Claude needs its signed blocks back
+        whole = Reply()
+        whole.whole = {"role": "assistant", "content": "x", "channel": "final", "reasoning_content": "r"}
+        self.assertEqual(whole.message(), {"role": "assistant", "content": "x", "reasoning_content": "r"})
+
     def test_visible(self):
         self.assertEqual(visible("<think>hidden</think>Answer"), "Answer")
         self.assertEqual(visible("<think>never closed"), "")
