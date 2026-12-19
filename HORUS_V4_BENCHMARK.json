@@ -1,0 +1,313 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "operation": "HORUS V4 PHARAOH",
+ "benchmark": "PHARAOH (bench/pharaoh/problems.py)",
+ "problem_set": {
+  "problems": 135,
+  "families": 27,
+  "by_discipline": {
+   "structural": 40,
+   "electrical": 25,
+   "hydraulic": 25,
+   "mechanical": 30,
+   "financial": 15
+  },
+  "references": "closed-form textbook expressions computed independently of PTAH"
+ },
+ "commits": {
+  "v3": "096e46c",
+  "v4": "8be4cb2",
+  "live_v3": "096e46c",
+  "live_v4": "1df59d3"
+ },
+ "where": "GitHub Codespace (2 cores, 8 GB), Python 3.12",
+ "engine_mode": {
+  "ptah_within_1e-4": {
+   "v3": {
+    "n": 135,
+    "true": 130
+   },
+   "v4": {
+    "n": 135,
+    "true": 130
+   }
+  },
+  "claims_true_values_pass_gate2": {
+   "v3": {
+    "n": 135,
+    "true": 135
+   },
+   "v4": {
+    "n": 135,
+    "true": 135
+   }
+  },
+  "claims_5pct_off_fail_gate2": {
+   "v3": {
+    "n": 135,
+    "true": 135
+   },
+   "v4": {
+    "n": 135,
+    "true": 135
+   }
+  },
+  "fault_5pct_detected_by_aegis": {
+   "v3": {
+    "n": 135,
+    "true": 0
+   },
+   "v4": {
+    "n": 135,
+    "true": 120
+   }
+  },
+  "formula_audit_applied": {
+   "v3": 0,
+   "v4": 120
+  },
+  "physics_rules_applied": {
+   "v3": 0,
+   "v4": 55
+  },
+  "aegis_overall": {
+   "v3": {
+    "PASS": 0,
+    "FAIL": 0,
+    "UNKNOWN": 135
+   },
+   "v4": {
+    "PASS": 0,
+    "FAIL": 0,
+    "UNKNOWN": 135
+   }
+  },
+  "tool_tokens_first_total": {
+   "v3": 46676,
+   "v4": 44418
+  },
+  "tool_tokens_repeat_total": {
+   "v3": 46642,
+   "v4": 26882
+  },
+  "engine_ms_median": {
+   "v3": 0.39,
+   "v4": 0.49
+  },
+  "tool_tokens_first_change_pct": -4.8,
+  "tool_tokens_repeat_change_pct": -42.4
+ },
+ "engine_mode_misses_v4": [
+  {
+   "id": "hydr-hazen_williams-1",
+   "checks": {
+    "head_loss": {
+     "ptah": 67.6062083192,
+     "reference": 67.5626991278446,
+     "rel_err": 0.000644
+    }
+   }
+  },
+  {
+   "id": "hydr-hazen_williams-2",
+   "checks": {
+    "head_loss": {
+     "ptah": 56.6471558706,
+     "reference": 56.595005931504524,
+     "rel_err": 0.000921
+    }
+   }
+  },
+  {
+   "id": "hydr-hazen_williams-3",
+   "checks": {
+    "head_loss": {
+     "ptah": 0.350193141581,
+     "reference": 0.35002453297710173,
+     "rel_err": 0.000481
+    }
+   }
+  },
+  {
+   "id": "hydr-hazen_williams-4",
+   "checks": {
+    "head_loss": {
+     "ptah": 562.396837321,
+     "reference": 561.9702254964241,
+     "rel_err": 0.000759
+    }
+   }
+  },
+  {
+   "id": "hydr-hazen_williams-5",
+   "checks": {
+    "head_loss": {
+     "ptah": 8.9448780107,
+     "reference": 8.940571291868782,
+     "rel_err": 0.000481
+    }
+   }
+  }
+ ],
+ "live_mode": {
+  "model": "openai/gpt-oss-20b",
+  "problems": [
+   "stru-ss_beam_udl-1",
+   "stru-ss_beam_point-1",
+   "elec-three_phase_power-1",
+   "elec-single_phase_power-1",
+   "hydr-manning_rect-1",
+   "hydr-manning_trap-1",
+   "mech-ideal_gas-1",
+   "mech-sensible_heat-1",
+   "fina-lcc_level-1",
+   "fina-lcc_escalating-1"
+  ],
+  "order": "V3 pass first, then V4 after a 75 s pause",
+  "passed": {
+   "v3": 8,
+   "v4": 8
+  },
+  "ran": {
+   "v3": 10,
+   "v4": 10
+  },
+  "model_calls": {
+   "v3": 33,
+   "v4": 22
+  },
+  "ok_calls": {
+   "v3": 25,
+   "v4": 22
+  },
+  "http_429": {
+   "v3": 8,
+   "v4": 0
+  },
+  "tokens_in": {
+   "v3": 25285,
+   "v4": 22416
+  },
+  "tokens_out": {
+   "v3": 9847,
+   "v4": 9606
+  },
+  "tokens_per_solved_problem": {
+   "v3": 4392,
+   "v4": 4003
+  },
+  "latency_ms_median": {
+   "v3": 553.7,
+   "v4": 430.5
+  },
+  "seconds_total": {
+   "v3": 162.6,
+   "v4": 305.7
+  },
+  "cost_usd": {
+   "v3": 0.0,
+   "v4": 0.0
+  },
+  "tokens_total": {
+   "v3": 35132,
+   "v4": 32022,
+   "change_pct": -8.9
+  },
+  "per_problem": [
+   {
+    "id": "stru-ss_beam_udl-1",
+    "v3": true,
+    "v4": true
+   },
+   {
+    "id": "stru-ss_beam_point-1",
+    "v3": true,
+    "v4": true
+   },
+   {
+    "id": "elec-three_phase_power-1",
+    "v3": true,
+    "v4": true
+   },
+   {
+    "id": "elec-single_phase_power-1",
+    "v3": true,
+    "v4": true
+   },
+   {
+    "id": "hydr-manning_rect-1",
+    "v3": false,
+    "v4": false
+   },
+   {
+    "id": "hydr-manning_trap-1",
+    "v3": false,
+    "v4": false
+   },
+   {
+    "id": "mech-ideal_gas-1",
+    "v3": true,
+    "v4": true
+   },
+   {
+    "id": "mech-sensible_heat-1",
+    "v3": true,
+    "v4": true
+   },
+   {
+    "id": "fina-lcc_level-1",
+    "v3": true,
+    "v4": true
+   },
+   {
+    "id": "fina-lcc_escalating-1",
+    "v3": true,
+    "v4": true
+   }
+  ]
+ },
+ "regression": {
+  "v3_suite_codespace": "222 tests OK",
+  "v4_suite_codespace": "238 tests OK",
+  "v4_suite_local": "238 tests OK",
+  "maat_lab_codespace": {
+   "v3": {
+    "maat_val": "18/18",
+    "faults_detected": "12/12",
+    "fuzz_calls": 34945,
+    "fuzz_defects": 0,
+    "regression_flags": []
+   },
+   "v4": {
+    "maat_val": "18/18",
+    "faults_detected": "12/12",
+    "fuzz_calls": 34945,
+    "fuzz_defects": 0,
+    "regression_flags": []
+   }
+  },
+  "compat_audit_v4": "ok, 61 files (after counting local packages such as thoth as local)"
+ },
+ "official_kit_v4": {
+  "repo": "google-research/ple @ 5cf736f",
+  "kit_validate": "ok: horus-khepri, google-cloud/gemini-4-argon (Gemini 4 Argon); egress none",
+  "kit_build": "PASS, bundle 115 MiB built in 76 s, serve image plebench-serve:28c311ca3c1ad200",
+  "serve_image_imports": "harness, thoth, ptah.formulas, ptah.physics import with the kit venv, network none",
+  "kit_check_no_smoke": "FAIL at stage 'model': MODEL_PROXY_URL / MODEL_PROXY_KEY not set (unchanged from V3; needs a billed or sponsored Vertex proxy)"
+ },
+ "live_diagnostic_not_counted": {
+  "what": "hydr-manning_rect-1 and hydr-manning_trap-1 re-run with V4 after the runner started keeping the answer text",
+  "result": "2/2 passed (velocity 1.5585671 / discharge 14.0426896; 1.507 / 7.079)",
+  "note": "not added to the V4 score: the original failures (same two problems in V3 and V4) are attributed to sampling variation; their raw answers were not recorded"
+ },
+ "limits_of_this_evidence": [
+  "live comparison covers 10 of 135 problems per version (free-tier token quota); engine mode covers all 135",
+  "live comparison used openai/gpt-oss-20b for both versions: the gpt-oss-120b daily token quota had been mostly used by the V3 runs earlier the same day",
+  "V3 ran before V4; sampling makes single runs noisy",
+  "the full plan-work-verify harness was not re-run live for V4; its context compaction is covered by unit tests",
+  "THOTH was not exercised live: the benchmark problems carry no documents; it is covered by unit tests",
+  "Groq TPM/TPD defaults come from its console table; no 429 occurred under V4, so no limit was learned live",
+  "fault injection perturbs the first reported output by 5 %; V4 detection relies on closed-form audits that exist for 15 of 27 calculators"
+ ]
+}
