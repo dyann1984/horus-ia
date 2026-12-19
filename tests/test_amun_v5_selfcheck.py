@@ -62,6 +62,22 @@ class TestDiagnose(unittest.TestCase):
         self.assertEqual(sc.status(ok, sc.diagnose(ok["values"], ANS, sc.evidence([json.dumps(failed)]), 0.005)),
                          sc.UNVERIFIED)  # never certified on a result AEGIS rejected
 
+    def test_normative_fail_alone_does_not_block_certification(self):
+        """GATE 4 FAIL (the design misses a limit) is a finding about the design, not about the computed value."""
+        ok = sc.validate('{"velocity": 1.5324, "discharge": 3.0648}', ANS)
+        doc = json.loads(TOOL)
+        doc["aegis"] = "FAIL"
+        doc["gates"] = {"G2 formulas and units": "PASS", "G3 physical consistency": "PASS",
+                        "G4 normative constraints": {"status": "FAIL", "findings": ["limit: I_b <= I_z"]}}
+        d = sc.diagnose(ok["values"], ANS, sc.evidence([json.dumps(doc)]), 0.005)
+        self.assertEqual(sc.status(ok, d), sc.CERTIFIED)
+        self.assertEqual(d["velocity"]["aegis"], "FAIL")  # the overall verdict is still reported
+        for gate in ("G2 formulas and units", "G3 physical consistency"):
+            bad = json.loads(json.dumps(doc))
+            bad["gates"][gate] = {"status": "FAIL", "findings": ["x"]}
+            self.assertEqual(sc.status(ok, sc.diagnose(ok["values"], ANS, sc.evidence([json.dumps(bad)]), 0.005)),
+                             sc.UNVERIFIED, gate)
+
 
 class TestController(unittest.TestCase):
     def test_bounded_correction_then_abstain(self):

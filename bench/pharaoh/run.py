@@ -160,6 +160,9 @@ def engine_mode(problems, root):
         # normative reason (unbalanced forces, overloaded cable) must not count as a detection
         row["fault_detected"] = aegis.review(res)["gates"][aegis.GATES[1]]["status"] == "FAIL"
         row["aegis_fail_on_correct_result"] = row["aegis"] == "FAIL"
+        # split: a FAIL in a gate that judges the calculation (false alarm) vs only GATE 4 (the design misses a limit)
+        row["aegis_integrity_fail_on_correct_result"] = any(s == "FAIL" for g, s in row["gates"].items() if g != "4")
+        row["aegis_normative_fail_only"] = row["aegis"] == "FAIL" and not row["aegis_integrity_fail_on_correct_result"]
         # tokens of the tool result the model reads: first call, and a second call of the same calculation
         seen = {} if v4 else None
         first_view = compact(out, seen) if v4 else compact(out)
@@ -188,6 +191,9 @@ def engine_summary(rows):
             "claims_5pct_off_fail_gate2": rate("claims_false_fail"),
             "fault_5pct_detected_by_aegis": rate("fault_detected"),
             "aegis_fail_on_correct_results": sum(bool(r.get("aegis_fail_on_correct_result")) for r in rows),
+            "aegis_integrity_fail_on_correct_results": sum(bool(r.get("aegis_integrity_fail_on_correct_result"))
+                                                           for r in rows),
+            "aegis_normative_fail_only": sum(bool(r.get("aegis_normative_fail_only")) for r in rows),
             "formula_audit_applied": sum(r.get("formula_audit_findings", 0) > 0 for r in rows),
             "physics_rules_applied": sum(r.get("physics_findings", 0) > 0 for r in rows),
             "tool_tokens_first_total": sum(r.get("tool_tokens_first", 0) for r in rows),

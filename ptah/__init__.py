@@ -43,8 +43,9 @@ CALCS = {
     "truss2d": Calc(atlas.truss2d, "ATLAS", "2D pin-jointed truss forces, reactions, displacements",
                     "nodes {id: [x, y]}, length_unit?, members [{i, j, E?, A?, name?}], E?, A?, supports {id: pin|"
                     "roller_x|roller_y}, loads {id: [Fx, Fy]}, force_unit?", True),
-    "equilibrium": Calc(atlas.equilibrium, "ATLAS", "check a planar free body for force and moment equilibrium",
-                        "forces [{Fx, Fy, x, y}], couples [{M}]?, tolerance?"),
+    "equilibrium": Calc(atlas.equilibrium, "ATLAS", "check a planar free body for force and moment equilibrium, "
+                        "or (mode resultant) sum a force system into its resultant and moment about the origin",
+                        "mode check|resultant?, forces [{Fx, Fy, x, y}], couples [{M}]?, tolerance?"),
     "section_properties": Calc(atlas.section_properties, "ATLAS", "area, inertia, section and plastic moduli",
                                "shape rectangle|i_section|t_section|circle|hollow_circle|rectangles, dimensions"),
     "member_stress": Calc(atlas.member_stress, "ATLAS", "axial, bending and shear stresses with optional allowables",

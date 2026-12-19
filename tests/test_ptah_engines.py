@@ -120,6 +120,16 @@ class TestAtlas(unittest.TestCase):
                                             {"Fy": "-10 kN", "x": "2 m"}]})
         self.assertEqual(bad.checks["phys:sum Fy = 0"]["status"], "FAIL")
 
+    def test_resultant_mode_sums_without_asserting_equilibrium(self):
+        forces = [{"Fy": "6 kN", "x": "0 m"}, {"Fy": "5 kN", "x": "4 m"}, {"Fy": "-10 kN", "x": "2 m"}]
+        r = atlas.equilibrium({"mode": "resultant", "forces": forces})
+        self.assertEqual(r.checks, {})
+        self.assertAlmostEqual(r.outputs["sum_Fy"]["value"], 1.0)
+        self.assertAlmostEqual(r.outputs["sum_M_origin"]["value"], 0.0)  # 5*4 - 10*2
+        self.assertEqual(r.outputs, atlas.equilibrium({"forces": forces}).outputs)  # same numbers in both modes
+        with self.assertRaises(Exception):
+            atlas.equilibrium({"mode": "sum", "forces": forces})
+
 
 class TestImhotep(unittest.TestCase):
     def test_bearing_factors_reference_values(self):

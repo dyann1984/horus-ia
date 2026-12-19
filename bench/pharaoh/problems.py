@@ -578,7 +578,7 @@ def resultant_forces(g):
                   f"resultant (kN, upward positive) and their moment about x = 0 (kN*m, counterclockwise positive).",
         answers={"sum_Fy": "kN", "sum_M": "kN*m"},
         expected={"sum_Fy": sum(fy), "sum_M": sum(x * f for x, f in zip(xs, fy))},
-        ptah=("equilibrium", {"forces": [{"Fy": f"{_fmt(f)} kN", "x": f"{_fmt(x)} m"} for x, f in zip(xs, fy)]}),
+        ptah=("equilibrium", {"mode": "resultant", "forces": [{"Fy": f"{_fmt(f)} kN", "x": f"{_fmt(x)} m"} for x, f in zip(xs, fy)]}),
         map={"sum_Fy": "sum_Fy", "sum_M": "sum_M_origin"},
         formula="R = sum Fy; M_O = sum x Fy")
 

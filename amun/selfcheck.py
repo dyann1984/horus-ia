@@ -10,7 +10,8 @@ evidence is not enough.
    their text). Same-named output in the same dimensions that disagrees -> problem. Agreeing with a PTAH output
    -> supported (with that result's AEGIS verdict). No PTAH output to compare -> unsupported.
 3. Controller: at most `max_rounds` correction messages; then a final status:
-   CERTIFIED   every value valid and supported by PTAH results that AEGIS did not FAIL
+   CERTIFIED   every value valid and supported by PTAH results whose calculation AEGIS did not FAIL (a GATE 4
+               normative FAIL is a finding about the design, kept in the diagnosis, and does not block it)
    UNVERIFIED  every value valid, some without PTAH evidence (reported, never certified)
    ABSTAIN     still invalid or contradicting the evidence after the last round: no answer is given
 """
@@ -142,6 +143,19 @@ def validate(text: str, answers: dict):
     return {"values": values, "problems": problems, "repairs": repairs}
 
 
+def integrity_verdict(doc: dict):
+    """AEGIS verdict on the calculation itself: FAIL only if a gate other than GATE 4 (normative constraints)
+    failed. A GATE 4 FAIL says the analysed design does not meet a limit (an overloaded cable): a finding about
+    the design, not an error in the computed value. Replies without gates: the overall verdict."""
+    gates = doc.get("gates")
+    if not isinstance(gates, dict) or not gates:
+        return doc.get("aegis")
+    sts = {str(k): (v.get("status") if isinstance(v, dict) else v) for k, v in gates.items()}
+    if any(s == "FAIL" for k, s in sts.items() if not k.startswith("G4")):
+        return "FAIL"
+    return "PASS" if doc.get("aegis") == "FAIL" else doc.get("aegis")
+
+
 def evidence(tool_contents: list) -> list:
     """PTAH outputs seen in the conversation: [{name, si, dims, aegis, calc}]."""
     out = []
@@ -153,6 +167,7 @@ def evidence(tool_contents: list) -> list:
         if not isinstance(doc, dict) or "result" not in doc:
             continue
         outputs = (doc.get("result") or {}).get("outputs") or {}
+        integrity = integrity_verdict(doc)
 
         def walk(node, name):
             if isinstance(node, dict):
@@ -166,7 +181,7 @@ def evidence(tool_contents: list) -> list:
                     walk(v, name)
             elif isinstance(node, (int, float)) and not isinstance(node, bool):
                 out.append({"name": name, "si": float(node), "dims": None, "aegis": doc.get("aegis"),
-                            "calc": doc.get("calc")})
+                            "integrity": integrity, "calc": doc.get("calc")})
             elif isinstance(node, str):
                 m = NUM.match(node)
                 if m:
@@ -174,7 +189,7 @@ def evidence(tool_contents: list) -> list:
                     q = _q(num, unit)
                     if q is not None:
                         out.append({"name": name, "si": q.si, "dims": q.dims, "display": num, "unit": unit,
-                                    "aegis": doc.get("aegis"), "calc": doc.get("calc")})
+                                    "aegis": doc.get("aegis"), "integrity": integrity, "calc": doc.get("calc")})
         walk(outputs, "")
     return out
 
@@ -202,7 +217,8 @@ def diagnose(values: dict, answers: dict, evid: list, tol: float):
         named = [e for e in same_dim if _canon(e["name"]) == _canon(key)]
         hit = next((e for e in named if close(e)), None) or next((e for e in same_dim if close(e)), None)
         if hit:
-            out[key] = {"state": "supported", "aegis": hit["aegis"], "detail": f"agrees with PTAH {hit['calc']}."
+            out[key] = {"state": "supported", "aegis": hit["aegis"], "integrity": hit.get("integrity", hit["aegis"]),
+                        "detail": f"agrees with PTAH {hit['calc']}."
                         f"{hit['name']}"}
         elif named:
             e = named[0]
@@ -218,7 +234,7 @@ def diagnose(values: dict, answers: dict, evid: list, tol: float):
 def status(v: dict, diag: dict) -> str:
     if v["problems"] or any(d["state"] == "contradicted" for d in diag.values()):
         return ABSTAIN
-    if all(d["state"] == "supported" and d.get("aegis") != "FAIL" for d in diag.values()):
+    if all(d["state"] == "supported" and d.get("integrity", d.get("aegis")) != "FAIL" for d in diag.values()):
         return CERTIFIED
     return UNVERIFIED
 

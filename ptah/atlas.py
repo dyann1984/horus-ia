@@ -378,8 +378,13 @@ def truss2d(raw, budget: str = "normal") -> CalcResult:
 
 
 def equilibrium(raw) -> CalcResult:
-    """Checks a planar free body: forces (with points of application) and couples sum to zero."""
+    """Checks a planar free body: forces (with points of application) and couples sum to zero.
+
+    mode "resultant" only sums the system (resultant force and moment about the origin): a non-zero sum is then
+    the answer, not a physical inconsistency, so the equilibrium checks are reported as notes and not asserted.
+    """
     i = Inputs(raw)
+    mode = i.choice("mode", ("check", "resultant"), default="check")
     fs = i.items("forces")
     couples = i.items("couples", required=False)
     tol = i.n("tolerance", default=1e-6, lo=0, hi=0.5)
@@ -400,11 +405,18 @@ def equilibrium(raw) -> CalcResult:
                                    "sum_M_origin": fmt(Quantity(mo, "N*m"), "kN*m")},
                    "sum Fx = 0, sum Fy = 0, sum M_O = sum(x*Fy - y*Fx) + sum(C) = 0 (counterclockwise +)",
                    ["Newton's laws; Hibbeler, R.C. Engineering Mechanics: Statics"],
-                   record_inputs(raw, ("forces", "couples", "tolerance")),
+                   record_inputs(raw, ("mode", "forces", "couples", "tolerance")),
                    uncertainty=f"Relative tolerance {tol:g} of the largest force or moment term.")
-    r.check("phys:sum Fx = 0", abs(sfx) <= tol * max(scale_f, 1e-12), f"{sfx:.6g} N")
-    r.check("phys:sum Fy = 0", abs(sfy) <= tol * max(scale_f, 1e-12), f"{sfy:.6g} N")
-    r.check("phys:sum M = 0", abs(mo) <= tol * max(scale_m, 1e-12), f"{mo:.6g} N*m")
+    if mode == "resultant":
+        r.formula = "R_x = sum Fx, R_y = sum Fy, M_O = sum(x*Fy - y*Fx) + sum(C) (counterclockwise +)"
+        balanced = (abs(sfx) <= tol * max(scale_f, 1e-12) and abs(sfy) <= tol * max(scale_f, 1e-12)
+                    and abs(mo) <= tol * max(scale_m, 1e-12))
+        r.assumptions.append("resultant of the given system; equilibrium is not assumed"
+                             + (" (the system happens to be balanced)" if balanced else ""))
+    else:
+        r.check("phys:sum Fx = 0", abs(sfx) <= tol * max(scale_f, 1e-12), f"{sfx:.6g} N")
+        r.check("phys:sum Fy = 0", abs(sfy) <= tol * max(scale_f, 1e-12), f"{sfy:.6g} N")
+        r.check("phys:sum M = 0", abs(mo) <= tol * max(scale_m, 1e-12), f"{mo:.6g} N*m")
     r.warnings += [f"unused input '{k}'" for k in i.unused()]
     return r
 
