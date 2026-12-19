@@ -16,7 +16,7 @@ for d in /workspaces/horus-v3 /workspaces/horus-v4 /workspaces/horus-ia; do echo
 . /workspaces/venv/bin/activate
 pip install -q -r requirements.txt 2>&1 | grep -v "notice" | tail -2
 export PYTHONDONTWRITEBYTECODE=1
-OUT=bench/experimental/amun
+OUT=/workspaces/horus-ia/bench/experimental/amun
 mkdir -p $OUT
 echo "== V5 unit suite"
 python -m unittest discover -s tests 2>&1 | grep -E "^(Ran|OK|FAILED)"
