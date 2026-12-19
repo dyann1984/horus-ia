@@ -16,6 +16,9 @@ class HarnessCase(unittest.IsolatedAsyncioTestCase):
         patcher = mock.patch.object(harness, "RETRY_WAITS", (0, 0, 0))
         patcher.start()
         self.addCleanup(patcher.stop)
+        dropped = mock.patch.object(harness, "DROPPED", set())
+        dropped.start()
+        self.addCleanup(dropped.stop)
 
     async def solve(self, script, session=None, **kw):
         self.model = ScriptedModel(script)
@@ -101,6 +104,22 @@ class TestRobustness(HarnessCase):
         self.assertEqual(final, "done")
         tool_msg = [m for m in self.model.requests[2]["messages"] if m["role"] == "tool"][0]
         self.assertLess(len(tool_msg["content"]), 1200)
+
+    async def test_refused_reply_field_is_dropped_and_retried(self):
+        """Groq via LiteLLM: 400 "property 'reasoning_content' is unsupported" (found by kit check's MCP task)."""
+        refused = status_error(400, "'messages.2' : for 'role:assistant' the following must be satisfied"
+                                    "[('messages.2' : property 'reasoning_content' is unsupported)]")
+        final = await self.solve([step("plan"), step(calls=[WRITE]), step(error=refused), step("done"), step("PASS")])
+        self.assertEqual(final, "done")
+        self.assertIn("reasoning_content", harness.DROPPED)
+        self.assertTrue(any("refused the field 'reasoning_content'" in line for line in self.session.logs))
+        for req in self.model.requests[3:]:
+            self.assertFalse(any("reasoning_content" in m for m in req["messages"] if m["role"] == "assistant"))
+
+    async def test_refusal_of_an_essential_field_is_not_retried_forever(self):
+        refused = status_error(400, "property 'tool_calls' is unsupported")
+        with self.assertRaises(Exception):
+            await self.solve([step("plan"), step(error=refused)])
 
     async def test_worker_failure_with_nothing_produced_raises(self):
         with self.assertRaises(Exception):

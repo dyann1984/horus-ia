@@ -143,6 +143,8 @@ async def recover(session, messages, exc, waits, until):
   status = getattr(exc, "status_code", None)
   if status == 400 and CONTEXT_FULL.search(str(exc)):
     return await shorten(session, messages)
+  if status == 400 and await drop_unsupported(session, messages, str(exc)):
+    return True
   wait = next(waits, None)
   if wait is None or not (status is None or status in (408, 409, 429) or status >= 500):
     return False
@@ -153,6 +155,26 @@ async def recover(session, messages, exc, waits, until):
     wait = min(wait, left - until)
   await session.log(f"model call failed (status={status}, {type(exc).__name__}); again in {wait:.0f} s")
   await asyncio.sleep(wait)
+  return True
+
+
+UNSUPPORTED = re.compile(r"property '(\w+)' is unsupported|unrecognized request argument supplied: (\w+)|"
+                         r"extra inputs are not permitted[^']*'(\w+)'|unknown (?:field|parameter)[: ]+['\"]?(\w+)", re.I)
+# Optional reply fields a provider may refuse to receive back; role, content and tool calls are never dropped.
+DROPPABLE = {"reasoning_content", "reasoning", "thinking_blocks", "channel", "provider_specific_fields", "refusal",
+             "annotations", "audio", "name"}
+DROPPED: set = set()
+
+
+async def drop_unsupported(session, messages, error: str) -> bool:
+  """A 400 naming an optional field of our own assistant turns: drop it from the history (and from later turns)."""
+  m = UNSUPPORTED.search(error)
+  field = next((g for g in (m.groups() if m else ()) if g), None)
+  if field not in DROPPABLE or field in DROPPED:
+    return False
+  DROPPED.add(field)
+  n = sum(1 for msg in messages if msg.get("role") == "assistant" and msg.pop(field, None) is not None)
+  await session.log(f"model refused the field '{field}' in {n} earlier turn(s): dropped, request sent again")
   return True
 
 
@@ -244,7 +266,7 @@ async def agent(session, messages, tools: ToolBox, until, final=False):
     text = visible(head + reply.text)
     if final and text:
       session.final_message = text
-    turn = reply.message()
+    turn = {k: v for k, v in reply.message().items() if k not in DROPPED}
     calls = turn.get("tool_calls") or []
     if wrap_up or not calls:
       turn.pop("tool_calls", None)
