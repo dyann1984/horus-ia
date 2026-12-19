@@ -13,6 +13,9 @@ from ptah.base import Inputs, PtahError, sub
 from ptah.result import CalcResult, fmt, record_inputs
 from ptah.units import Quantity
 
+HW_FORMS = {"si_4.8704": (10.67, 4.8704), "si_4.87": (10.67, 4.87),
+            "epanet": (4.727 * 0.3048 ** (4.871 - 3 * 1.852), 4.871)}  # Rossman (2000) Table 3.1, exact ft->m
+
 REF_BEARING = ["Terzaghi, K. (1943) Theoretical Soil Mechanics, Wiley",
                "Meyerhof, G.G. (1963) Can. Geotech. J. 1(1):16-26 (general bearing capacity equation)",
                "Vesic, A.S. (1973) J. Soil Mech. Found. Div. ASCE 99(SM1):45-73",
@@ -74,7 +77,8 @@ def bearing_capacity(raw) -> CalcResult:
         "bearing_capacity", {}, "q_ult = c*Nc*sc*dc + q*Nq*sq*dq + 0.5*gamma*B*Ngamma*sgamma*dgamma; "
         "Nq = e^(pi*tan(phi))*tan^2(45+phi/2); Nc = (Nq-1)*cot(phi) (2+pi at phi=0); "
         "Ngamma per chosen form; shape factors De Beer/Vesic; depth factors Hansen (optional)",
-        REF_BEARING, record_inputs(raw, ("shape", "B", "L", "Df", "phi", "c", "gamma", "gamma_above", "factor_of_safety")),
+        REF_BEARING, record_inputs(raw, ("shape", "B", "L", "Df", "phi", "c", "gamma", "gamma_above", "factor_of_safety",
+                                         "n_gamma", "depth_factors")),
         assumptions=["vertical, centred load; level ground and base; no load inclination or eccentricity",
                      "general shear failure; homogeneous soil to a depth of about 2B below the base",
                      "gamma and gamma_above are the effective unit weights the user supplied (groundwater already "
@@ -222,19 +226,31 @@ def hazen_williams(raw) -> CalcResult:
     D = i.q("D", "m", positive=True)
     L = i.q("L", "m", positive=True)
     C = i.n("C", lo=40, hi=160)
-    hf = 10.67 * L.to("m") * Q.to("m^3/s") ** 1.852 / (C ** 1.852 * D.to("m") ** 4.8704)
+    # V5 AMUN: the published SI forms differ in the last digits of the constants; the convention is explicit.
+    form = i.choice("form", tuple(HW_FORMS), default="si_4.8704")
+    k0, ex0 = HW_FORMS[form]
+    k = i.n("coefficient", default=k0, lo=10.0, hi=11.0)
+    ex = i.n("d_exponent", default=ex0, lo=4.8, hi=4.9)
+    hf = k * L.to("m") * Q.to("m^3/s") ** 1.852 / (C ** 1.852 * D.to("m") ** ex)
     v = Q.to("m^3/s") / (math.pi * D.to("m") ** 2 / 4)
+    spread = [kk * L.to("m") * Q.to("m^3/s") ** 1.852 / (C ** 1.852 * D.to("m") ** ee) for kk, ee in HW_FORMS.values()]
     r = CalcResult("hazen_williams", {"head_loss": fmt(Quantity(hf, "m"), "m"), "velocity": fmt(Quantity(v, "m/s"), "m/s"),
-                                      "gradient": fmt(hf / L.to("m"), "1")},
-                   "hf = 10.67 L Q^1.852 / (C^1.852 D^4.8704) (SI)",
-                   ["Williams, G.S. & Hazen, A. (1905) Hydraulic Tables", "Walski, T. et al. Advanced Water Distribution "
-                    "Modeling and Management (SI coefficient 10.67)"],
-                   record_inputs(raw, ("Q", "D", "L", "C")),
+                                      "gradient": fmt(hf / L.to("m"), "1"),
+                                      "convention": {"form": form, "coefficient": k, "d_exponent": ex, "q_exponent": 1.852},
+                                      "published_form_spread_pct": fmt(100 * (max(spread) - min(spread)) / hf, "1")},
+                   f"hf = {k:.6g} L Q^1.852 / (C^1.852 D^{ex:g}) (SI)",
+                   ["Williams, G.S. & Hazen, A. (1905) Hydraulic Tables",
+                    "Rossman, L.A. (2000) EPANET 2 Users Manual, EPA/600/R-00/057, Table 3.1 (form 'epanet': "
+                    "4.727 C^-1.852 d^-4.871 L in US units, converted exactly to SI)"],
+                   record_inputs(raw, ("Q", "D", "L", "C", "form", "coefficient", "d_exponent")),
                    assumptions=["water at ordinary temperatures, full-pipe turbulent flow"],
                    validity=["empirical: water only; roughly 0.3-3 m/s and D >= 50 mm"],
                    uncertainty="Empirical formula; for other fluids or laminar flow use Darcy-Weisbach (pipe_flow).")
     if not 0.3 <= v <= 3.0:
         r.warnings.append(f"velocity {v:.3g} m/s is outside the usual Hazen-Williams range")
+    if not (i.has("form") or i.has("d_exponent") or i.has("coefficient")):
+        r.warnings.append("Hazen-Williams convention not stated: default form si_4.8704 used; published forms differ by "
+                          "the spread reported (give form, coefficient or d_exponent to match a stated formula)")
     r.warnings += [f"unused input '{k}'" for k in i.unused()]
     return r
 
@@ -264,7 +280,7 @@ def material_quantities(raw) -> CalcResult:
     r = CalcResult("material_quantities", {"elements": rows, "net_volume": fmt(vol, "m^3"),
                                            "gross_volume": fmt(gross, "m^3"), "formwork_sides": fmt(form, "m^2")},
                    "V_box = l*w*h; V_cyl = pi*d^2/4*h; formwork = lateral area; gross = net*(1+waste)",
-                   ["Elementary geometry"], record_inputs(raw, ("waste_pct", "density")),
+                   ["Elementary geometry"], record_inputs(raw, ("elements", "waste_pct", "density")),
                    assumptions=["prismatic and cylindrical elements without openings or overlaps",
                                 "formwork counted on lateral faces only (soffits and tops excluded)"],
                    uncertainty="Exact for the stated geometry; the waste factor is a user input.")

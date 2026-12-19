@@ -341,7 +341,7 @@ def cable_capacity(raw) -> CalcResult:
                    "Iz = I_table * prod(k_i); conditions Ib <= Iz (and, with a device, Ib <= In <= Iz, I2 <= 1.45 Iz)",
                    ["IEC 60364-4-43 clause 433.1 (coordination between conductors and overload protection)",
                     "IEC 60364-5-52 (current-carrying capacity tables and correction factors, supplied by user)"],
-                   record_inputs(raw, ("Ib", "P", "V", "pf", "phases", "I_table", "In", "I2")),
+                   record_inputs(raw, ("Ib", "P", "V", "pf", "phases", "I_table", "In", "I2", "correction_factors")),
                    assumptions=["I_table and every correction factor come from the applicable table for the actual "
                                 "installation method, insulation and ambient (user-supplied)"],
                    uncertainty="As reliable as the table values and factors supplied.")

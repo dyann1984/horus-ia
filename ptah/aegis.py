@@ -145,7 +145,7 @@ def _checks(result: CalcResult, prefix: str):
 
 
 def gate3(result: CalcResult):
-    items = _checks(result, "phys:") + physics.scan(result)  # V4: generic physical bounds and balances
+    items = _checks(result, "phys:") + physics.scan(result) + physics.dimensions(result)  # V4 bounds, V5 dimensions
     for x in result.cross_checks:
         items.append((x["status"], f"cross-check {x['quantity']} vs {x['method']}: {x['status']} "
                                    f"(relative difference {x['rel_diff']:g}, tolerance {x['tol']:g})"))

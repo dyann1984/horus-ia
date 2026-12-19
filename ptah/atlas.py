@@ -366,7 +366,7 @@ def truss2d(raw, budget: str = "normal") -> CalcResult:
         "classification": det},
         "2D truss direct stiffness: k = EA/L [c^2 cs; cs s^2] blocks; N = EA/L * (u_j - u_i).e",
         ["Przemieniecki, J.S. (1968) Theory of Matrix Structural Analysis", "Hibbeler, R.C. Structural Analysis"],
-        record_inputs(raw, ("nodes", "members", "supports", "loads", "E", "A")),
+        record_inputs(raw, ("nodes", "members", "supports", "loads", "E", "A", "length_unit", "force_unit")),
         assumptions=["pin-jointed members, loads at joints only, linear elastic, small displacements",
                      "member buckling not checked (compression members need a separate stability check)"],
         uncertainty="Exact for the idealised pin-jointed model.")

@@ -85,6 +85,47 @@ def scan(result) -> list:
     return out
 
 
+DIMS = {  # V5 AMUN: expected dimensions of the main outputs, written from physics, not read from PTAH
+    "beam": {"M_max": "N*m", "M_min": "N*m", "deflection_max": "m", "V_abs_max": "N"},
+    "section_properties": {"A": "m^2", "I": "m^4", "S_top": "m^3", "S_bottom": "m^3", "Z_plastic": "m^3",
+                           "r_gyration": "m"},
+    "member_stress": {k: "Pa" for k in ("sigma_axial", "sigma_top", "sigma_bottom", "sigma_max_abs", "tau_max")},
+    "equilibrium": {"sum_Fx": "N", "sum_Fy": "N", "sum_M_origin": "N*m"},
+    "truss2d": {"max_displacement": "m"},
+    "bearing_capacity": {"q_ult": "Pa", "overburden_q": "Pa", "q_allow": "Pa"},
+    "elastic_settlement": {"settlement": "m"}, "consolidation_settlement": {"settlement": "m"},
+    "manning": {"velocity": "m/s", "discharge": "m^3/s", "area": "m^2", "wetted_perimeter": "m",
+                "hydraulic_radius": "m"},
+    "hazen_williams": {"head_loss": "m", "velocity": "m/s"},
+    "pipe_flow": {"velocity": "m/s", "dp_friction": "Pa"},
+    "material_quantities": {"net_volume": "m^3", "gross_volume": "m^3", "formwork_sides": "m^2", "mass": "kg"},
+    "ac_power": {"P": "W", "Q": "W", "S": "W", "I": "A", "V": "V"},
+    "voltage_drop": {"delta_V": "V"}, "dc_network": {"power_dissipated": "W", "power_supplied": "W"},
+    "load_balance": {"neutral_current": "A", "total_P": "W"}, "cable_capacity": {"Ib": "A", "Iz": "A"},
+    "ideal_gas": {"p": "Pa", "V": "m^3", "T": "K", "n": "mol"}, "sensible_heat": {"Q": "J"},
+    "carnot_limits": {}, "heat_conduction": {"Q": "W", "R_total": "K/W"},
+    "heat_exchanger": {"Q": "W", "T_hot_out": "K", "T_cold_out": "K"},
+    "psychrometrics": {"h": "J/kg", "v": "m^3/kg", "p_w": "Pa", "p_ws": "Pa", "T_dp": "K"},
+    "air_process": {"mdot_dry_air": "kg/s", "Q_total": "W", "Q_sensible": "W", "Q_latent": "W", "condensate": "kg/s"},
+}
+
+
+def dimensions(result) -> list:
+    """GATE 3 (V5): each listed output carries the SI dimensions physics requires."""
+    from ptah.units import Quantity, UnitError
+    out = []
+    for name, unit in DIMS.get(result.calc, {}).items():
+        node = result.outputs.get(name)
+        if not (isinstance(node, dict) and node.get("si_unit")):
+            continue
+        try:
+            ok = Quantity(1.0, node["si_unit"]).dims == Quantity(1.0, unit).dims
+        except (UnitError, ValueError):
+            ok = False
+        _rule(out, ok, f"{name} has the dimensions of {unit} (reported {node['si_unit']})")
+    return out
+
+
 def _in_si(result, name):
     from ptah.units import as_q
     v = result.inputs.get(name)
