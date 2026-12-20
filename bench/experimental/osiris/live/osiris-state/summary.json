@@ -1,0 +1,76 @@
+{
+  "versions": {
+    "v6": {
+      "runs": 1,
+      "passed": 1,
+      "common": 0,
+      "passed_common": 0,
+      "answer_accuracy_common": null,
+      "deliverable_checks_common": [
+        0,
+        0
+      ],
+      "errors": 0,
+      "tokens_in": 57380,
+      "tokens_out": 3286,
+      "model_calls": 18,
+      "seconds_median": 411.7,
+      "call_ms_median": 23996.0,
+      "by_discipline": {
+        "civil": [
+          1,
+          1
+        ],
+        "structural": [
+          0,
+          0
+        ],
+        "electrical": [
+          0,
+          0
+        ],
+        "mechanical": [
+          0,
+          0
+        ]
+      }
+    },
+    "v5": {
+      "runs": 1,
+      "passed": 1,
+      "common": 0,
+      "passed_common": 0,
+      "answer_accuracy_common": null,
+      "deliverable_checks_common": [
+        0,
+        0
+      ],
+      "errors": 0,
+      "tokens_in": 41162,
+      "tokens_out": 4019,
+      "model_calls": 11,
+      "seconds_median": 276.9,
+      "call_ms_median": 25533,
+      "by_discipline": {
+        "civil": [
+          0,
+          0
+        ],
+        "structural": [
+          1,
+          1
+        ],
+        "electrical": [
+          0,
+          0
+        ],
+        "mechanical": [
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "common_ids": [],
+  "stopped": "daily quota reached"
+}
