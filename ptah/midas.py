@@ -9,6 +9,7 @@ import math
 from decimal import Decimal, localcontext
 
 from horus_core import ApuError, amount, calculate_apu
+from ptah import ratios
 from ptah.base import Inputs, PtahError, sub
 from ptah.result import CalcResult, record_inputs
 
@@ -16,10 +17,69 @@ PREC = 60
 
 
 def _d(value, name, pct=False) -> Decimal:
+    if pct:
+        return ratios.percent(value, name)
     try:
-        return amount(value, name, pct=pct)
+        return amount(value, name)
     except ApuError as exc:
         raise PtahError(str(exc)) from exc
+
+
+TOP_PCT = ("discount_pct", "escalation_pct", "minor_tools_pct", "indirect_pct", "financing_pct", "profit_pct")
+NESTED_PCT = {"materials": ("waste_pct",), "alternatives": ("escalation_pct",)}
+
+
+def normalized(raw):
+    """A copy of `raw` with every percent field as a plain percent string, the readings, and the sources.
+
+    The calculation, the recorded inputs and the AEGIS audit then all use the same reading (ptah/ratios.py).
+    """
+    if not isinstance(raw, dict):
+        return raw, [], {}
+    out, notes, sources = dict(raw), [], {}
+
+    def one(value, where):
+        if isinstance(value, dict) and value.get("source") is not None:
+            sources[where] = value["source"]
+        pct, how = ratios.parse(value, where)
+        if how != "bare number >= 1 read as percent":
+            notes.append(f"{where}: {how}")
+        return _s(pct)
+
+    for k in TOP_PCT:
+        if out.get(k) is not None:
+            out[k] = one(out[k], k)
+    for group, fields in NESTED_PCT.items():
+        if isinstance(out.get(group), list):
+            rows = []
+            for n, row in enumerate(out[group]):
+                if isinstance(row, dict):
+                    row = dict(row)
+                    for f in fields:
+                        if row.get(f) is not None:
+                            row[f] = one(row[f], f"{group}[{n}].{f}")
+                rows.append(row)
+            out[group] = rows
+    return out, notes, sources
+
+
+def with_readings(fn):
+    """Runs a MIDAS calculator on normalized percent inputs and states how each was read."""
+    def run(raw):
+        norm, notes, sources = normalized(raw)
+        r = fn(norm)
+        r.assumptions += [f"percent input read as {n}" for n in notes]
+        for k, src in sources.items():
+            if k in r.inputs and ratios_source_ok(src):
+                r.inputs[k]["source"] = src
+        return r
+    run.__name__, run.__doc__ = fn.__name__, fn.__doc__
+    return run
+
+
+def ratios_source_ok(src) -> bool:
+    from ptah.result import stated_source
+    return stated_source(src)
 
 
 def _s(d: Decimal) -> str:
@@ -31,6 +91,7 @@ def _m(d: Decimal) -> str:
     return format(d.quantize(Decimal("1e-10")), "f")
 
 
+@with_readings
 def apu_matrix(raw) -> CalcResult:
     """Unit-price analysis from materials, equipment and labour with a crew productivity."""
     i = Inputs(raw)
@@ -145,6 +206,7 @@ def _crf(rate: Decimal, years: int) -> Decimal:
     return rate * f / (f - 1)
 
 
+@with_readings
 def lifecycle_cost(raw) -> CalcResult:
     i = Inputs(raw)
     with localcontext() as ctx:
@@ -173,6 +235,7 @@ def lifecycle_cost(raw) -> CalcResult:
     return r
 
 
+@with_readings
 def compare_alternatives(raw) -> CalcResult:
     """Ranks alternatives by present value and by a weighted technical-economic score."""
     i = Inputs(raw)

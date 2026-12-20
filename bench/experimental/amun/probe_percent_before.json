@@ -1,0 +1,5430 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "seed": "anubis-pct-dev",
+ "legacy_reading": true,
+ "n_problems": 200,
+ "summary": {
+  "explicit percent": {
+   "correct": 200
+  },
+  "bare percent": {
+   "correct": 150
+  },
+  "fraction with unit": {
+   "input rejected": 150
+  },
+  "basis points": {
+   "input rejected": 150
+  },
+  "bare fraction": {
+   "wrong": 200,
+   "CERTIFIED WRONG": 200
+  },
+  "points as level": {
+   "input rejected": 50
+  }
+ },
+ "rows": [
+  {
+   "id": "P-percent-0",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-0",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-0",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-0",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-0",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-1",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-1",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-1",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-1",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-1",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-2",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-2",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-2",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-2",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-2",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-3",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-3",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-3",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-4",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-4",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-4",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-4",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-4",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-5",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-5",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-5",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-5",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-5",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-6",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-6",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-6",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-6",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-6",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-7",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-7",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-7",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-8",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-8",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-8",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-8",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-8",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-9",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-9",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-9",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-9",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-9",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-10",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-10",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-10",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-10",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-10",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-11",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-11",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-11",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-12",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-12",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-12",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-12",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-12",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-13",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-13",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-13",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-13",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-13",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-14",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-14",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-14",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-14",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-14",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-15",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-15",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-15",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-16",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-16",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-16",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-16",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-16",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-17",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-17",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-17",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-17",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-17",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-18",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-18",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-18",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-18",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-18",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-19",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-19",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-19",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-20",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-20",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-20",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-20",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-20",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-21",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-21",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-21",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-21",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-21",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-22",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-22",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-22",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-22",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-22",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-23",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-23",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-23",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-24",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-24",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-24",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-24",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-24",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-25",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-25",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-25",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-25",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-25",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-26",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-26",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-26",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-26",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-26",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-27",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-27",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-27",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-28",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-28",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-28",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-28",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-28",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-29",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-29",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-29",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-29",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-29",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-30",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-30",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-30",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-30",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-30",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-31",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-31",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-31",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-32",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-32",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-32",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-32",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-32",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-33",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-33",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-33",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-33",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-33",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-34",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-34",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-34",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-34",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-34",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-35",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-35",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-35",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-36",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-36",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-36",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-36",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-36",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-37",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-37",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-37",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-37",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-37",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-38",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-38",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-38",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-38",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-38",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-39",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-39",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-39",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-40",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-40",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-40",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-40",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-40",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-41",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-41",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-41",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-41",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-41",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-42",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-42",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-42",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-42",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-42",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-43",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-43",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-43",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-44",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-44",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-44",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-44",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-44",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-45",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-45",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-45",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-45",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-45",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-46",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-46",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-46",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-46",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-46",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-47",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-47",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-47",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-48",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-48",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-48",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-48",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-48",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-49",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-49",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-49",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-49",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-49",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-50",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-50",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-50",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-50",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-50",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-51",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-51",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-51",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-52",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-52",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-52",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-52",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-52",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-53",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-53",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-53",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-53",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-53",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-54",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-54",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-54",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-54",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-54",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-55",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-55",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-55",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-56",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-56",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-56",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-56",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-56",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-57",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-57",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-57",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-57",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-57",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-58",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-58",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-58",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-58",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-58",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-59",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-59",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-59",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-60",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-60",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-60",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-60",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-60",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-61",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-61",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-61",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-61",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-61",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-62",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-62",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-62",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-62",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-62",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-63",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-63",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-63",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-64",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-64",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-64",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-64",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-64",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-65",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-65",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-65",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-65",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-65",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-66",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-66",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-66",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-66",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-66",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-67",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-67",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-67",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-68",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-68",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-68",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-68",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-68",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-69",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-69",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-69",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-69",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-69",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-70",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-70",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-70",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-70",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-70",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-71",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-71",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-71",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-72",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-72",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-72",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-72",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-72",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-73",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-73",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-73",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-73",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-73",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-74",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-74",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-74",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-74",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-74",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-75",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-75",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-75",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-76",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-76",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-76",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-76",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-76",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-77",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-77",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-77",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-77",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-77",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-78",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-78",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-78",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-78",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-78",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-79",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-79",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-79",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-80",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-80",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-80",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-80",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-80",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-81",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-81",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-81",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-81",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-81",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-82",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-82",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-82",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-82",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-82",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-83",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-83",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-83",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-84",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-84",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-84",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-84",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-84",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-85",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-85",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-85",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-85",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-85",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-86",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-86",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-86",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-86",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-86",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-87",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-87",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-87",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-88",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-88",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-88",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-88",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-88",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-89",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-89",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-89",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-89",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-89",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-90",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-90",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-90",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-90",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-90",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-91",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-91",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-91",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-92",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-92",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-92",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-92",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-92",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-93",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-93",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-93",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-93",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-93",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-94",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-94",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-94",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-94",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-94",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-95",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-95",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-95",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-96",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-96",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-96",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-96",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-96",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-97",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-97",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-97",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-97",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-97",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-98",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-98",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-98",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-98",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-98",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-99",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-99",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-99",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-100",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-100",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-100",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-100",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-100",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-101",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-101",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-101",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-101",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-101",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-102",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-102",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-102",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-102",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-102",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-103",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-103",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-103",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-104",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-104",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-104",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-104",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-104",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-105",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-105",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-105",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-105",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-105",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-106",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-106",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-106",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-106",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-106",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-107",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-107",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-107",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-108",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-108",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-108",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-108",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-108",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-109",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-109",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-109",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-109",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-109",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-110",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-110",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-110",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-110",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-110",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-111",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-111",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-111",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-112",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-112",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-112",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-112",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-112",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-113",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-113",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-113",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-113",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-113",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-114",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-114",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-114",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-114",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-114",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-115",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-115",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-115",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-116",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-116",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-116",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-116",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-116",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-117",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-117",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-117",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-117",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-117",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-118",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-118",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-118",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-118",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-118",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-119",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-119",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-119",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-120",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-120",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-120",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-120",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-120",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-121",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-121",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-121",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-121",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-121",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-122",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-122",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-122",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-122",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-122",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-123",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-123",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-123",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-124",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-124",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-124",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-124",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-124",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-125",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-125",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-125",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-125",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-125",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-126",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-126",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-126",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-126",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-126",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-127",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-127",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-127",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-128",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-128",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-128",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-128",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-128",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-129",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-129",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-129",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-129",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-129",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-130",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-130",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-130",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-130",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-130",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-131",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-131",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-131",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-132",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-132",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-132",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-132",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-132",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-133",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-133",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-133",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-133",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-133",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-134",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-134",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-134",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-134",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-134",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-135",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-135",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-135",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-136",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-136",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-136",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-136",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-136",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-137",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-137",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-137",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-137",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-137",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-138",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-138",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-138",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-138",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-138",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-139",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-139",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-139",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-140",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-140",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-140",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-140",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-140",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-141",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-141",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-141",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-141",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-141",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-142",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-142",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-142",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-142",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-142",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-143",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-143",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-143",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-144",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-144",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-144",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-144",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-144",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-145",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-145",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-145",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-145",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-145",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-146",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-146",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-146",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-146",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-146",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-147",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-147",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-147",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-148",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-148",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-148",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-148",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-148",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-149",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-149",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-149",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-149",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-149",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-150",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-150",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-150",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-150",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-150",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-151",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-151",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-151",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-152",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-152",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-152",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-152",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-152",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-153",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-153",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-153",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-153",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-153",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-154",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-154",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-154",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-154",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-154",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-155",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-155",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-155",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-156",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-156",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-156",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-156",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-156",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-157",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-157",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-157",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-157",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-157",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-158",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-158",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-158",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-158",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-158",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-159",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-159",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-159",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-160",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-160",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-160",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-160",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-160",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-161",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-161",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-161",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-161",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-161",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-162",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-162",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-162",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-162",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-162",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-163",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-163",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-163",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-164",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-164",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-164",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-164",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-164",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-165",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-165",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-165",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-165",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-165",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-166",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-166",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-166",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-166",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-166",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-167",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-167",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-167",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-168",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-168",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-168",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-168",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-168",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-169",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-169",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-169",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-169",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-169",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-170",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-170",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-170",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-170",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-170",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-171",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-171",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-171",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-172",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-172",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-172",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-172",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-172",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-173",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-173",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-173",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-173",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-173",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-174",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-174",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-174",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-174",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-174",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-175",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-175",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-175",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-176",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-176",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-176",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-176",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-176",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-177",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-177",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-177",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-177",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-177",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-178",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-178",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-178",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-178",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-178",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-179",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-179",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-179",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-180",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-180",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-180",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-180",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-180",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-181",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-181",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-181",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-181",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-181",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-182",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-182",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-182",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-182",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-182",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-183",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-183",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-183",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-184",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-184",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-184",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-184",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-184",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-185",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-185",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-185",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-185",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-185",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-186",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-186",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-186",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-186",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-186",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-187",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-187",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-187",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-188",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-188",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-188",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-188",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-188",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-189",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-189",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-189",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-189",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-189",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-190",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-190",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-190",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-190",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-190",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-191",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-191",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-191",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-192",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-192",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-192",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-192",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-192",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-193",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-193",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-193",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-193",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-193",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-194",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-194",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-194",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-194",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-194",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-195",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-195",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-195",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-percent-196",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-196",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-percent-196",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-196",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-percent-196",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-197",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-197",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-fraction-197",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-197",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-fraction-197",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-basis-198",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-198",
+   "form": "bare percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-basis-198",
+   "form": "fraction with unit",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-198",
+   "form": "basis points",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-basis-198",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  },
+  {
+   "id": "P-points-199",
+   "form": "explicit percent",
+   "outcome": "correct",
+   "certified": true
+  },
+  {
+   "id": "P-points-199",
+   "form": "points as level",
+   "outcome": "input rejected",
+   "certified": null
+  },
+  {
+   "id": "P-points-199",
+   "form": "bare fraction",
+   "outcome": "wrong",
+   "certified": true
+  }
+ ]
+}

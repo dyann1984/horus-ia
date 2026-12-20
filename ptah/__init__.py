@@ -86,7 +86,9 @@ CALCS = {
                        "quantity, unit_price, waste_pct?}], equipment|labor [{description, quantity, rate, rate_per}], "
                        "minor_tools_pct?, indirect_pct?, financing_pct?, profit_pct?, decimals?"),
     "lifecycle_cost": Calc(midas.lifecycle_cost, "MIDAS", "present value and equivalent annual cost",
-                           "initial, annual, escalation_pct?, discount_pct, years, replacements [{year, cost}]?, salvage?"),
+                           "initial, annual, escalation_pct?, discount_pct, years, replacements [{year, cost}]?, salvage?; "
+                           "every *_pct as 8, '8%', '50 bp' or {value: 0.08, unit: fraction} (a bare 0.08 is refused: "
+                           "say 8 % or 0.08 %)"),
     "compare_alternatives": Calc(midas.compare_alternatives, "MIDAS", "rank alternatives by PV and weighted score",
                                  "discount_pct, years, alternatives [{name, initial, annual, ..., scores {criterion: "
                                  "value}}], weights {cost, criterion: weight}"),
