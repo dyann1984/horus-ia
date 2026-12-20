@@ -18,10 +18,12 @@ import re
 
 IFC64 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$"
 KINDS = {"wall": "IFCWALL", "slab": "IFCSLAB", "beam": "IFCBEAM", "column": "IFCCOLUMN", "footing": "IFCFOOTING",
-         "member": "IFCMEMBER", "plate": "IFCPLATE", "proxy": "IFCBUILDINGELEMENTPROXY"}
+         "member": "IFCMEMBER", "plate": "IFCPLATE", "proxy": "IFCBUILDINGELEMENTPROXY",
+         "pipe": "IFCPIPESEGMENT", "duct": "IFCDUCTSEGMENT"}
 PREDEFINED = {"IFCWALL": "STANDARD", "IFCSLAB": "FLOOR", "IFCBEAM": "BEAM", "IFCCOLUMN": "COLUMN",
               "IFCFOOTING": "PAD_FOOTING", "IFCMEMBER": "MEMBER", "IFCPLATE": "SHEET",
-              "IFCBUILDINGELEMENTPROXY": "NOTDEFINED"}
+              "IFCBUILDINGELEMENTPROXY": "NOTDEFINED", "IFCPIPESEGMENT": "RIGIDSEGMENT",
+              "IFCDUCTSEGMENT": "RIGIDSEGMENT"}
 ELEMENT_TYPES = set(KINDS.values()) | {"IFCWALLSTANDARDCASE", "IFCDOOR", "IFCWINDOW", "IFCSTAIR", "IFCRAMP",
                                        "IFCROOF", "IFCCOVERING", "IFCRAILING", "IFCPILE", "IFCCURTAINWALL",
                                        "IFCFLOWSEGMENT", "IFCPIPESEGMENT", "IFCDUCTSEGMENT", "IFCFURNISHINGELEMENT"}
@@ -112,7 +114,7 @@ def build_ifc(spec: dict) -> tuple[bytes, dict]:
                 f"{bld_pl},$,$,.ELEMENT.,$,$,$)")
     w.add(f"IFCRELAGGREGATES('{guid(seed + 'agg-project')}',{owner},$,$,{proj},({site}))")
     w.add(f"IFCRELAGGREGATES('{guid(seed + 'agg-site')}',{owner},$,$,{site},({bld}))")
-    storey_ids, counts, problems = [], {}, []
+    storey_ids, counts, problems, materials = [], {}, [], {}
     for si, st in enumerate(storeys):
         if not isinstance(st, dict):
             raise ValueError(f"storey {si + 1} must be an object")
@@ -131,41 +133,37 @@ def build_ifc(spec: dict) -> tuple[bytes, dict]:
             entity = KINDS.get(str(el.get("kind", "")).lower())
             if entity is None:
                 raise ValueError(f"{where}: kind must be one of {sorted(KINDS)}")
-            dims = {k: float(el.get(k, 0) or 0) for k in ("length", "width", "height")}
-            bad = [k for k, v in dims.items() if not v > 0]
-            if bad:
-                raise ValueError(f"{where}: {', '.join(bad)} must be positive")
-            x, y, z = (float(el.get(k, 0) or 0) for k in ("x", "y", "z"))
-            rot = float(el.get("rotation_deg", 0) or 0)
-            c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
-            along_x = str(el.get("direction") or ("x" if entity == "IFCBEAM" else "z")).lower() == "x"
-            pt = w.add(f"IFCCARTESIANPOINT(({_r(x)},{_r(y)},{_r(z)}))")
-            ref = w.add(f"IFCDIRECTION(({_r(round(c, 12))},{_r(round(s, 12))},0.))")
-            pl = w.add(f"IFCLOCALPLACEMENT({sp},{w.add(f'IFCAXIS2PLACEMENT3D({pt},{zdir},{ref})')})")
-            if along_x:  # profile in the local y-z plane, extruded along x by the length
-                prof_pl = w.add(f"IFCAXIS2PLACEMENT2D({w.add('IFCCARTESIANPOINT((0.,0.))')},$)")
-                prof = w.add(f"IFCRECTANGLEPROFILEDEF(.AREA.,$,{prof_pl},{_r(dims['width'])},{_r(dims['height'])})")
-                mid = w.add(f"IFCCARTESIANPOINT((0.,0.,{_r(dims['height'] / 2)}))")
-                pos = w.add(f"IFCAXIS2PLACEMENT3D({mid},{xdir},{w.add('IFCDIRECTION((0.,1.,0.))')})")
-                depth = dims["length"]
-            else:  # profile in plan (length x width), extruded up by the height
-                cpt = w.add(f"IFCCARTESIANPOINT(({_r(dims['length'] / 2)},{_r(dims['width'] / 2)}))")
-                prof_pl = w.add(f"IFCAXIS2PLACEMENT2D({cpt},$)")
-                prof = w.add(f"IFCRECTANGLEPROFILEDEF(.AREA.,$,{prof_pl},{_r(dims['length'])},{_r(dims['width'])})")
-                pos = w.add(f"IFCAXIS2PLACEMENT3D({origin},$,$)")
-                depth = dims["height"]
-            solid = w.add(f"IFCEXTRUDEDAREASOLID({prof},{pos},{zdir},{_r(depth)})")
-            shape = w.add(f"IFCSHAPEREPRESENTATION({body},'Body','SweptSolid',({solid}))")
-            pds = w.add(f"IFCPRODUCTDEFINITIONSHAPE($,$,({shape}))")
             name = str(el.get("name") or f"{entity[3:].title()} {ei + 1}")
             gid = guid(f"{seed}{si}|{ei}|{entity}|{name}")
+            pl, pds, box = _element_shape(w, el, entity, where, sp, origin, zdir, xdir, body)
             eid = w.add(f"{entity}('{gid}',{owner},{_s(name)},$,$,{pl},{pds},$,.{PREDEFINED[entity]}.)")
             contained.append(eid)
             counts[entity] = counts.get(entity, 0) + 1
+            for oi, op in enumerate(el.get("openings") or []):
+                if box is None:
+                    raise ValueError(f"{where}: openings need a vertical rectangular element")
+                oplace, oshape, inside = _opening(w, op, box, pl, origin, zdir, xdir, body, f"{where} opening {oi + 1}")
+                if not inside:
+                    problems.append(f"{where} opening {oi + 1} reaches outside the element")
+                oid = w.add(f"IFCOPENINGELEMENT('{guid(gid + '|opening' + str(oi))}',{owner},"
+                            f"{_s(op.get('name') or f'Opening {oi + 1}')},$,$,{oplace},{oshape},$,.OPENING.)")
+                w.add(f"IFCRELVOIDSELEMENT('{guid(gid + '|voids' + str(oi))}',{owner},$,$,{eid},{oid})")
+                counts["IFCOPENINGELEMENT"] = counts.get("IFCOPENINGELEMENT", 0) + 1
+            if el.get("material"):
+                materials.setdefault(str(el["material"]), []).append(eid)
+            props = el.get("properties")
+            if isinstance(props, dict) and props:
+                vals = [w.add(f"IFCPROPERTYSINGLEVALUE({_s(k)},$,{_value(v)},$)") for k, v in props.items()]
+                ps = w.add(f"IFCPROPERTYSET('{guid(gid + '|pset')}',{owner},{_s(el.get('pset') or 'Pset_HORUS')},$,"
+                           f"({','.join(vals)}))")
+                w.add(f"IFCRELDEFINESBYPROPERTIES('{guid(gid + '|defpset')}',{owner},$,$,({eid}),{ps})")
         if contained:
             w.add(f"IFCRELCONTAINEDINSPATIALSTRUCTURE('{guid(seed + 'contain' + str(si))}',{owner},$,$,"
                   f"({','.join(contained)}),{sid})")
     w.add(f"IFCRELAGGREGATES('{guid(seed + 'agg-building')}',{owner},$,$,{bld},({','.join(storey_ids)}))")
+    for mname, elems in sorted(materials.items()):
+        mat = w.add(f"IFCMATERIAL({_s(mname)},$,$)")
+        w.add(f"IFCRELASSOCIATESMATERIAL('{guid(seed + 'mat|' + mname)}',{owner},$,$,({','.join(elems)}),{mat})")
     head = ("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [DesignTransferView]'),'2;1');\n"
             f"FILE_NAME({_s(project + '.ifc')},'2026-01-01T00:00:00',({_s(spec.get('author') or 'HORUS')}),"
             f"({_s(spec.get('organization') or 'HORUS')}),'HORUS ANUBIS','HORUS ANUBIS','');\n"
@@ -176,6 +174,113 @@ def build_ifc(spec: dict) -> tuple[bytes, dict]:
     report["elements_written"] = counts
     report["problems_in_spec"] = problems
     return data, report
+
+
+def _pos(v, what) -> float:
+    x = float(v or 0)
+    if not x > 0 or not math.isfinite(x):
+        raise ValueError(f"{what} must be a positive number")
+    return x
+
+
+def _value(v) -> str:
+    if isinstance(v, bool):
+        return f"IFCBOOLEAN(.{'T' if v else 'F'}.)"
+    if isinstance(v, (int, float)):
+        return f"IFCREAL({_r(v)})"
+    return f"IFCLABEL({_s(v)})"
+
+
+def _element_shape(w, el, entity, where, sp, origin, zdir, xdir, body):
+    """Placement, product shape and, for vertical rectangular elements, the box (length, width, height) that
+    openings may cut. Profiles: rect (corner at x, y), circle, circle_hollow, i_section (centred on the axis
+    through x, y, z), polygon (plan points, vertical only)."""
+    profile = str(el.get("profile") or ("circle_hollow" if entity in ("IFCPIPESEGMENT", "IFCDUCTSEGMENT") else "rect"))
+    horizontal = entity in ("IFCBEAM", "IFCPIPESEGMENT", "IFCDUCTSEGMENT")
+    along_x = str(el.get("direction") or ("x" if horizontal else "z")).lower() == "x"
+    x, y, z = (float(el.get(k, 0) or 0) for k in ("x", "y", "z"))
+    rot = float(el.get("rotation_deg", 0) or 0)
+    c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    pt = w.add(f"IFCCARTESIANPOINT(({_r(x)},{_r(y)},{_r(z)}))")
+    ref = w.add(f"IFCDIRECTION(({_r(round(c, 12))},{_r(round(s, 12))},0.))")
+    pl = w.add(f"IFCLOCALPLACEMENT({sp},{w.add(f'IFCAXIS2PLACEMENT3D({pt},{zdir},{ref})')})")
+    depth = _pos(el.get("length") if along_x else el.get("height"), f"{where}: {'length' if along_x else 'height'}")
+    box = None
+    centred = w.add(f"IFCAXIS2PLACEMENT2D({w.add('IFCCARTESIANPOINT((0.,0.))')},$)")
+    if profile == "rect":
+        if along_x:
+            wd, ht = _pos(el.get("width"), f"{where}: width"), _pos(el.get("height"), f"{where}: height")
+            prof = w.add(f"IFCRECTANGLEPROFILEDEF(.AREA.,$,{centred},{_r(wd)},{_r(ht)})")
+            mid = w.add(f"IFCCARTESIANPOINT((0.,0.,{_r(ht / 2)}))")
+            pos = w.add(f"IFCAXIS2PLACEMENT3D({mid},{xdir},{w.add('IFCDIRECTION((0.,1.,0.))')})")
+        else:
+            ln, wd = _pos(el.get("length"), f"{where}: length"), _pos(el.get("width"), f"{where}: width")
+            cpt = w.add(f"IFCCARTESIANPOINT(({_r(ln / 2)},{_r(wd / 2)}))")
+            prof = w.add(f"IFCRECTANGLEPROFILEDEF(.AREA.,$,{w.add(f'IFCAXIS2PLACEMENT2D({cpt},$)')},{_r(ln)},{_r(wd)})")
+            pos = w.add(f"IFCAXIS2PLACEMENT3D({origin},$,$)")
+            box = (ln, wd, depth)
+    else:
+        if profile == "circle":
+            prof = w.add(f"IFCCIRCLEPROFILEDEF(.AREA.,$,{centred},{_r(_pos(el.get('radius'), where + ': radius'))})")
+        elif profile == "circle_hollow":
+            r = _pos(el.get("radius"), f"{where}: radius")
+            t = _pos(el.get("wall_thickness"), f"{where}: wall_thickness")
+            if t >= r:
+                raise ValueError(f"{where}: wall_thickness must be smaller than the radius")
+            prof = w.add(f"IFCCIRCLEHOLLOWPROFILEDEF(.AREA.,$,{centred},{_r(r)},{_r(t)})")
+        elif profile == "i_section":
+            bw, dp = _pos(el.get("overall_width"), f"{where}: overall_width"), _pos(el.get("overall_depth"),
+                                                                                    f"{where}: overall_depth")
+            tw, tf = _pos(el.get("web_thickness"), f"{where}: web_thickness"), _pos(el.get("flange_thickness"),
+                                                                                    f"{where}: flange_thickness")
+            if tw >= bw or 2 * tf >= dp:
+                raise ValueError(f"{where}: web/flange thickness does not fit the section")
+            prof = w.add(f"IFCISHAPEPROFILEDEF(.AREA.,$,{centred},{_r(bw)},{_r(dp)},{_r(tw)},{_r(tf)},$,$,$)")
+        elif profile == "polygon":
+            if along_x:
+                raise ValueError(f"{where}: polygon profiles are extruded vertically only")
+            pts = el.get("points")
+            if not isinstance(pts, list) or len(pts) < 3:
+                raise ValueError(f"{where}: polygon needs at least 3 points")
+            xy = [(float(p[0]), float(p[1])) for p in pts]
+            area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(xy, xy[1:] + xy[:1])) / 2
+            if abs(area) < 1e-12:
+                raise ValueError(f"{where}: polygon has no area")
+            refs = [w.add(f"IFCCARTESIANPOINT(({_r(px)},{_r(py)}))") for px, py in xy]
+            poly = w.add(f"IFCPOLYLINE(({','.join(refs + refs[:1])}))")
+            prof = w.add(f"IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,{poly})")
+        else:
+            raise ValueError(f"{where}: profile must be rect, circle, circle_hollow, i_section or polygon")
+        pos = (w.add(f"IFCAXIS2PLACEMENT3D({origin},{xdir},{w.add('IFCDIRECTION((0.,1.,0.))')})") if along_x
+               else w.add(f"IFCAXIS2PLACEMENT3D({origin},$,$)"))
+    solid = w.add(f"IFCEXTRUDEDAREASOLID({prof},{pos},{zdir},{_r(depth)})")
+    shape = w.add(f"IFCSHAPEREPRESENTATION({body},'Body','SweptSolid',({solid}))")
+    return pl, w.add(f"IFCPRODUCTDEFINITIONSHAPE($,$,({shape}))"), box
+
+
+def _opening(w, op, box, host_pl, origin, zdir, xdir, body, where):
+    """An opening box in the host's local axes: plan rectangle at (x, y) of size (length, width) cut from z up
+    by height. Defaults go right through the host: y just outside, width the host width, full height."""
+    if not isinstance(op, dict):
+        raise ValueError(f"{where} must be an object")
+    ln, wd, ht = box
+    eps = min(wd, ln) * 0.01
+    ox, oz = float(op.get("x", 0) or 0), float(op.get("z", 0) or 0)
+    oy = float(op["y"]) if op.get("y") is not None else -eps
+    ol = _pos(op.get("length"), f"{where}: length")
+    ow = _pos(op["width"], f"{where}: width") if op.get("width") is not None else wd + 2 * eps
+    oh = _pos(op["height"], f"{where}: height") if op.get("height") is not None else ht + 2 * eps
+    if op.get("height") is None and op.get("z") is None:
+        oz = -eps
+    inside = ox >= 0 and ox + ol <= ln and oy + ow > 0 and oy < wd and oz + oh > 0 and oz < ht \
+        and (op.get("y") is None or (oy >= 0 and oy + ow <= wd)) and (op.get("height") is None or oz + oh <= ht)
+    pt = w.add(f"IFCCARTESIANPOINT(({_r(ox)},{_r(oy)},{_r(oz)}))")
+    place = w.add(f"IFCLOCALPLACEMENT({host_pl},{w.add(f'IFCAXIS2PLACEMENT3D({pt},{zdir},{xdir})')})")
+    cpt = w.add(f"IFCCARTESIANPOINT(({_r(ol / 2)},{_r(ow / 2)}))")
+    prof = w.add(f"IFCRECTANGLEPROFILEDEF(.AREA.,$,{w.add(f'IFCAXIS2PLACEMENT2D({cpt},$)')},{_r(ol)},{_r(ow)})")
+    solid = w.add(f"IFCEXTRUDEDAREASOLID({prof},{w.add(f'IFCAXIS2PLACEMENT3D({origin},$,$)')},{zdir},{_r(oh)})")
+    shape = w.add(f"IFCSHAPEREPRESENTATION({body},'Body','SweptSolid',({solid}))")
+    return place, w.add(f"IFCPRODUCTDEFINITIONSHAPE($,$,({shape}))"), inside
 
 
 # ---------------------------------------------------------------- validation
@@ -303,7 +408,7 @@ def validate_ifc(data: bytes) -> dict:
         fail(f"references to missing instances: {['#%d' % x for x in missing[:10]]}")
     gids, bad_gid = {}, []
     rooted = {t for t in types if t.startswith("IFC") and (t in ELEMENT_TYPES or t.startswith(
-        ("IFCREL", "IFCPROJECT", "IFCSITE", "IFCBUILDING", "IFCSPACE")))}
+        ("IFCREL", "IFCPROJECT", "IFCSITE", "IFCBUILDING", "IFCSPACE", "IFCOPENINGELEMENT", "IFCPROPERTYSET")))}
     for n, (typ, body) in inst.items():
         if typ in rooted:
             a = _args(body)
@@ -343,6 +448,13 @@ def validate_ifc(data: bytes) -> dict:
             try:
                 if float(a[3]) <= 0:
                     fail(f"#{n}: extrusion depth must be positive")
+            except (IndexError, ValueError):
+                pass
+        elif typ in ("IFCCIRCLEPROFILEDEF", "IFCCIRCLEHOLLOWPROFILEDEF"):
+            a = _args(body)
+            try:
+                if float(a[3]) <= 0 or (typ == "IFCCIRCLEHOLLOWPROFILEDEF" and not 0 < float(a[4]) < float(a[3])):
+                    fail(f"#{n}: circle profile sizes must be positive (wall thinner than the radius)")
             except (IndexError, ValueError):
                 pass
         elif typ == "IFCRECTANGLEPROFILEDEF":
