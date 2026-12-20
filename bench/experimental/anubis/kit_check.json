@@ -1,0 +1,59 @@
+{
+    "submission":  "horus-kitcheck-anubis",
+    "stages":  [
+                   {
+                       "name":  "submission.yaml",
+                       "status":  "pass",
+                       "detail":  "horus-kitcheck-anubis: openai-compatible/gpt-oss-120b, egress api.groq.com:443"
+                   },
+                   {
+                       "name":  "files",
+                       "status":  "pass",
+                       "detail":  "218 files"
+                   },
+                   {
+                       "name":  "build",
+                       "status":  "pass",
+                       "detail":  "bundle 115 MiB, built in 46 s; image plebench-serve:806f3f8cd9dbebc0"
+                   },
+                   {
+                       "name":  "model",
+                       "status":  "pass",
+                       "detail":  "gpt-oss-120b (openai-compatible) answered in 2.0 s through the egress proxy"
+                   },
+                   {
+                       "name":  "listen",
+                       "status":  "pass",
+                       "detail":  "websocket accepted 3 s after start"
+                   },
+                   {
+                       "name":  "smoke",
+                       "status":  "pass",
+                       "detail":  "hello.txt written, done in 15 s with 9 request(s), 11009 in / 254 out tokens; final message \u0027done\u0027"
+                   },
+                   {
+                       "name":  "mcp",
+                       "status":  "pass",
+                       "detail":  "mcp.txt written, done in 86 s with 14 request(s), 13951 in / 496 out tokens; final message \u0027done\\n\\nOpen items noted in the final review:\\ndone\u0027"
+                   },
+                   {
+                       "name":  "cancel",
+                       "status":  "pass",
+                       "detail":  "done within 10 s of the cancel"
+                   },
+                   {
+                       "name":  "artifacts",
+                       "status":  "warn",
+                       "detail":  "no artifacts/ yet: `uv run python eval/run.py /workspaces/horus-kitcheck-anubis` writes it"
+                   }
+               ],
+    "requested":  [
+                      "cancel"
+                  ],
+    "unready":  "own-model",
+    "untested":  [
+
+                 ],
+    "ready":  false,
+    "horus_note":  "Local kit check of anubis-capabilities 5679413 (HORUS_ANUBIS=1) on 2026-12-20, own model gpt-oss-120b on Groq free tier through a local LiteLLM gateway (Groq\u0027s Cloudflare answers 1010 to the egress proxy directly). Disposable clone /workspaces/horus-kitcheck-anubis; not an entry: own-model runs are never ready to submit."
+}
