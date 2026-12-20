@@ -1,0 +1,190 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v3",
+ "horus_commit": "096e46c",
+ "date": "2026-12-20T14:49:28Z",
+ "wall_s": 33.5,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 3,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 10,
+  "ok_calls": 8,
+  "http_429": 2,
+  "tokens_in": 8873,
+  "tokens_out": 5137,
+  "tokens_per_solved_problem": 4670,
+  "latency_ms_median": 794.5,
+  "seconds_total": 32.9,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 10,
+    "requests_today": 10,
+    "rpm": 30,
+    "rpd": 1000,
+    "latency_ms_ewma": 966.2,
+    "notes": "free tier; limits per model, organisation-wide"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-stru-cantilever_udl-1",
+   "discipline": "structural",
+   "family": "cantilever_udl",
+   "pass": true,
+   "checks": {
+    "M_fixed": {
+     "expected": 64.258,
+     "got": 64.198,
+     "ok": true
+    },
+    "deflection_max": {
+     "expected": 7.249105624999999,
+     "got": 7.248,
+     "ok": true
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 823,
+    "tokens_out": 533,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 0.8,
+   "answer_parsed": true,
+   "answer": "{\"M_fixed\": 64.198, \"deflection_max\": 7.248}"
+  },
+  {
+   "id": "H-hydr-pipe_turbulent-1",
+   "discipline": "hydraulic",
+   "family": "pipe_turbulent",
+   "pass": true,
+   "checks": {
+    "Re": {
+     "expected": 254138.61312913842,
+     "got": 254138.6,
+     "ok": true
+    },
+    "f": {
+     "expected": 0.023334703916581767,
+     "got": 0.0233347,
+     "ok": true
+    },
+    "dp_friction": {
+     "expected": 40.270015507285606,
+     "got": 40.27,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 2489,
+    "tokens_out": 1679,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 2.1,
+   "answer_parsed": true,
+   "answer": "{\"Re\":254138.6,\"f\":0.0233347,\"dp_friction\":40.2700}"
+  },
+  {
+   "id": "H-mech-plane_wall-1",
+   "discipline": "mechanical",
+   "family": "plane_wall",
+   "pass": true,
+   "checks": {
+    "Q": {
+     "expected": 651.4566964285714,
+     "got": 651.5,
+     "ok": true
+    },
+    "R_total": {
+     "expected": 0.0435946090595047,
+     "got": 0.04359,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3568,
+    "tokens_out": 1190,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 2.4,
+   "answer_parsed": true,
+   "answer": "{\"Q\":651.5,\"R_total\":0.04359}"
+  },
+  {
+   "id": "H-fina-unit_price-1",
+   "discipline": "financial",
+   "family": "unit_price",
+   "pass": false,
+   "checks": {
+    "direct": {
+     "expected": 216.52941176470588,
+     "got": 189.0,
+     "ok": false
+    },
+    "unit_price": {
+     "expected": 245.5443529411765,
+     "got": 214.326,
+     "ok": false
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 1993,
+    "tokens_out": 1735,
+    "retries": 3,
+    "statuses": [
+     429,
+     429,
+     503
+    ]
+   },
+   "seconds": 27.6,
+   "answer_parsed": true,
+   "answer": "{\"direct\": 189.0, \"unit_price\": 214.326}"
+  }
+ ]
+}

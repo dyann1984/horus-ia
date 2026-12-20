@@ -1,0 +1,195 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v4",
+ "horus_commit": "49be464",
+ "date": "2026-12-20T14:55:48Z",
+ "wall_s": 125.0,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 4,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 10,
+  "ok_calls": 10,
+  "http_429": 0,
+  "tokens_in": 10828,
+  "tokens_out": 6439,
+  "tokens_per_solved_problem": 4317,
+  "latency_ms_median": 489.8,
+  "seconds_total": 124.5,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 3,
+    "requests_today": 10,
+    "rpm": 30,
+    "rpd": 1000,
+    "tpm": 8000,
+    "tpd": 200000,
+    "tokens_last_minute": 4036,
+    "tokens_today": 17267,
+    "quota_exhausted": false,
+    "paced_seconds": 115.6,
+    "latency_ms_ewma": 776.2,
+    "notes": "free tier; limits per model, organisation-wide (TPM/TPD from the console table, corrected at run time by the limits stated in 429 replies)"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-elec-parallel_resistors-1",
+   "discipline": "electrical",
+   "family": "parallel_resistors",
+   "pass": true,
+   "checks": {
+    "V_parallel": {
+     "expected": 4.780876494023904,
+     "got": 4.78087649,
+     "ok": true
+    },
+    "power": {
+     "expected": 0.09711155378486055,
+     "got": 0.0971115538,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3113,
+    "tokens_out": 2399,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 3.2,
+   "answer_parsed": true,
+   "answer": "{\"V_parallel\":4.78087649,\"power\":0.0971115538}"
+  },
+  {
+   "id": "H-hydr-pipe_laminar-1",
+   "discipline": "hydraulic",
+   "family": "pipe_laminar",
+   "pass": true,
+   "checks": {
+    "Re": {
+     "expected": 61.6,
+     "got": 61.6,
+     "ok": true
+    },
+    "dp_friction": {
+     "expected": 181.10399999999998,
+     "got": 181.104,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3475,
+    "tokens_out": 946,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 59.8,
+   "answer_parsed": true,
+   "answer": "{\"Re\":61.6,\"dp_friction\":181.104}"
+  },
+  {
+   "id": "H-mech-hx_counterflow-1",
+   "discipline": "mechanical",
+   "family": "hx_counterflow",
+   "pass": true,
+   "checks": {
+    "Q": {
+     "expected": 49.097556945568726,
+     "got": 49.098,
+     "ok": true
+    },
+    "T_hot_out": {
+     "expected": 35.365857322210246,
+     "got": 35.366,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 3,
+    "tokens_in": 3537,
+    "tokens_out": 2586,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 60.8,
+   "answer_parsed": true,
+   "answer": "{\"Q\":49.098,\"T_hot_out\":35.366}"
+  },
+  {
+   "id": "H-fina-two_alternatives-1",
+   "discipline": "financial",
+   "family": "two_alternatives",
+   "pass": true,
+   "checks": {
+    "pv_lower": {
+     "expected": 169770.99355620792,
+     "got": 169800.0,
+     "ok": true
+    },
+    "pv_higher": {
+     "expected": 262168.5065855703,
+     "got": 262300.0,
+     "ok": true
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 703,
+    "tokens_out": 508,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 0.7,
+   "answer_parsed": true,
+   "answer": "{\"pv_lower\":169800,\"pv_higher\":262300}"
+  }
+ ]
+}

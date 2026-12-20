@@ -1,0 +1,271 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-ia",
+ "horus_commit": "5b04965",
+ "date": "2026-12-20T14:51:07Z",
+ "wall_s": 123.5,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 4,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 8,
+  "ok_calls": 8,
+  "http_429": 0,
+  "tokens_in": 8165,
+  "tokens_out": 6100,
+  "tokens_per_solved_problem": 3566,
+  "latency_ms_median": 701.8,
+  "seconds_total": 123.0,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 2,
+    "requests_today": 8,
+    "rpm": 30,
+    "rpd": 1000,
+    "tpm": 8000,
+    "tpd": 200000,
+    "tokens_last_minute": 3337,
+    "tokens_today": 14265,
+    "quota_exhausted": false,
+    "paced_seconds": 114.6,
+    "concurrency_limit": 2,
+    "concurrency_changes": {
+     "down": 0,
+     "up": 0
+    },
+    "latency_ms_ewma": 736.0,
+    "notes": "free tier; limits per model, organisation-wide (TPM/TPD from the console table, corrected at run time by the limits stated in 429 replies)"
+   }
+  ],
+  "amun": {
+   "certified": 1,
+   "unverified": 3,
+   "abstained": 0,
+   "certified_correct": 1,
+   "correction_rounds": 0,
+   "deterministic_repairs": 0,
+   "cache_hits": 0
+  }
+ },
+ "problems": [
+  {
+   "id": "H-elec-parallel_resistors-1",
+   "discipline": "electrical",
+   "family": "parallel_resistors",
+   "pass": true,
+   "checks": {
+    "V_parallel": {
+     "expected": 4.780876494023904,
+     "got": 4.79,
+     "ok": true
+    },
+    "power": {
+     "expected": 0.09711155378486055,
+     "got": 0.0971,
+     "ok": true
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 798,
+    "tokens_out": 224,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 0.6,
+   "answer_parsed": true,
+   "answer": "{\"V_parallel\": 4.79, \"power\": 0.0971}",
+   "amun": {
+    "status": "UNVERIFIED",
+    "rounds": 0,
+    "repairs": [],
+    "abstain_reason": null,
+    "log": [
+     {
+      "round": 0,
+      "problems": [],
+      "repairs": [],
+      "contradictions": []
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 1
+    }
+   }
+  },
+  {
+   "id": "H-hydr-pipe_laminar-1",
+   "discipline": "hydraulic",
+   "family": "pipe_laminar",
+   "pass": true,
+   "checks": {
+    "Re": {
+     "expected": 61.6,
+     "got": 61.6,
+     "ok": true
+    },
+    "dp_friction": {
+     "expected": 181.10399999999998,
+     "got": 181.1,
+     "ok": true
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 919,
+    "tokens_out": 3086,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 3.4,
+   "answer_parsed": true,
+   "answer": "{\"Re\": 61.6, \"dp_friction\": 181.1}",
+   "amun": {
+    "status": "UNVERIFIED",
+    "rounds": 0,
+    "repairs": [],
+    "abstain_reason": null,
+    "log": [
+     {
+      "round": 0,
+      "problems": [],
+      "repairs": [],
+      "contradictions": []
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 1
+    }
+   }
+  },
+  {
+   "id": "H-mech-hx_counterflow-1",
+   "discipline": "mechanical",
+   "family": "hx_counterflow",
+   "pass": true,
+   "checks": {
+    "Q": {
+     "expected": 49.097556945568726,
+     "got": 49.1,
+     "ok": true
+    },
+    "T_hot_out": {
+     "expected": 35.365857322210246,
+     "got": 35.38,
+     "ok": true
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 931,
+    "tokens_out": 626,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 0.9,
+   "answer_parsed": true,
+   "answer": "{\"Q\": 49.10, \"T_hot_out\": 35.38}",
+   "amun": {
+    "status": "UNVERIFIED",
+    "rounds": 0,
+    "repairs": [],
+    "abstain_reason": null,
+    "log": [
+     {
+      "round": 0,
+      "problems": [],
+      "repairs": [],
+      "contradictions": []
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 1
+    }
+   }
+  },
+  {
+   "id": "H-fina-two_alternatives-1",
+   "discipline": "financial",
+   "family": "two_alternatives",
+   "pass": true,
+   "checks": {
+    "pv_lower": {
+     "expected": 169770.99355620792,
+     "got": 169770.99,
+     "ok": true
+    },
+    "pv_higher": {
+     "expected": 262168.5065855703,
+     "got": 262168.51,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 5,
+    "tokens_in": 5517,
+    "tokens_out": 2164,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 118.1,
+   "answer_parsed": true,
+   "answer": "{\"pv_lower\":169770.99,\"pv_higher\":262168.51}",
+   "amun": {
+    "status": "CERTIFIED",
+    "rounds": 0,
+    "repairs": [],
+    "abstain_reason": null,
+    "log": [
+     {
+      "round": 0,
+      "problems": [],
+      "repairs": [],
+      "contradictions": []
+     }
+    ],
+    "cache": {
+     "hits": 0,
+     "misses": 5
+    }
+   }
+  }
+ ]
+}

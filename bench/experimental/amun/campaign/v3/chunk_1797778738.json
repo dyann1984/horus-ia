@@ -1,0 +1,151 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v3",
+ "horus_commit": "096e46c",
+ "date": "2026-12-20T14:58:58Z",
+ "wall_s": 27.8,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 2,
+  "passed": 0,
+  "not_run": 2,
+  "errors": 0,
+  "model_calls": 9,
+  "ok_calls": 7,
+  "http_429": 2,
+  "tokens_in": 6981,
+  "tokens_out": 5208,
+  "tokens_per_solved_problem": null,
+  "latency_ms_median": 1025.0,
+  "seconds_total": 27.1,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": false,
+    "circuit_open": true,
+    "requests_last_minute": 9,
+    "requests_today": 9,
+    "rpm": 30,
+    "rpd": 1000,
+    "latency_ms_ewma": 997.4,
+    "notes": "free tier; limits per model, organisation-wide"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-stru-rect_section-1",
+   "discipline": "structural",
+   "family": "rect_section",
+   "pass": false,
+   "checks": {
+    "A": {
+     "expected": 213300.0,
+     "got": null,
+     "ok": false
+    },
+    "I": {
+     "expected": 11093377500.0,
+     "got": null,
+     "ok": false
+    },
+    "S": {
+     "expected": 28084500.0,
+     "got": null,
+     "ok": false
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    }
+   ],
+   "usage": {
+    "calls": 6,
+    "tokens_in": 6049,
+    "tokens_out": 4331,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 5.8,
+   "answer_parsed": false,
+   "answer": ""
+  },
+  {
+   "id": "H-mech-hx_parallel-1",
+   "discipline": "mechanical",
+   "family": "hx_parallel",
+   "pass": false,
+   "checks": {
+    "Q": {
+     "expected": 48.392936492207944,
+     "got": 54.13,
+     "ok": false
+    },
+    "T_cold_out": {
+     "expected": 55.996789314639976,
+     "got": 58.6,
+     "ok": false
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 932,
+    "tokens_out": 877,
+    "retries": 2,
+    "statuses": [
+     429,
+     503
+    ]
+   },
+   "seconds": 21.3,
+   "answer_parsed": true,
+   "answer": "{\"Q\":54.13,\"T_cold_out\":58.6}"
+  },
+  {
+   "id": "H-elec-neutral_current-1",
+   "discipline": "electrical",
+   "family": "neutral_current",
+   "pass": false,
+   "not_run": "daily quota reached (Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01kpxycxxvem59dtmte237rzx1` service tier `on_dem)"
+  },
+  {
+   "id": "H-hydr-manning_full_pipe-1",
+   "discipline": "hydraulic",
+   "family": "manning_full_pipe",
+   "pass": false,
+   "not_run": "stopped: daily quota reached (Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01kpxycxxvem59dtmte237rzx1` service tier `on_dem)"
+  }
+ ]
+}

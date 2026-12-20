@@ -1,0 +1,191 @@
+{
+ "official": false,
+ "label": "EXPERIMENTAL - internal HORUS benchmark, not a PLE result",
+ "benchmark": "AMUN-holdout",
+ "mode": "live",
+ "horus_root": "/workspaces/horus-v4",
+ "horus_commit": "49be464",
+ "date": "2026-12-20T14:43:05Z",
+ "wall_s": 126.1,
+ "summary": {
+  "model": "openai/gpt-oss-20b",
+  "selected": 4,
+  "ran": 4,
+  "passed": 2,
+  "not_run": 0,
+  "errors": 0,
+  "model_calls": 8,
+  "ok_calls": 8,
+  "http_429": 0,
+  "tokens_in": 8629,
+  "tokens_out": 5359,
+  "tokens_per_solved_problem": 6994,
+  "latency_ms_median": 619.8,
+  "seconds_total": 123.2,
+  "cost_usd": 0.0,
+  "router": [
+   {
+    "name": "groq",
+    "model": "openai/gpt-oss-20b",
+    "free": true,
+    "configured": true,
+    "allowed_by_budget": true,
+    "usable": true,
+    "circuit_open": false,
+    "requests_last_minute": 2,
+    "requests_today": 8,
+    "rpm": 30,
+    "rpd": 1000,
+    "tpm": 8000,
+    "tpd": 200000,
+    "tokens_last_minute": 3451,
+    "tokens_today": 13988,
+    "quota_exhausted": false,
+    "paced_seconds": 114.9,
+    "latency_ms_ewma": 993.0,
+    "notes": "free tier; limits per model, organisation-wide (TPM/TPD from the console table, corrected at run time by the limits stated in 429 replies)"
+   }
+  ]
+ },
+ "problems": [
+  {
+   "id": "H-stru-cantilever_udl-1",
+   "discipline": "structural",
+   "family": "cantilever_udl",
+   "pass": true,
+   "checks": {
+    "M_fixed": {
+     "expected": 64.258,
+     "got": 64.26,
+     "ok": true
+    },
+    "deflection_max": {
+     "expected": 7.249105624999999,
+     "got": 7.249,
+     "ok": true
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": true
+    },
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 4,
+    "tokens_in": 4623,
+    "tokens_out": 2321,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 61.3,
+   "answer_parsed": true,
+   "answer": "{\"M_fixed\":64.26,\"deflection_max\":7.249}"
+  },
+  {
+   "id": "H-hydr-pipe_turbulent-1",
+   "discipline": "hydraulic",
+   "family": "pipe_turbulent",
+   "pass": true,
+   "checks": {
+    "Re": {
+     "expected": 254138.61312913842,
+     "got": 254000.0,
+     "ok": true
+    },
+    "f": {
+     "expected": 0.023334703916581767,
+     "got": 0.0233,
+     "ok": true
+    },
+    "dp_friction": {
+     "expected": 40.270015507285606,
+     "got": 40.24,
+     "ok": true
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 946,
+    "tokens_out": 1352,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 1.6,
+   "answer_parsed": true,
+   "answer": "{\"Re\":2.540e5,\"f\":0.02330,\"dp_friction\":40.24}"
+  },
+  {
+   "id": "H-mech-plane_wall-1",
+   "discipline": "mechanical",
+   "family": "plane_wall",
+   "pass": false,
+   "checks": {
+    "Q": {
+     "expected": 651.4566964285714,
+     "got": 21.03,
+     "ok": false
+    },
+    "R_total": {
+     "expected": 0.0435946090595047,
+     "got": 1.351,
+     "ok": false
+    }
+   },
+   "tool_calls": [],
+   "usage": {
+    "calls": 1,
+    "tokens_in": 939,
+    "tokens_out": 356,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 0.6,
+   "answer_parsed": true,
+   "answer": "{\"Q\":\"21.03 W\",\"R_total\":\"1.351 K/W\"}"
+  },
+  {
+   "id": "H-fina-unit_price-1",
+   "discipline": "financial",
+   "family": "unit_price",
+   "pass": false,
+   "checks": {
+    "direct": {
+     "expected": 216.52941176470588,
+     "got": 205.0,
+     "ok": false
+    },
+    "unit_price": {
+     "expected": 245.5443529411765,
+     "got": 232.47,
+     "ok": false
+    }
+   },
+   "tool_calls": [
+    {
+     "name": "ptah_calc",
+     "error": false
+    }
+   ],
+   "usage": {
+    "calls": 2,
+    "tokens_in": 2121,
+    "tokens_out": 1330,
+    "retries": 0,
+    "statuses": []
+   },
+   "seconds": 59.7,
+   "answer_parsed": true,
+   "answer": "{\"direct\":205.0,\"unit_price\":232.47}"
+  }
+ ]
+}
