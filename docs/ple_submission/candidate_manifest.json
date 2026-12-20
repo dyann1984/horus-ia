@@ -1,0 +1,93 @@
+{
+  "generated_by": "kit.artifacts.harness_tree (google-research/ple 5cf736f) over git ls-tree -r -l -z",
+  "candidates": {
+    "v6-osiris": {
+      "commit": "2f2e8ecde04ad911962a56a987c833c71a219faa",
+      "harness_tree": "99c7ec74eb8e905f09ecd324fa56b31b7935834355e5c0a8435e1914a5a363ed",
+      "harness_files": 258,
+      "harness_bytes": 5019758,
+      "required_root_files": {
+        "submission.yaml": true,
+        "serve.py": true,
+        "harness.py": true,
+        "LICENSE": true,
+        "requirements.txt": true
+      },
+      "artifacts_dir_present": false,
+      "submission_yaml": [
+        "name: horus-khepri",
+        "model_api: google-cloud/gemini-4-argon",
+        "install: >-",
+        "  uv venv --python 3.12 /opt/harness/venv",
+        "  && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt",
+        "serve: /opt/harness/venv/bin/python {src}/serve.py"
+      ],
+      "largest_files": [
+        [
+          198296,
+          "bench/experimental/amun/engine_dev_v5_1.json"
+        ],
+        [
+          198289,
+          "bench/experimental/amun/engine_dev_v5_2.json"
+        ],
+        [
+          198287,
+          "bench/experimental/amun/engine_dev_anubis.json"
+        ],
+        [
+          180643,
+          "bench/experimental/amun/engine_dev_v3.json"
+        ],
+        [
+          180534,
+          "bench/experimental/amun/engine_dev_v4.json"
+        ]
+      ]
+    },
+    "ple-readiness (V5 AMUN baseline)": {
+      "commit": "c41d1d944dce1444792b69c5a933f655ecfe5474",
+      "harness_tree": "e6a3ff71109a17ad75646ede9e56f21bebdff4e2a2b11fb6cff80bfe5b2de5c7",
+      "harness_files": 185,
+      "harness_bytes": 4357211,
+      "required_root_files": {
+        "submission.yaml": true,
+        "serve.py": true,
+        "harness.py": true,
+        "LICENSE": true,
+        "requirements.txt": true
+      },
+      "artifacts_dir_present": false,
+      "submission_yaml": [
+        "name: horus-khepri",
+        "model_api: google-cloud/gemini-4-argon",
+        "install: >-",
+        "  uv venv --python 3.12 /opt/harness/venv",
+        "  && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt",
+        "serve: /opt/harness/venv/bin/python {src}/serve.py"
+      ],
+      "largest_files": [
+        [
+          198296,
+          "bench/experimental/amun/engine_dev_v5_1.json"
+        ],
+        [
+          198289,
+          "bench/experimental/amun/engine_dev_v5_2.json"
+        ],
+        [
+          198287,
+          "bench/experimental/amun/engine_dev_anubis.json"
+        ],
+        [
+          180643,
+          "bench/experimental/amun/engine_dev_v3.json"
+        ],
+        [
+          180534,
+          "bench/experimental/amun/engine_dev_v4.json"
+        ]
+      ]
+    }
+  }
+}
