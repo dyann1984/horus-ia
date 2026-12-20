@@ -57,6 +57,7 @@ RC=0
 /workspaces/horus_campaign_lock.sh ple-pilot bash -c "
   uv run python -m kit check '$ENTRY' --env-file '$OUT/local.env' > '$OUT/kit_check.log' 2>&1;
   echo kit_check_exit=\$? >> '$OUT/kit_check.log';
+  [ '${CHECK_ONLY:-0}' = 1 ] && exit 0;
   uv run python eval/run.py '$ENTRY' --tasks '$TASK' --env-file '$OUT/local.env' > '$OUT/run.log' 2>&1" || RC=$?
 END=$(date +%s)
 kill $SAMPLER 2>/dev/null || true
