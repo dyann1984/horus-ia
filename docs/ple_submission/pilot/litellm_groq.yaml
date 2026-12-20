@@ -9,7 +9,9 @@ model_list:
       api_key: os.environ/GROQ_API_KEY
   - model_name: horus-judge
     litellm_params:
-      model: groq/JUDGE_MODEL_TO_CONFIRM   # set after checking Groq's model list; it must not be gpt-oss-20b during the AMUN campaign
+      # Groq free plan (console.groq.com/docs/rate-limits, read 2026-12-20): its own per-model quota,
+      # 10 RPM / 100 RPD / 8K TPM / 200K TPD, separate from gpt-oss-120b (harness) and gpt-oss-20b (AMUN campaign).
+      model: groq/qwen/qwen3.8-27b
       api_key: os.environ/GROQ_API_KEY
 litellm_settings:
   drop_params: true

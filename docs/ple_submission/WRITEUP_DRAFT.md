@@ -4,7 +4,7 @@
 
 **Repository:** github.com/dyann1984/horus-ia · **Commit:** [PENDING: 40-character SHA of the final `ple-official` commit with `artifacts/`] · **Declared model:** `google-cloud/gpt-oss-120b`
 
-**Local development model and judge (rules: Kaggle Overview):** the dev artifacts were produced with gpt-oss-120b served by Groq's free tier, through a local LiteLLM gateway that answers to the declared model name. The local judge was [PENDING: judge model]. The organisers re-score with the official judge, so our local scores only approximate the official ones.
+**Local development model and judge (rules: Kaggle Overview):** the dev artifacts were produced with gpt-oss-120b served by Groq's free tier, through a local LiteLLM gateway that answers to the declared model name. The local judge was `qwen/qwen3.8-27b` on Groq's free tier, a separate model with its own quota. The manifest records `google-cloud/gpt-oss-120b` because that is the model the entry declares and the one Stage 2 will run; the weights that produced the dev artifacts are the same open-weight gpt-oss-120b, served by Groq. The organisers re-score with the official judge, so our local scores only approximate the official ones.
 
 ## 1. Insight & Failure Analysis (25)
 
