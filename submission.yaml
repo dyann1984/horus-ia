@@ -12,9 +12,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-name: horus-khepri
-model_api: google-cloud/gemini-4-argon
+# Official candidate (mission 015): V5 AMUN on gpt-oss-120b, the model family all development used.
+# Only verified capabilities are on: neither HORUS_OSIRIS (no proven gain over AMUN yet) nor HORUS_ANUBIS
+# (not in this code; never measured with a model). The env pins the settings of the verified live runs,
+# so the Stage 2 reproduction run matches the artifacts.
+name: horus-amun
+model_api: google-cloud/gpt-oss-120b
 install: >-
   uv venv --python 3.12 /opt/harness/venv
   && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt
 serve: /opt/harness/venv/bin/python {src}/serve.py
+env:
+  REASONING_EFFORT: "low"
+  MAX_OUTPUT_TOKENS: "8000"
+  HORUS_COMPACT_CHARS: "16000"
