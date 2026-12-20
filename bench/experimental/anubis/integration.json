@@ -1,0 +1,319 @@
+{
+  "validators": {
+    "openpyxl": "3.1.5",
+    "docx": "1.2.0",
+    "ezdxf": "1.4.5",
+    "ifcopenshell": "0.9.0.post1"
+  },
+  "problems": 8,
+  "passed": 8,
+  "checks": 50,
+  "checks_passed": 50,
+  "negative_controls": {
+    "value_off_1pct_detected": true,
+    "ifc_volume_off_5pct_detected": true,
+    "swapped_member_detected": true,
+    "all_detected": true
+  },
+  "results": [
+    {
+      "id": "beam-simply-supported",
+      "passed": true,
+      "checks": [
+        {
+          "check": "zip CRC",
+          "ok": true
+        },
+        {
+          "check": "manifest hashes",
+          "ok": true
+        },
+        {
+          "check": "package complete",
+          "ok": true,
+          "detail": [
+            "MANIFEST.json",
+            "calc.xlsx",
+            "drawing.dxf",
+            "memo.docx",
+            "model.ifc"
+          ]
+        },
+        {
+          "check": "openpyxl cached values = reference",
+          "ok": true
+        },
+        {
+          "check": "python-docx memo has the results",
+          "ok": true
+        },
+        {
+          "check": "ezdxf opens and audits without errors",
+          "ok": true
+        },
+        {
+          "check": "ezdxf dimension texts",
+          "ok": true,
+          "detail": [
+            "6000",
+            "B-1 I 300x150 S355"
+          ]
+        },
+        {
+          "check": "IfcOpenShell schema validation",
+          "ok": true
+        },
+        {
+          "check": "IfcOpenShell volumes = reference (1 %)",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "apu-concrete-m3",
+      "passed": true,
+      "checks": [
+        {
+          "check": "zip CRC",
+          "ok": true
+        },
+        {
+          "check": "manifest hashes",
+          "ok": true
+        },
+        {
+          "check": "package complete",
+          "ok": true,
+          "detail": [
+            "MANIFEST.json",
+            "calc.xlsx",
+            "memo.docx"
+          ]
+        },
+        {
+          "check": "openpyxl cached values = reference",
+          "ok": true
+        },
+        {
+          "check": "python-docx memo has the results",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "lv-cable-voltage-drop",
+      "passed": true,
+      "checks": [
+        {
+          "check": "zip CRC",
+          "ok": true
+        },
+        {
+          "check": "manifest hashes",
+          "ok": true
+        },
+        {
+          "check": "package complete",
+          "ok": true,
+          "detail": [
+            "MANIFEST.json",
+            "calc.xlsx",
+            "memo.docx"
+          ]
+        },
+        {
+          "check": "openpyxl cached values = reference",
+          "ok": true
+        },
+        {
+          "check": "python-docx memo has the results",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "slab-takeoff-with-opening",
+      "passed": true,
+      "checks": [
+        {
+          "check": "zip CRC",
+          "ok": true
+        },
+        {
+          "check": "manifest hashes",
+          "ok": true
+        },
+        {
+          "check": "package complete",
+          "ok": true,
+          "detail": [
+            "MANIFEST.json",
+            "calc.xlsx",
+            "drawing.dxf",
+            "memo.docx",
+            "model.ifc"
+          ]
+        },
+        {
+          "check": "openpyxl cached values = reference",
+          "ok": true
+        },
+        {
+          "check": "python-docx memo has the results",
+          "ok": true
+        },
+        {
+          "check": "ezdxf opens and audits without errors",
+          "ok": true
+        },
+        {
+          "check": "ezdxf dimension texts",
+          "ok": true,
+          "detail": [
+            "9"
+          ]
+        },
+        {
+          "check": "IfcOpenShell schema validation",
+          "ok": true
+        },
+        {
+          "check": "IfcOpenShell volumes = reference (1 %)",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "pipe-velocity",
+      "passed": true,
+      "checks": [
+        {
+          "check": "zip CRC",
+          "ok": true
+        },
+        {
+          "check": "manifest hashes",
+          "ok": true
+        },
+        {
+          "check": "package complete",
+          "ok": true,
+          "detail": [
+            "MANIFEST.json",
+            "calc.xlsx",
+            "memo.docx",
+            "model.ifc"
+          ]
+        },
+        {
+          "check": "openpyxl cached values = reference",
+          "ok": true
+        },
+        {
+          "check": "python-docx memo has the results",
+          "ok": true
+        },
+        {
+          "check": "IfcOpenShell schema validation",
+          "ok": true
+        },
+        {
+          "check": "IfcOpenShell volumes = reference (1 %)",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "pad-footing-sizing",
+      "passed": true,
+      "checks": [
+        {
+          "check": "zip CRC",
+          "ok": true
+        },
+        {
+          "check": "manifest hashes",
+          "ok": true
+        },
+        {
+          "check": "package complete",
+          "ok": true,
+          "detail": [
+            "MANIFEST.json",
+            "calc.xlsx",
+            "memo.docx",
+            "model.ifc"
+          ]
+        },
+        {
+          "check": "openpyxl cached values = reference",
+          "ok": true
+        },
+        {
+          "check": "python-docx memo has the results",
+          "ok": true
+        },
+        {
+          "check": "IfcOpenShell schema validation",
+          "ok": true
+        },
+        {
+          "check": "IfcOpenShell volumes = reference (1 %)",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "life-cycle-cost-8pct",
+      "passed": true,
+      "checks": [
+        {
+          "check": "zip CRC",
+          "ok": true
+        },
+        {
+          "check": "manifest hashes",
+          "ok": true
+        },
+        {
+          "check": "package complete",
+          "ok": true,
+          "detail": [
+            "MANIFEST.json",
+            "calc.xlsx",
+            "memo.docx"
+          ]
+        },
+        {
+          "check": "openpyxl cached values = reference",
+          "ok": true
+        },
+        {
+          "check": "python-docx memo has the results",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "raster-room-takeoff",
+      "passed": true,
+      "checks": [
+        {
+          "check": "outer length from the scan",
+          "ok": true,
+          "detail": 6.4
+        },
+        {
+          "check": "wall thickness from the scan",
+          "ok": true,
+          "detail": 0.2
+        },
+        {
+          "check": "outer width from the scan",
+          "ok": true,
+          "detail": 3.9
+        }
+      ]
+    }
+  ]
+}
