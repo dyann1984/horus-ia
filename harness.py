@@ -141,6 +141,12 @@ def marked(messages):
 async def recover(session, messages, exc, waits, until):
   """Returns True to retry a failed model call (after shortening or waiting)."""
   status = getattr(exc, "status_code", None)
+  if GENERATION_FAILED.search(str(exc)):  # V6: the model emitted a malformed tool call; a new sample usually works
+    if next(waits, None) is None:
+      return False
+    await session.log("model produced an unparsable tool call; asking again")
+    await asyncio.sleep(2)
+    return True
   if status == 400 and CONTEXT_FULL.search(str(exc)):
     return await shorten(session, messages)
   if status == 400 and await drop_unsupported(session, messages, str(exc)):
@@ -158,6 +164,8 @@ async def recover(session, messages, exc, waits, until):
   return True
 
 
+GENERATION_FAILED = re.compile(r"failed to parse tool call|tool_use_failed|tool call validation failed|"
+                               r"output_parse_failed|failed to call a function", re.I)
 UNSUPPORTED = re.compile(r"property '(\w+)' is unsupported|unrecognized request argument supplied: (\w+)|"
                          r"extra inputs are not permitted[^']*'(\w+)'|unknown (?:field|parameter)[: ]+['\"]?(\w+)", re.I)
 # Optional reply fields a provider may refuse to receive back; role, content and tool calls are never dropped.

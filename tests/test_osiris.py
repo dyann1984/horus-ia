@@ -138,6 +138,31 @@ class TestLoop(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cp["plan"], "plan")
 
 
+class TestGenerationRetry(unittest.IsolatedAsyncioTestCase):
+    async def test_malformed_tool_call_is_asked_again(self):
+        from horus_llm import StreamBadRequest  # pylint: disable=import-outside-toplevel
+        from horus_evidence import Evidence  # pylint: disable=import-outside-toplevel
+        from horus_tools import ToolBox  # pylint: disable=import-outside-toplevel
+        m = ScriptedModel([step(error=StreamBadRequest("Failed to parse tool call arguments as JSON")),
+                           step("answer")])
+        harness.set_client(m)
+        self.addCleanup(harness.set_client, None)
+        s = FakeSession(timeout=600)
+        out = await harness.agent(s, [{"role": "user", "content": "x"}], ToolBox(s, Evidence(), writable=False), 0)
+        self.assertEqual(out, "answer")
+        self.assertTrue(any("unparsable tool call" in x for x in s.logs))
+
+    async def test_other_bad_requests_still_fail(self):
+        from horus_llm import StreamBadRequest  # pylint: disable=import-outside-toplevel
+        from horus_evidence import Evidence  # pylint: disable=import-outside-toplevel
+        from horus_tools import ToolBox  # pylint: disable=import-outside-toplevel
+        harness.set_client(ScriptedModel([step(error=StreamBadRequest("invalid model name"))]))
+        self.addCleanup(harness.set_client, None)
+        s = FakeSession(timeout=600)
+        with self.assertRaises(StreamBadRequest):
+            await harness.agent(s, [{"role": "user", "content": "x"}], ToolBox(s, Evidence(), writable=False), 0)
+
+
 def _scene(w=600, h=400):
     g = bytearray([255]) * (w * h)
 
