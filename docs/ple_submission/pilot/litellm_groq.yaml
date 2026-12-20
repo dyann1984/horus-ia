@@ -1,0 +1,17 @@
+# Local gateway for dev runs (mission 015): the entry declares google-cloud/gpt-oss-120b and the kit sends
+# MODEL_NAME=gpt-oss-120b to MODEL_PROXY_URL; this gateway serves that name from Groq's free gpt-oss-120b,
+# the same model. The judge gets its own model name, on a separate Groq quota.
+# Keys come from the environment (GROQ_API_KEY), never from this file.
+model_list:
+  - model_name: gpt-oss-120b
+    litellm_params:
+      model: groq/openai/gpt-oss-120b
+      api_key: os.environ/GROQ_API_KEY
+  - model_name: horus-judge
+    litellm_params:
+      model: groq/JUDGE_MODEL_TO_CONFIRM   # set after checking Groq's model list; it must not be gpt-oss-20b during the AMUN campaign
+      api_key: os.environ/GROQ_API_KEY
+litellm_settings:
+  drop_params: true
+general_settings:
+  master_key: os.environ/MODEL_PROXY_KEY
