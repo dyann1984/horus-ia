@@ -41,13 +41,10 @@ MODEL_ERRORS = (openai.APIError, StreamCut, StreamBadRequest)
 
 OSIRIS_POLICY = """
 
-OSIRIS work cycle. You decide which tools to use. The task's deliverables must exist, open cleanly in the format \
-asked and hold what the task asks for; they are opened and checked before the work is accepted, and any problem \
-found comes back to you. For standard engineering calculations ptah_calc gives unit-checked results with \
-cross-checks; for spreadsheets, Word documents, DXF drawings, IFC models and ZIP packages the write_xlsx, \
-write_docx, write_dxf, build_ifc and package_zip tools write files that readers can open without recalculation \
-(spreadsheets keep computed values with their formulas); check_deliverable and inspect_file open a file again. \
-Python scripts you are asked for must run with python3 from the work directory and exit 0."""
+OSIRIS cycle: you choose the tools. Every deliverable is opened and checked before the work is accepted; problems \
+come back to you. ptah_calc gives unit-checked standard calculations. The write_* / build_ifc / package_zip tools \
+write files readers open without recalculation (spreadsheets keep computed values). Scripts must run with python3 \
+from the work directory and exit 0."""
 
 REPAIR = """The delivered files were opened and checked. These problems were found:
 {findings}
@@ -95,6 +92,8 @@ async def solve(session):
     use_apu = "MIDAS" in tri.active
     readers = ToolBox(session, evidence, hub, writable=False, apu=use_apu, engine=engine, thoth=thoth)
     workers = ToolBox(session, evidence, hub, writable=True, apu=use_apu, engine=engine, thoth=thoth)
+    _focus_tools(workers, required, files)
+    _focus_tools(readers, required, files)
     policy = POLICY.format(roles=", ".join(tri.active), briefs=tri.brief()) + (PTAH_POLICY if engine else "") \
         + OSIRIS_POLICY
     if checklist:
@@ -190,6 +189,30 @@ async def solve(session):
     if open_items:
         final += "\n\nDeliverable checks still failing at delivery:\n" + open_items
     return final
+
+
+WRITER_FOR = {"write_xlsx": ("xlsx", "xlsm"), "write_docx": ("docx",), "write_dxf": ("dxf",), "build_ifc": ("ifc",),
+              "package_zip": ("zip",)}
+
+
+def _focus_tools(box, required, files):
+    """Offers only the ANUBIS writers for the formats the task asks for (and inspect_file when the task has input
+    files): every tool spec is sent with every request, and a free-tier provider counts them against its
+    per-minute token limit. The model still chooses among the tools that fit the task."""
+    exts = {p.rsplit(".", 1)[-1].lower() for p in required}
+    full = box.specs
+
+    def specs():
+        out = []
+        for spec in full():
+            name = spec.get("function", {}).get("name", "")
+            if name in WRITER_FOR and not exts & set(WRITER_FOR[name]):
+                continue
+            if name == "inspect_file" and not files:
+                continue
+            out.append(spec)
+        return out
+    box.specs = specs
 
 
 async def _any_present(session, required) -> bool:

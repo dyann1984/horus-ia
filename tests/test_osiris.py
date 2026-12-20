@@ -28,6 +28,19 @@ class TestRequirements(unittest.TestCase):
         self.assertEqual(requirements.deliverables("see https://x.org/a.pdf and section 3.5.md; /app/a.ifc."),
                          {"/app/a.ifc": "model"})
         self.assertIn("out/check.py (python)", requirements.checklist(TASK))
+        self.assertEqual(requirements.deliverables("Write out/S1/a.xlsx and out/S1/p.zip containing a.xlsx."),
+                         {"out/S1/a.xlsx": "spreadsheet", "out/S1/p.zip": "package"})
+
+    def test_tools_focus_on_required_formats(self):
+        from horus_evidence import Evidence  # pylint: disable=import-outside-toplevel
+        from horus_tools import ToolBox  # pylint: disable=import-outside-toplevel
+        os.environ["HORUS_ANUBIS"] = "1"
+        self.addCleanup(os.environ.pop, "HORUS_ANUBIS", None)
+        box = ToolBox(FakeSession(), Evidence(), writable=True)
+        loop._focus_tools(box, requirements.deliverables(TASK), [])  # pylint: disable=protected-access
+        names = {s["function"]["name"] for s in box.specs()}
+        self.assertTrue({"write_xlsx", "write_docx", "check_deliverable", "bash"} <= names)
+        self.assertFalse({"write_dxf", "build_ifc", "package_zip", "inspect_file"} & names)
 
 
 def _uncached_xlsx():
@@ -151,6 +164,20 @@ class TestGenerationRetry(unittest.IsolatedAsyncioTestCase):
         out = await harness.agent(s, [{"role": "user", "content": "x"}], ToolBox(s, Evidence(), writable=False), 0)
         self.assertEqual(out, "answer")
         self.assertTrue(any("unparsable tool call" in x for x in s.logs))
+
+    async def test_request_too_large_compacts_and_retries(self):
+        from horus_evidence import Evidence  # pylint: disable=import-outside-toplevel
+        from horus_tools import ToolBox  # pylint: disable=import-outside-toplevel
+        harness.set_client(ScriptedModel([step(error=status_error(413, "Request too large for model: reduce your "
+                                                                       "message size")), step("answer")]))
+        self.addCleanup(harness.set_client, None)
+        s = FakeSession(timeout=600)
+        msgs = [{"role": "user", "content": "x"}] + [
+            {"role": "tool", "tool_call_id": f"t{i}", "content": "y" * 9000} for i in range(8)]
+        out = await harness.agent(s, msgs, ToolBox(s, Evidence(), writable=False), 0)
+        self.assertEqual(out, "answer")
+        self.assertLess(sum(len(m["content"]) for m in msgs), 8 * 9000 / 2)
+        self.assertTrue(any("request too large" in x for x in s.logs))
 
     async def test_other_bad_requests_still_fail(self):
         from horus_llm import StreamBadRequest  # pylint: disable=import-outside-toplevel

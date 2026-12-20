@@ -24,7 +24,9 @@ def deliverables(task: str) -> dict:
         if re.match(r"^\d+(\.\d+)?\.\w+$", path) or "://" in task[max(0, m.start() - 8):m.start()]:
             continue  # "3.5.md"-like numbers and URLs are not files
         out.setdefault(path, KINDS[m.group(2).lower()])
-    return out
+    # a bare name that is the last part of a fuller path already listed ("a zip containing beam.xlsx") is
+    # that same file, not another deliverable
+    return {p: k for p, k in out.items() if "/" in p or not any(q.endswith("/" + p) for q in out if q != p)}
 
 
 def answer_keys(task: str) -> list:

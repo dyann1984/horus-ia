@@ -149,6 +149,13 @@ async def recover(session, messages, exc, waits, until):
     return True
   if status == 400 and CONTEXT_FULL.search(str(exc)):
     return await shorten(session, messages)
+  if status == 413 or TOO_LARGE.search(str(exc)):  # V6: over the provider's per-request/per-minute token size
+    cut = compact_history(messages, max(4000, COMPACT_CHARS // 3)) + (CUT_KEEP if await shorten(session, messages) else 0)
+    if not cut or next(waits, None) is None:
+      return False
+    await session.log(f"request too large for the provider: older tool output cut ({cut} characters); again")
+    await asyncio.sleep(min(20, max(1, (session.time_left() or 60) - until - 5)))
+    return True
   if status == 400 and await drop_unsupported(session, messages, str(exc)):
     return True
   wait = next(waits, None)
@@ -164,6 +171,7 @@ async def recover(session, messages, exc, waits, until):
   return True
 
 
+TOO_LARGE = re.compile(r"request too large|reduce your message size|request entity too large", re.I)
 GENERATION_FAILED = re.compile(r"failed to parse tool call|tool_use_failed|tool call validation failed|"
                                r"output_parse_failed|failed to call a function", re.I)
 UNSUPPORTED = re.compile(r"property '(\w+)' is unsupported|unrecognized request argument supplied: (\w+)|"
