@@ -107,8 +107,11 @@ class TestRobustness(HarnessCase):
 
     async def test_refused_reply_field_is_dropped_and_retried(self):
         """Groq via LiteLLM: 400 "property 'reasoning_content' is unsupported" (found by kit check's MCP task)."""
-        refused = status_error(400, "'messages.2' : for 'role:assistant' the following must be satisfied"
-                                    "[('messages.2' : property 'reasoning_content' is unsupported)]")
+        # As the openai SDK words it for a LiteLLM gateway: the provider's body nested in a Python repr.
+        refused = status_error(400, str({"error": {"message": "litellm.BadRequestError: GroqException - "
+                                     "{\"error\":{\"message\":\"'messages.2' : for 'role:assistant' the following must "
+                                     "be satisfied[('messages.2' : property 'reasoning_content' is unsupported)]\"}}"}}))
+        self.assertIn("\\'reasoning_content\\'", str(refused))
         final = await self.solve([step("plan"), step(calls=[WRITE]), step(error=refused), step("done"), step("PASS")])
         self.assertEqual(final, "done")
         self.assertIn("reasoning_content", harness.DROPPED)

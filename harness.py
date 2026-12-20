@@ -168,7 +168,7 @@ DROPPED: set = set()
 
 async def drop_unsupported(session, messages, error: str) -> bool:
   """A 400 naming an optional field of our own assistant turns: drop it from the history (and from later turns)."""
-  m = UNSUPPORTED.search(error)
+  m = UNSUPPORTED.search(error.replace("\\", ""))  # the SDK quotes a gateway's nested body as a repr: \'field\'
   field = next((g for g in (m.groups() if m else ()) if g), None)
   if field not in DROPPABLE or field in DROPPED:
     return False
