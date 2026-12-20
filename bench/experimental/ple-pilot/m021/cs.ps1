@@ -1,0 +1,2 @@
+# Runs an LF-only copy of a script file in the Codespace: . cs.ps1; Invoke-CsFile launch.sh dry
+function Invoke-CsFile([string]$file,[string]$argument=''){ $b=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText((Join-Path 'D:\HORUS IA\bench\experimental\ple-pilot\m021' $file)).Replace("`r",""))); gh codespace ssh -c horus-phoenix-979qx74jrwp6fx9j9 -- "echo $b | base64 -d > /tmp/m021_$file; bash /tmp/m021_$file $argument" }

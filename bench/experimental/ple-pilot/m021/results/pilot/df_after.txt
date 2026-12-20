@@ -1,0 +1,3 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/loop4       32G   18G   12G  61% /var/lib/docker
+/dev/loop4       32G   18G   12G  61% /workspaces

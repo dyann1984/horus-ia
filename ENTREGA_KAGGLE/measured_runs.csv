@@ -1,0 +1,4 @@
+commit,task,score,status,seconds,tokens_in,tokens_cached,tokens_out,failure
+06ee631,wind-diaphragm-shear,0.0,ok,715,16246,3840,4366,requests refused for size
+683d0b6,wind-diaphragm-shear,0.0,ok,2610,182997,89856,6937,valid files overwritten
+0dbe1e0,fire-test-validation-memo,0.0,NonZeroAgentExitCodeError,2098,117001,33280,12345,daily quota ended before a deliverable

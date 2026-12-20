@@ -1,0 +1,71 @@
+task=wind-diaphragm-shear exit=0 seconds=2722 run=/workspaces/ple/runs/horus-amun-20261222-185657/
+artifacts_bytes=134162
+peak_mem_samples:
+plebench-serve-e3f6327b0ad2 75.3MiB / 4GiB 0.00%
+horus-phoenix 75.73MiB / 1GiB 13.86%
+horus-phoenix 77.45MiB / 1GiB 23.13%
+{
+    "submission": "horus-amun",
+    "model": "google-cloud/gpt-oss-120b",
+    "score": 0.0,
+    "complete": true,
+    "unmeasured": [],
+    "judge_model": "horus-judge",
+    "date": "2026-12-22T19:42:11Z",
+    "submission_dir": "/workspaces/horus-sphinx-final",
+    "model_base_url": null,
+    "no_export": false,
+    "tasks_repo": "google/physical-engineerings-last-exam",
+    "tasks_revision": "a10b6d1b56534e2b029615b9df903e13d0a20ad7",
+    "tasks": [
+        {
+            "id": "wind-diaphragm-shear",
+            "score": 0.0,
+            "reward": 0.0,
+            "measured": true,
+            "status": "ok",
+            "kind": "ok",
+            "seconds": 2610,
+            "trial": "attempt1/jobs/dev/wind-diaphragm-shear__FJLhpiF",
+            "tokens": {
+                "input": 182997,
+                "cache": 89856,
+                "output": 6937
+            },
+            "graded_by": "",
+            "artifact": "",
+            "claimed": null
+        }
+    ]
+}
+artifacts/: 1 of 29 dev tasks usable, 28 missing
+  warning  28 of 29 dev tasks have no folder and count 0: data-hall-mep-routing, fire-test-validation-memo, data-hall-mep-routing-offset, eor-review-corrections, foundation-strategy and 23 more
+  missing  data-hall-mep-routing
+  missing  fire-test-validation-memo
+  missing  data-hall-mep-routing-offset
+  missing  eor-review-corrections
+  missing  foundation-strategy
+  missing  landscape-sheet-revision
+  missing  data-center-site-model
+  missing  engineers-estimate-check
+  missing  footing-settlement-verification
+  missing  solar-supplemental-review
+  missing  solar-witness-test-package
+  missing  frame-extension-method
+  missing  fire-solve-convergence
+  missing  les-mesh-resolution
+  missing  mv-conveyance-study
+  missing  data-hall-device-takeoff
+  missing  division-26-specifications
+  missing  heat-rejection-life-cycle-cost
+  missing  cooling-water-flush-plan
+  ok       wind-diaphragm-shear  (1 file(s), 0.1 MiB)
+  missing  seismic-diaphragm-shear
+  missing  roof-deck-design
+  missing  fill-compaction-acceptance
+  missing  shoring-design-verification
+  missing  emergency-spillway-check
+  missing  pre-application-capacity-response
+  missing  permission-to-operate-memo
+  missing  backfeed-energization-reply
+  missing  lv-cable-sizing
