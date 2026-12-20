@@ -220,7 +220,7 @@ def conversation(system, session, prompt, mcp_text=""):
           {"role": "user", "content": prompt}]
 
 
-async def agent(session, messages, tools: ToolBox, until, final=False):
+async def agent(session, messages, tools: ToolBox, until, final=False, on_turn=None):
   """Runs the tool-calling loop until the model answers; wraps up `until` s before the deadline."""
   nudges, head, waits = 0, "", iter(RETRY_WAITS)
   tools.reserve = until
@@ -294,6 +294,10 @@ async def agent(session, messages, tools: ToolBox, until, final=False):
            + ", ".join(p for p, _ in images)}] + [
               {"type": "image_url", "image_url": {"url": uri}} for _, uri in images]})
       images.clear()
+    if on_turn is not None:  # V6 OSIRIS: checkpoint after every completed tool turn
+      pending = on_turn(messages)
+      if asyncio.iscoroutine(pending):
+        await pending
 
 
 async def inventory(session):
@@ -514,4 +518,8 @@ async def solve(session):
 
 
 if __name__ == "__main__":
-  taskbridge.run(solve)
+  if os.environ.get("HORUS_OSIRIS") == "1":  # V6: autonomous cycle with checkpoints and verified delivery
+    from osiris.loop import solve as osiris_solve
+    taskbridge.run(osiris_solve)
+  else:
+    taskbridge.run(solve)
