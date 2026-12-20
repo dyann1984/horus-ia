@@ -32,8 +32,10 @@ Any failure of the planner or verifier degrades the run instead of ending it.
 """
 
 import asyncio
+import json
 import os
 import re
+import secrets
 import shlex
 import time
 
@@ -171,6 +173,65 @@ async def recover(session, messages, exc, waits, until):
   return True
 
 
+GENERATION_HINT = ("Your last tool call was rejected by the model provider: its arguments were not valid JSON. Send "
+                   "the call again as one JSON object: escape quotes and newlines inside strings, and keep long file "
+                   "contents short or write them in parts.")
+HARMONY_CALL = re.compile(r"to=(?:functions\.)?([\w\-]+)[^\n<]*?(?:<\|constrain\|>\s*\w+)?\s*<\|message\|>(.*?)"
+                          r"(?:<\|call\|>|<\|end\|>|<\|return\|>|$)", re.S)
+
+
+def failed_generation(exc) -> str:
+  """The provider's copy of a generation it could not parse (Groq: error.failed_generation), or ''."""
+  for err in (exc, getattr(exc, "__cause__", None)):
+    body = getattr(err, "body", None)
+    if isinstance(body, dict):
+      body = body.get("error", body) if isinstance(body.get("error"), dict) else body
+      text = body.get("failed_generation")
+      if isinstance(text, str) and text:
+        return text
+  return ""
+
+
+def lenient_object(text: str):
+  """A JSON object from model text: raw newlines in strings allowed, fences and trailing text ignored."""
+  text = re.sub(r"^```(?:json)?\s*|\s*```\s*$", "", (text or "").strip())
+  start = text.find("{")
+  if start < 0:
+    return None
+  decoder = json.JSONDecoder(strict=False)
+  try:
+    value, _ = decoder.raw_decode(text[start:])
+  except ValueError:
+    return None
+  return value if isinstance(value, dict) else None
+
+
+def salvage_calls(text: str, names) -> dict:
+  """Tool calls recoverable from a generation the provider failed to parse: {n: call} as Reply.calls, or {}.
+
+  Only calls to a tool of this request whose arguments are a JSON object (read leniently) are kept; anything
+  else is asked again."""
+  found = []
+  for name, body in HARMONY_CALL.findall(text or ""):
+    found.append((name, lenient_object(body)))
+  if not found:
+    whole = lenient_object(text)
+    items = whole.get("tool_calls") if isinstance(whole, dict) and isinstance(whole.get("tool_calls"), list) \
+        else [whole] if whole else []
+    for item in items:
+      if isinstance(item, dict):
+        fn = item.get("function") if isinstance(item.get("function"), dict) else item
+        args = fn.get("arguments", fn.get("parameters"))
+        found.append((fn.get("name"), lenient_object(args) if isinstance(args, str) else args))
+  calls = {}
+  for name, args in found:
+    if name not in names or not isinstance(args, dict):
+      return {}
+    calls[len(calls)] = {"id": f"call_{len(calls)}_{secrets.token_hex(4)}", "name": name,
+                         "arguments": json.dumps(args, ensure_ascii=False), "extra": {}, "function_extra": {}}
+  return calls
+
+
 TOO_LARGE = re.compile(r"request too large|reduce your message size|request entity too large", re.I)
 GENERATION_FAILED = re.compile(r"failed to parse tool call|tool_use_failed|tool call validation failed|"
                                r"output_parse_failed|failed to call a function", re.I)
@@ -241,6 +302,8 @@ async def agent(session, messages, tools: ToolBox, until, final=False, on_turn=N
   nudges, head, waits = 0, "", iter(RETRY_WAITS)
   tools.reserve = until
   specs = tools.specs()
+  names = {s.get("function", {}).get("name") for s in specs}
+  hint = None  # the one-off note after a malformed tool call; removed once a call succeeds
   while True:
     left = session.time_left()
     wrap_up = left is not None and left < until
@@ -270,9 +333,25 @@ async def agent(session, messages, tools: ToolBox, until, final=False, on_turn=N
         return partial
       continue  # the step's own deadline passed: the next turn wraps up
     except (openai.APIError, StreamCut, StreamBadRequest) as exc:
-      if await recover(session, messages, exc, waits, until):
-        continue
-      raise
+      malformed = bool(GENERATION_FAILED.search(str(exc)))
+      raw = failed_generation(exc) if malformed else ""
+      salvaged = salvage_calls(raw, names) if raw else {}
+      if not salvaged:
+        if malformed:
+          await session.log("malformed tool call; provider copy: "
+                            + (json.dumps(raw[:300], ensure_ascii=False) if raw else "(none)"))
+          if hint is None:
+            hint = {"role": "user", "content": GENERATION_HINT}
+            messages.append(hint)
+        if await recover(session, messages, exc, waits, until):
+          continue
+        raise
+      reply = Reply()
+      reply.calls, reply.finish = salvaged, "tool_calls"
+      await session.log(f"malformed tool call salvaged ({', '.join(c['name'] for c in salvaged.values())})")
+    if hint is not None:
+      messages.remove(hint)
+      hint = None
     waits = iter(RETRY_WAITS)
     if reply.usage:
       details = getattr(reply.usage, "prompt_tokens_details", None)

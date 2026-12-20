@@ -78,10 +78,48 @@ def _py(data):
 
 
 READERS = {"xlsx": _xlsx, "xlsm": _xlsx, "docx": _docx, "dxf": _dxf, "ifc": _ifc, "zip": _zip, "py": _py}
+DIGEST_CHARS = 1500
 
 
-async def verify(session, required: dict, written=(), run_python: bool = True, ignore=()) -> dict:
-    """{path: [findings]} for every required and written deliverable; an empty list means it passed."""
+def _cell_text(value) -> str:
+    return f"{value:.6g}" if isinstance(value, float) else str(value)
+
+
+def digest(ext: str, data: bytes) -> str:
+    """A short, deterministic account of what a file holds, for a reviewer that need not open it again."""
+    if ext in ("xlsx", "xlsm"):
+        book = ooxml.read_xlsx(data, max_rows=60)
+        parts = []
+        for sheet in book.get("sheets", []):
+            cells = []
+            for row in sheet.get("rows") or []:
+                found = row.get("cells") if isinstance(row, dict) else None
+                if isinstance(found, dict):
+                    cells += [f"{k}={_cell_text(v.get('v') if isinstance(v, dict) else v)}"
+                              for k, v in found.items() if v not in (None, "")]
+            parts.append(f"sheet {sheet.get('name')}: {', '.join(cells[:120])}")
+        return "\n".join(parts)[:DIGEST_CHARS]
+    if ext == "docx":
+        return ooxml.read_docx(data).get("text", "")[:DIGEST_CHARS]
+    if ext == "dxf":
+        d = drawings.read_dxf(data)
+        return f"entities {d.get('entities')}; layers {d.get('layers')}; extents {d.get('extents')}"[:DIGEST_CHARS]
+    if ext == "ifc":
+        rep = ifc.validate_ifc(data)
+        return f"IFC {rep.get('status')}; {json.dumps(rep.get('counts') or rep.get('entities') or {})}"[:DIGEST_CHARS]
+    if ext == "zip":
+        rep = package.check_zip(data)
+        members = rep.get("members") or {}
+        return f"ZIP {rep.get('status')}; members {json.dumps(members)[:DIGEST_CHARS - 40]}"
+    if ext in ("json", "csv", "txt", "md", "py"):
+        return data.decode("utf-8", "replace")[:DIGEST_CHARS]
+    return ""
+
+
+async def verify(session, required: dict, written=(), run_python: bool = True, ignore=(), contents=None) -> dict:
+    """{path: [findings]} for every required and written deliverable; an empty list means it passed.
+
+    With `contents` (a dict), each file's digest is stored there too (and a script's output, when it ran)."""
     paths = list(required) + [p for p in written if p not in required]
     results = {}
     for path in paths[:40]:
@@ -112,9 +150,17 @@ async def verify(session, required: dict, written=(), run_python: bool = True, i
                 json.loads(data.decode("utf-8"))
             except (ValueError, UnicodeDecodeError) as exc:
                 findings = [f"not valid JSON: {str(exc)[:120]}"]
+        if contents is not None:
+            try:
+                contents[path] = digest(ext, data)
+            except Exception:  # pylint: disable=broad-exception-caught  # a digest is optional
+                contents[path] = ""
         if ext == "py" and not findings and run_python:
             try:
                 res = await session.exec(f"python3 {shlex.quote(path)}", 120)
+                if contents is not None:
+                    contents[path] = (f"exit {res.get('exit_code')}; output: "
+                                      + str(res.get("output", ""))[-600:])
                 if res.get("timed_out"):
                     findings.append("the script did not finish within 120 s")
                 elif res.get("exit_code") not in (0, None):

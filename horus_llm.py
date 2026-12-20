@@ -39,6 +39,7 @@ class StreamBadRequest(Exception):
     """The stream reported an invalid request (e.g. context overflow): do not retry unchanged."""
 
     status_code = 400
+    body = None
 
 
 def extra_fields(part, known) -> dict:
@@ -170,7 +171,9 @@ async def complete(client, reply: Reply, *, stream: bool = STREAM, **request) ->
         message = getattr(exc, "message", None) or str(exc)
         kind = {getattr(exc, "type", None), getattr(exc, "code", None)}
         if kind & {"invalid_request_error", "context_length_exceeded", "invalid_value"} or CONTEXT_FULL.search(message):
-            raise StreamBadRequest(message) from exc
+            error = StreamBadRequest(message)
+            error.body = getattr(exc, "body", None)  # e.g. Groq's `failed_generation` for a malformed tool call
+            raise error from exc
         raise StreamCut(f"stream error: {message[:200]}") from exc
     if reply.finish is None:
         raise StreamCut("the stream ended without a finish reason")

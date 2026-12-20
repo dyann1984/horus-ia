@@ -40,7 +40,27 @@ class TestRequirements(unittest.TestCase):
         loop._focus_tools(box, requirements.deliverables(TASK), [])  # pylint: disable=protected-access
         names = {s["function"]["name"] for s in box.specs()}
         self.assertTrue({"write_xlsx", "write_docx", "check_deliverable", "bash"} <= names)
-        self.assertFalse({"write_dxf", "build_ifc", "package_zip", "inspect_file"} & names)
+        worker = ToolBox(FakeSession(), Evidence(), writable=True)
+        loop._focus_tools(worker, requirements.deliverables(TASK), [], TASK, early=True)  # pylint: disable=protected-access
+        self.assertNotIn("check_deliverable", {s["function"]["name"] for s in worker.specs()})
+        self.assertFalse({"write_dxf", "build_ifc", "package_zip", "inspect_file", "calculate_apu"} & names)
+        box = ToolBox(FakeSession(), Evidence(), writable=True)
+        loop._focus_tools(box, {}, [], "Unit price analysis in USD")  # pylint: disable=protected-access
+        self.assertIn("calculate_apu", {s["function"]["name"] for s in box.specs()})
+
+    def test_catalog_focus_keeps_every_calculation_callable(self):
+        from ptah.oracle import Engine  # pylint: disable=import-outside-toplevel
+        from horus_router import triage  # pylint: disable=import-outside-toplevel
+        task = "A simply supported beam of span 6 m carries a uniform load; find the moment and the deflection."
+        tri = triage(task, [], [])
+        engine = Engine(tri.active, tri.tier, lambda: 1000)
+        before = engine.catalog()
+        loop._focus_catalog(engine, task)  # pylint: disable=protected-access
+        after = engine.catalog()
+        self.assertLessEqual(len(after), len(before))
+        self.assertIn("- beam:", after)
+        for name in engine.allowed:
+            self.assertIn(name, after)
 
 
 def _uncached_xlsx():
@@ -66,6 +86,16 @@ class TestVerify(unittest.IsolatedAsyncioTestCase):
         self.assertIn("does not compile", res["out/check.py"][0])
         self.assertEqual(res["out/empty.dxf"], ["the file is empty"])
         self.assertEqual(verify.report(res).count("\n"), 3)
+
+    async def test_contents_digest(self):
+        data, _ = ooxml.write_xlsx({"Results": [["M_max_kNm", 54], ["2M", "=B1*2"]]})
+        s = FakeSession(files={"/app/out/beam.xlsx": data, "/app/out/check.py": b"print(1)\n"})
+        s.exec_hook = lambda cmd, t: {"exit_code": 0, "output": "{\"M\": 54}", "timed_out": False} \
+            if "python3" in cmd else None
+        found = {}
+        await verify.verify(s, {"out/beam.xlsx": "spreadsheet", "out/check.py": "python"}, contents=found)
+        self.assertEqual(found["out/beam.xlsx"], "sheet Results: A1=M_max_kNm, B1=54, A2=2M, B2=108")
+        self.assertEqual(found["out/check.py"], "exit 0; output: {\"M\": 54}")
 
     async def test_python_runs_and_exit_code(self):
         s = FakeSession(files={"/app/a.py": b"import sys\nsys.exit(3)\n"})
@@ -93,8 +123,7 @@ class TestLoop(unittest.IsolatedAsyncioTestCase):
         return m
 
     async def test_repair_after_deterministic_findings(self):
-        m = self.model([
-            step("Plan: workbook, memo, script."),                                               # planner
+        m = self.model([                                     # no input files: no separate planner conversation
             step(calls=[_xlsx_call(), _docx_call()]),                                             # worker
             step(calls=[("write_file", {"path": "out/check.py", "content": "print('M'\n"})]),
             step("Done: three files."),
@@ -106,6 +135,13 @@ class TestLoop(unittest.IsolatedAsyncioTestCase):
         repair = [r for r in m.requests if any("problems were found" in str(x.get("content")) for x in r["messages"])]
         self.assertTrue(repair, "the script error must go back to the worker")
         self.assertIn("does not compile", str(repair[0]["messages"][-1]["content"]))
+        early = [x["content"] for x in repair[0]["messages"] if x.get("role") == "tool"]
+        self.assertIn("[OSIRIS check of out/beam.xlsx: opens cleanly", early[0])
+        self.assertIn("[OSIRIS check of out/check.py: the script does not compile", early[2])
+        self.assertTrue(any("no input files; planning folded" in x for x in s.logs))
+        review = m.requests[-1]["messages"][1]["content"]
+        self.assertIn("Deliverable contents", review)
+        self.assertIn("A1=M_max_kNm, B1=54", review)
         self.assertNotIn("still failing", final)
         cp = json.loads(s.fs["/tmp/horus_osiris/checkpoint.json"])
         self.assertEqual(cp["phase"], "delivered")
@@ -132,7 +168,7 @@ class TestLoop(unittest.IsolatedAsyncioTestCase):
 
     async def test_model_failure_delivers_what_exists_and_says_so(self):
         err = status_error(400, "bad request")
-        self.model([step("plan"), step(calls=[_xlsx_call()]), step(error=err), step(error=err), step(error=err)])
+        self.model([step(calls=[_xlsx_call()]), step(error=err), step(error=err), step(error=err)])
         s = FakeSession(instruction=TASK, timeout=900)
         final = await loop.solve(s)
         self.assertIn("still failing", final)
@@ -142,13 +178,20 @@ class TestLoop(unittest.IsolatedAsyncioTestCase):
 
     async def test_nothing_produced_raises_for_a_rerun_and_keeps_the_checkpoint(self):
         err = status_error(400, "bad request")
-        self.model([step("plan"), step(error=err)])
+        self.model([step(error=err)])
         s = FakeSession(instruction=TASK, timeout=900)
         with self.assertRaises(Exception):
             await loop.solve(s)
         cp = json.loads(s.fs["/tmp/horus_osiris/checkpoint.json"])
         self.assertEqual(cp["phase"], "working")
-        self.assertEqual(cp["plan"], "plan")
+        self.assertIn("no input files", cp["plan"])
+
+    async def test_planner_runs_when_there_are_input_files(self):
+        m = self.model([step("1. read data.csv"), step(calls=[_xlsx_call(), _docx_call()]), step("Done."),
+                        step("Done."), step("Done."), step("PASS"), step("Done.")])
+        s = FakeSession(instruction=TASK, timeout=900, files={"/app/data.csv": b"a,b\n1,2\n"})
+        await loop.solve(s)
+        self.assertIn("at most 12 numbered steps", m.requests[0]["messages"][1]["content"])
 
 
 class TestGenerationRetry(unittest.IsolatedAsyncioTestCase):
@@ -178,6 +221,52 @@ class TestGenerationRetry(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(out, "answer")
         self.assertLess(sum(len(m["content"]) for m in msgs), 8 * 9000 / 2)
         self.assertTrue(any("request too large" in x for x in s.logs))
+
+    async def test_salvaged_call_runs_without_asking_again(self):
+        from horus_llm import StreamBadRequest  # pylint: disable=import-outside-toplevel
+        from horus_evidence import Evidence  # pylint: disable=import-outside-toplevel
+        from horus_tools import ToolBox  # pylint: disable=import-outside-toplevel
+        err = StreamBadRequest("Failed to parse tool call arguments as JSON")
+        err.body = {"message": "x", "code": "tool_use_failed", "failed_generation":
+                    '<|channel|>commentary to=functions.bash <|constrain|>json<|message|>{"command": "echo hi\nthere"}'
+                    "<|call|>"}
+        m = ScriptedModel([step(error=err), step("answer")])
+        harness.set_client(m)
+        self.addCleanup(harness.set_client, None)
+        s = FakeSession(timeout=600)
+        msgs = [{"role": "user", "content": "x"}]
+        out = await harness.agent(s, msgs, ToolBox(s, Evidence(), writable=False), 0)
+        self.assertEqual(out, "answer")
+        self.assertEqual(len(m.requests), 2)  # the salvaged call ran; no extra sample was asked for it
+        self.assertTrue(any("salvaged (bash)" in x for x in s.logs))
+        self.assertEqual(json.loads(msgs[1]["tool_calls"][0]["function"]["arguments"]), {"command": "echo hi\nthere"})
+
+    async def test_unsalvageable_call_gets_one_hint_that_is_removed_after(self):
+        from horus_llm import StreamBadRequest  # pylint: disable=import-outside-toplevel
+        from horus_evidence import Evidence  # pylint: disable=import-outside-toplevel
+        from horus_tools import ToolBox  # pylint: disable=import-outside-toplevel
+        err = StreamBadRequest("Failed to parse tool call arguments as JSON")
+        err.body = {"failed_generation": '{"name": "python", "arguments": {"code": "1"}}'}  # not a tool of the request
+        m = ScriptedModel([step(error=err), step(error=err), step("answer")])
+        harness.set_client(m)
+        self.addCleanup(harness.set_client, None)
+        s = FakeSession(timeout=600)
+        msgs = [{"role": "user", "content": "x"}]
+        await harness.agent(s, msgs, ToolBox(s, Evidence(), writable=False), 0)
+        hints = [sum(1 for x in r["messages"] if x.get("content") == harness.GENERATION_HINT) for r in m.requests]
+        self.assertEqual(hints, [0, 1, 1])
+        self.assertFalse(any(x.get("content") == harness.GENERATION_HINT for x in msgs))
+        self.assertTrue(any('provider copy: "{\\"name\\": \\"python\\"' in x for x in s.logs))
+
+    def test_salvage_formats(self):
+        names = {"bash", "write_file"}
+        self.assertEqual(harness.salvage_calls('{"name": "bash", "arguments": "{\\"command\\": \\"ls\\"}"}', names)[0]
+                         ["name"], "bash")
+        self.assertEqual(json.loads(harness.salvage_calls('```json\n{"name": "write_file", "parameters": {"path": "a", '
+                                                          '"content": "x\ny"}}\n``` trailing', names)[0]["arguments"]),
+                         {"path": "a", "content": "x\ny"})
+        self.assertEqual(harness.salvage_calls("to=functions.bash<|message|>{not json", names), {})
+        self.assertEqual(harness.salvage_calls("plain text", names), {})
 
     async def test_other_bad_requests_still_fail(self):
         from horus_llm import StreamBadRequest  # pylint: disable=import-outside-toplevel

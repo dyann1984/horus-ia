@@ -16,6 +16,8 @@ from the checkpoint (phase, plan, worker conversation).
 """
 from __future__ import annotations
 
+import json
+import re
 import time
 
 import openai
@@ -45,6 +47,13 @@ OSIRIS cycle: you choose the tools. Every deliverable is opened and checked befo
 come back to you. ptah_calc gives unit-checked standard calculations. The write_* / build_ifc / package_zip tools \
 write files readers open without recalculation (spreadsheets keep computed values). Scripts must run with python3 \
 from the work directory and exit 0."""
+
+PLAN_LIMIT = "\n\nKeep the plan short: at most 12 numbered steps, no restated task text."
+
+REVIEW_REUSE = """
+
+The contents above were read from the files by external readers. Check the numbers against the task, \
+recomputing them yourself; open a file with a tool only for something these contents do not show."""
 
 REPAIR = """The delivered files were opened and checked. These problems were found:
 {findings}
@@ -92,8 +101,13 @@ async def solve(session):
     use_apu = "MIDAS" in tri.active
     readers = ToolBox(session, evidence, hub, writable=False, apu=use_apu, engine=engine, thoth=thoth)
     workers = ToolBox(session, evidence, hub, writable=True, apu=use_apu, engine=engine, thoth=thoth)
-    _focus_tools(workers, required, files)
-    _focus_tools(readers, required, files)
+    own_files = [f for f in files if "/.horus_osiris/" not in f[1]]
+    _focus_tools(workers, required, own_files, task, early=True)
+    _focus_tools(readers, required, own_files, task)
+    if engine is not None:
+        _focus_catalog(engine, task)
+    checks = {"early": 0, "early_findings": 0}
+    _early_validation(session, workers, required, checks)
     policy = POLICY.format(roles=", ".join(tri.active), briefs=tri.brief()) + (PTAH_POLICY if engine else "") \
         + OSIRIS_POLICY
     if checklist:
@@ -103,10 +117,16 @@ async def solve(session):
 
     # 3 plan
     plan = cp.get("plan") or ""
+    if not plan and not own_files and tri.tier != "COMPLEX":
+        # nothing to inspect: a separate planning conversation would only restate the task (and its plan would be
+        # sent again with every worker request); the worker plans as it goes
+        await session.log("OSIRIS: no input files; planning folded into the work phase")
+        plan = "(no input files: plan briefly, then work)"
+        await cp.save("planned", plan=plan)
     if not plan:
         try:
-            plan = await agent(session, conversation(PLANNER, session, task + policy, mcp_text), readers,
-                               share(1 - PLAN_SHARE))
+            plan = await agent(session, conversation(PLANNER, session, task + policy + PLAN_LIMIT, mcp_text),
+                               readers, share(1 - PLAN_SHARE))
         except MODEL_ERRORS as exc:
             await session.log(f"OSIRIS: planner failed ({_model_error(exc)}); working without a plan")
         await cp.save("planned", plan=plan)
@@ -136,7 +156,8 @@ async def solve(session):
 
     # 5 deterministic verification and repair
     ignore = {cp.path}
-    findings = await verify.verify(session, required, list(evidence.files_written), ignore=ignore)
+    contents: dict = {}
+    findings = await verify.verify(session, required, list(evidence.files_written), ignore=ignore, contents=contents)
     rounds = cp.get("repairs", 0)
     while verify.report(findings) and rounds < REPAIR_ROUNDS and has_time(share(WORK_RESERVE / 3)):
         rounds += 1
@@ -147,7 +168,9 @@ async def solve(session):
         except MODEL_ERRORS as exc:
             await session.log(f"OSIRIS: repair round failed ({_model_error(exc)})")
             break
-        findings = await verify.verify(session, required, list(evidence.files_written), ignore=ignore)
+        contents = {}
+        findings = await verify.verify(session, required, list(evidence.files_written), ignore=ignore,
+                                       contents=contents)
         await cp.save("verified", work=work, summary=summary, repairs=rounds, findings=findings)
     await cp.save("verified", work=work, summary=summary, repairs=rounds, findings=findings)
 
@@ -158,7 +181,9 @@ async def solve(session):
         record = evidence.digest() + (("\n" + engine.digest()) if engine and engine.digest() else "")
         review = (f"## Task\n{task}\n\n## Plan\n{plan}\n\n## The engineer's summary\n{summary}\n\n"
                   f"## Session record\n{record}\n\n## Deterministic file checks\n"
-                  f"{verify.report(findings) or 'every deliverable opened cleanly'}"
+                  f"{verify.report(findings) or 'every deliverable opened cleanly'}\n\n"
+                  f"## Deliverable contents (read back by deterministic readers; scripts were run)\n"
+                  f"{_contents(contents)}{REVIEW_REUSE}"
                   + POLICY.format(roles=", ".join(tri.active), briefs=tri.brief(("AEGIS", "OSIRIS"))))
         try:
             verdict = await agent(session, conversation(VERIFIER, session, review, mcp_text), readers,
@@ -184,7 +209,8 @@ async def solve(session):
     open_items = verify.report(findings)
     await cp.save("delivered", summary=summary, findings=findings)
     await session.log("OSIRIS: delivery " + ("with open findings" if open_items else "verified: every deliverable "
-                                              "opened cleanly"))
+                                              "opened cleanly")
+                      + f"; early checks {checks['early']} ({checks['early_findings']} with findings)")
     final = compose_final(summary or session.final_message, gaps, evidence)
     if open_items:
         final += "\n\nDeliverable checks still failing at delivery:\n" + open_items
@@ -195,11 +221,20 @@ WRITER_FOR = {"write_xlsx": ("xlsx", "xlsm"), "write_docx": ("docx",), "write_dx
               "package_zip": ("zip",)}
 
 
-def _focus_tools(box, required, files):
-    """Offers only the ANUBIS writers for the formats the task asks for (and inspect_file when the task has input
-    files): every tool spec is sent with every request, and a free-tier provider counts them against its
-    per-minute token limit. The model still chooses among the tools that fit the task."""
+COST_WORDS = re.compile(r"\bAPU\b|unit[- ]price|\bcost|\bprice|budget|precio|costo|presupuesto|\$|\bUSD\b|\bEUR\b",
+                        re.I)
+WORD = re.compile(r"[a-z]{4,}")
+CATALOG_DETAIL = 5
+
+
+def _focus_tools(box, required, files, task="", early=False):
+    """Dynamic tool selection. Every tool spec is sent with every request (and a free-tier provider counts it
+    against its token limits), so OSIRIS offers the ANUBIS writers only for the formats the task asks for,
+    inspect_file only when the task has input files, calculate_apu only when the task speaks of costs, and
+    (for the worker, whose writes are checked as they happen) no check_deliverable.
+    The model still chooses among the tools that fit the task."""
     exts = {p.rsplit(".", 1)[-1].lower() for p in required}
+    costs = bool(COST_WORDS.search(task or ""))
     full = box.specs
 
     def specs():
@@ -210,9 +245,70 @@ def _focus_tools(box, required, files):
                 continue
             if name == "inspect_file" and not files:
                 continue
+            if name == "calculate_apu" and not costs:
+                continue
+            if name == "check_deliverable" and early:
+                continue  # the worker's writes are checked as they happen (early validation)
             out.append(spec)
         return out
     box.specs = specs
+
+
+def _focus_catalog(engine, task):
+    """The PTAH catalog describes in full the calculations whose words best match the task, and lists the others
+    by name (all stay callable; a call with missing inputs is answered with the inputs it needs)."""
+    full = engine.catalog()
+    lines = full.splitlines()
+    if len(lines) <= CATALOG_DETAIL:
+        return
+    words = set(WORD.findall((task or "").lower()))
+    scored = sorted(((len(words & set(WORD.findall(line.lower().replace("_", " ")))), n) for n, line in enumerate(lines)),
+                    reverse=True)
+    keep = {n for score, n in scored[:CATALOG_DETAIL] if score > 0}
+    names = [line[2:].split(":", 1)[0] for n, line in enumerate(lines) if n not in keep and line.startswith("- ")]
+    text = "\n".join(line for n, line in enumerate(lines) if n in keep)
+    if names:
+        text += "\n- also available (inputs on request): " + ", ".join(names)
+    engine.catalog = lambda: text
+
+
+def _contents(contents: dict) -> str:
+    return "\n".join(f"- {p}: {c}" for p, c in contents.items() if c) or "(none read)"
+
+
+EARLY_TOOLS = {"write_file", "edit_file", "write_xlsx", "write_docx", "write_dxf", "build_ifc", "package_zip"}
+
+
+def _early_validation(session, box, required, checks):
+    """Early deliverable validation: right after a tool writes a required deliverable it is opened (a script is
+    run) and the result is added to that tool's reply, so a defect is fixed in the same turn instead of in a
+    later repair round, and the model needs no separate call to check it."""
+    run = box.run
+
+    async def checked(name, raw_arguments):
+        content, canonical = await run(name, raw_arguments)
+        if name not in EARLY_TOOLS or content.startswith("error"):
+            return content, canonical
+        try:
+            path = json.loads(canonical).get("path", "")
+        except (ValueError, AttributeError):
+            return content, canonical
+        match = next((r for r in required if path == r or path.endswith("/" + r)), None)
+        if not match or (name in ("write_file", "edit_file") and json.loads(canonical).get("append")):
+            return content, canonical
+        found: dict = {}
+        results = await verify.verify(session, {path: required[match]}, contents=found)
+        checks["early"] += 1
+        problems = results.get(path) or []
+        if problems:
+            checks["early_findings"] += 1
+            content += "\n[OSIRIS check of " + match + ": " + " | ".join(problems) + (
+                " (expected if it reads files not written yet)" if match.endswith(".py") else "") + "]"
+        else:
+            shown = found.get(path, "") if match.endswith(".py") else ""
+            content += f"\n[OSIRIS check of {match}: opens cleanly{'; ' + shown[-300:] if shown else ''}]"
+        return content, canonical
+    box.run = checked
 
 
 async def _any_present(session, required) -> bool:
