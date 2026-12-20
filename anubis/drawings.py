@@ -159,8 +159,22 @@ def read_dxf(data: bytes, max_texts: int = MAX_TEXTS) -> dict:
     units_code = int(_f((header.get("$INSUNITS") or [(70, "0")])[0][1]))
     counts, per_layer, texts, dims, lengths = {}, {}, [], [], {}
     xs, ys = [], []
+    poly = None  # an R12 POLYLINE being collected: [layer, closed, points]
     for e in out_ents:
         t = e["type"]
+        if t in ("VERTEX", "SEQEND"):
+            if poly is not None and t == "VERTEX":
+                vd = dict(e["codes"])
+                poly[2].append((_f(vd.get(10)), _f(vd.get(20))))
+                xs.append(poly[2][-1][0])
+                ys.append(poly[2][-1][1])
+            elif poly is not None:
+                seq = poly[2] + poly[2][:1] if poly[1] else poly[2]
+                plen = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(seq, seq[1:]))
+                if plen:
+                    lengths[poly[0]] = lengths.get(poly[0], 0.0) + plen
+                poly = None
+            continue
         d: dict = {}
         multi: dict = {}
         for c, v in e["codes"]:
@@ -183,6 +197,8 @@ def read_dxf(data: bytes, max_texts: int = MAX_TEXTS) -> dict:
             closed = int(_f(d.get(70))) & 1
             seq = pts + pts[:1] if closed else pts
             length = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(seq, seq[1:]))
+        elif t == "POLYLINE":
+            poly = [layer, int(_f(d.get(70))) & 1, []]
         elif t in ("CIRCLE", "ARC"):
             cx, cy, r = _f(d.get(10)), _f(d.get(20)), _f(d.get(40))
             xs += [cx - r, cx + r]
