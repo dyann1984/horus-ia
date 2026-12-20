@@ -21,6 +21,9 @@ class XLError(str):
 
 DIV0, VALUE, NAME, NA, REF, NUM = (XLError(x) for x in ("#DIV/0!", "#VALUE!", "#NAME?", "#N/A", "#REF!", "#NUM!"))
 MAX_RANGE = 100_000
+MAX_FORMULA = 8192
+MAX_NESTING = 64
+RISKY = re.compile(r"\||\b(?:CALL|REGISTER(?:\.ID)?|EXEC|WEBSERVICE|FILTERXML|HYPERLINK|RTD|INFO|DDE|IMPORT(?:DATA|XML|HTML|RANGE|FEED)|IMAGE)\s*\(", re.I)
 TOKEN = re.compile(r"""
     (?P<ws>\s+)
   | (?P<str>"(?:[^"]|"")*")
@@ -180,7 +183,7 @@ def _sumproduct(*ranges):
 
 class _Parser:
     def __init__(self, tokens, lookup):
-        self.t, self.i, self.lookup = tokens, 0, lookup
+        self.t, self.i, self.lookup, self.depth = tokens, 0, lookup, 0
 
     def peek(self):
         return self.t[self.i] if self.i < len(self.t) else (None, None)
@@ -254,6 +257,15 @@ class _Parser:
         return v
 
     def primary(self):
+        self.depth += 1
+        if self.depth > MAX_NESTING:
+            raise FormulaError(f"formula nested deeper than {MAX_NESTING}")
+        try:
+            return self._primary()
+        finally:
+            self.depth -= 1
+
+    def _primary(self):
         kind, val = self.take()
         if kind == "num":
             return float(val)
@@ -340,8 +352,15 @@ def _cmp(op, a, b):
     return {"=": a == b, "<>": a != b, "<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b}[op]
 
 
+def risky(formula: str) -> bool:
+    """DDE links and functions that reach outside the workbook (network, files, macros)."""
+    return bool(RISKY.search(re.sub(r'"(?:[^"]|"")*"', '""', formula)))
+
+
 def evaluate(formula: str, lookup):
     text = formula[1:] if formula.startswith("=") else formula
+    if len(text) > MAX_FORMULA:
+        raise FormulaError(f"formula longer than {MAX_FORMULA} characters")
     try:
         value = _Parser(tokenize(text), lookup).parse()
     except _Err as e:

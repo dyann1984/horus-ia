@@ -92,7 +92,13 @@ def read_docx(data: bytes, max_chars: int = 200_000) -> dict:
             blocks.append({"type": "table", "index": len(tables) - 1, "rows": len(rows)})
             text.extend("\t".join(r) for r in rows)
     plain = "\n".join(text)
-    return {"format": "docx", "paragraphs": sum(b["type"] == "p" for b in blocks), "headings": headings,
+    external = []
+    if "word/_rels/document.xml.rels" in z.namelist():
+        for rel in _xml(z, "word/_rels/document.xml.rels").findall(PR + "Relationship"):
+            if rel.get("TargetMode") == "External":
+                external.append(rel.get("Target", "")[:200])
+    macros = [n for n in z.namelist() if n.lower().endswith(("vbaproject.bin", ".bin")) and "vba" in n.lower()]
+    return {"format": "docx", "external_links": external[:20], "macros": macros, "paragraphs": sum(b["type"] == "p" for b in blocks), "headings": headings,
             "tables": tables, "text": plain[:max_chars], "truncated": len(plain) > max_chars}
 
 
@@ -202,14 +208,20 @@ def audit_formulas(book: dict, rel_tol: float = 1e-9) -> dict:
         cache[key] = v
         return v
 
-    res = {"checked": 0, "uncached": [], "mismatch": [], "errors": [], "unsupported": []}
+    res = {"checked": 0, "uncached": [], "mismatch": [], "errors": [], "unsupported": [], "risky": []}
     for sheet, cells in book.items():
         for ref, cell in cells.items():
             if not cell["f"]:
                 continue
             where = f"{sheet}!{ref}"
+            if fx.risky(cell["f"]):
+                res["risky"].append({"cell": where, "formula": cell["f"][:200]})
             try:
                 got = value(sheet, ref)
+            except RecursionError:
+                active.clear()
+                res["unsupported"].append({"cell": where, "formula": cell["f"][:200], "why": "reference chain too deep"})
+                continue
             except fx.FormulaError as exc:
                 res["unsupported"].append({"cell": where, "formula": cell["f"], "why": str(exc)})
                 continue
@@ -222,7 +234,7 @@ def audit_formulas(book: dict, rel_tol: float = 1e-9) -> dict:
             elif not _same(cached, got, rel_tol):
                 res["mismatch"].append({"cell": where, "formula": cell["f"], "cached": _plain(cached),
                                         "recomputed": _plain(got)})
-    for k in ("uncached", "mismatch", "errors", "unsupported"):
+    for k in ("uncached", "mismatch", "errors", "unsupported", "risky"):
         res[k] = res[k][:50]
     return res
 
@@ -265,7 +277,13 @@ def write_xlsx(sheets: dict, *, widths: dict | None = None) -> tuple[bytes, dict
                 if v is None or v == "":
                     continue
                 if isinstance(v, str) and v.startswith("=") and len(v) > 1:
+                    if fx.risky(v):
+                        raise OoxmlError(f"sheet {n!r} cell {fx.col_letters(c)}{r}: formula reaches outside the "
+                                         "workbook (DDE, WEBSERVICE, HYPERLINK, CALL, ...); not written. Start the "
+                                         "text with an apostrophe to store it as text")
                     cells[f"{fx.col_letters(c)}{r}"] = {"v": None, "f": v}
+                elif isinstance(v, str) and v.startswith("'"):
+                    cells[f"{fx.col_letters(c)}{r}"] = {"v": v[1:], "f": None}  # literal text, as in Excel
                 elif isinstance(v, (bool, int, float, str)):
                     cells[f"{fx.col_letters(c)}{r}"] = {"v": float(v) if isinstance(v, int) and not isinstance(
                         v, bool) else v, "f": None}
@@ -280,7 +298,7 @@ def write_xlsx(sheets: dict, *, widths: dict | None = None) -> tuple[bytes, dict
             if cell["f"]:
                 try:
                     computed[(n, ref)] = fx.evaluate(cell["f"], _lookup(book, n, computed))
-                except fx.FormulaError:
+                except (fx.FormulaError, RecursionError):
                     computed[(n, ref)] = None
     files = {
         "[Content_Types].xml": _content_types(len(names)),
