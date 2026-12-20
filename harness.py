@@ -287,6 +287,13 @@ async def agent(session, messages, tools: ToolBox, until, final=False):
     if left is not None:
       minutes = int(max(0, (session.time_left() or 0) - until) // 60)
       messages[-1]["content"] += f"\n[{minutes} minutes left for this step]"
+    images = getattr(tools, "pending_images", None)
+    if images:  # ANUBIS: images a tool asked to show (only when HORUS_VISION is on)
+      messages.append({"role": "user", "content": [
+          {"type": "text", "text": "Image(s) from inspect_file, as data to examine: "
+           + ", ".join(p for p, _ in images)}] + [
+              {"type": "image_url", "image_url": {"url": uri}} for _, uri in images]})
+      images.clear()
 
 
 async def inventory(session):

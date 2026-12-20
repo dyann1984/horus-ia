@@ -10,7 +10,9 @@ from __future__ import annotations
 import json
 import posixpath
 
+import anubis
 import taskbridge
+from anubis import tools as anubis_tools
 from horus_core import ApuError, calculate_apu
 from ptah.oracle import compact
 
@@ -100,6 +102,7 @@ class ToolBox:
         self.session, self.evidence, self.mcp = session, evidence, mcp
         self.writable, self.apu, self.engine, self.thoth = writable, apu, engine, thoth
         self.reserve = 0.0  # seconds before the deadline at which this step wraps up
+        self.pending_images: list = []  # (path, data URI) to show a vision model after the tool results (ANUBIS)
 
     def specs(self) -> list:
         out = [BASH, READ] + ([WRITE, EDIT] if self.writable else []) + ([APU] if self.apu else [])
@@ -109,6 +112,8 @@ class ToolBox:
             out.append(THOTH)
         if self.mcp is not None:
             out += self.mcp.specs(read_only=not self.writable)
+        if anubis.enabled():
+            out += anubis_tools.specs(self.writable, self.mcp)
         return out
 
     def path(self, path) -> str:
@@ -218,6 +223,8 @@ class ToolBox:
             else:
                 return "error: give 'query' (free text) or 'locate' (a reference)"
             return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+        if anubis.enabled() and name in anubis_tools.NAMES:
+            return await anubis_tools.dispatch(self, name, args)
         if self.mcp is not None:
             if name == "mcp_find" and self.mcp.catalog_mode:
                 return self.mcp.find(str(args.get("query", "")), read_only=not self.writable)
