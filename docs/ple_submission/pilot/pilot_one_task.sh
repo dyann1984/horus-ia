@@ -23,7 +23,7 @@ export PATH=$HOME/.local/bin:$PATH
 
 # 1. Gateway on 0.0.0.0 so verifier containers reach it through Docker's bridge (eval/README.md)
 uvx --from 'litellm[proxy]' litellm --config "$HERE/litellm_groq.yaml" --host 0.0.0.0 --port 4100 > "$OUT/gateway.log" 2>&1 &
-GW=$!; SAMPLER=; trap 'kill $GW $SAMPLER 2>/dev/null || true' EXIT
+GW=$!; SAMPLER=; trap 'kill $GW $SAMPLER 2>/dev/null || true; rm -f "$OUT/local.env"' EXIT
 UP=0
 for _ in $(seq 150); do curl -sf -o /dev/null -H "Authorization: Bearer $MODEL_PROXY_KEY" http://127.0.0.1:4100/v1/models && { UP=1; break; }; sleep 2; done
 [ "$UP" = 1 ] || { echo "gateway did not start in 5 min; see $OUT/gateway.log"; tail -20 "$OUT/gateway.log"; exit 69; }
@@ -55,8 +55,9 @@ cd "$KIT"
 START=$(date +%s)
 RC=0
 /workspaces/horus_campaign_lock.sh ple-pilot bash -c "
+  if [ '${SKIP_CHECK:-0}' = 1 ]; then echo 'kit check skipped: passed on this commit before (SKIP_CHECK=1)' > '$OUT/kit_check.log'; else
   uv run python -m kit check '$ENTRY' --env-file '$OUT/local.env' > '$OUT/kit_check.log' 2>&1;
-  echo kit_check_exit=\$? >> '$OUT/kit_check.log';
+  echo kit_check_exit=\$? >> '$OUT/kit_check.log'; fi;
   [ '${CHECK_ONLY:-0}' = 1 ] && exit 0;
   uv run python eval/run.py '$ENTRY' --tasks '$TASK' --env-file '$OUT/local.env' > '$OUT/run.log' 2>&1" || RC=$?
 END=$(date +%s)
@@ -72,4 +73,4 @@ RUN=$(ls -dt "$KIT"/runs/*/ 2>/dev/null | head -1)
   [ -n "$RUN" ] && cp "$RUN/results.json" "$OUT/results.json" && python3 -m json.tool "$OUT/results.json" | head -80
   uv run python -m kit artifacts "$ENTRY" 2>&1 | tail -40
 } | tee "$OUT/pilot_summary.txt"
-echo "pilot folder: $OUT (local.env holds secrets: delete it when done)"
+echo "pilot folder: $OUT (local.env is deleted on exit)"
