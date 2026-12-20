@@ -1,0 +1,95 @@
+{
+  "anubis": {
+    "xlsx": {
+      "formulas": 7,
+      "cached": 7,
+      "uncached": []
+    },
+    "ifc": {
+      "status": "PASS",
+      "elements": {
+        "IFCWALL": 2,
+        "IFCCOLUMN": 1,
+        "IFCBEAM": 1,
+        "IFCFOOTING": 1,
+        "IFCSLAB": 1
+      },
+      "storeys": 2,
+      "findings": []
+    },
+    "zip": {
+      "gate6": "PASS",
+      "members": {
+        "calculos/apu.xlsx": "PASS",
+        "modelo/estructura.ifc": "PASS"
+      }
+    }
+  },
+  "openpyxl": {
+    "version": "3.1.5",
+    "cached_values": {
+      "E2": 1120,
+      "E3": 210,
+      "E4": 322,
+      "E5": 9,
+      "E6": 1661,
+      "E7": 199.32,
+      "E8": 1860.32
+    },
+    "all_match": true
+  },
+  "ifcopenshell": {
+    "version": "0.9.0.post1",
+    "schema": "IFC4",
+    "projects": 1,
+    "elements": [
+      "IfcBeam:B1",
+      "IfcColumn:C1",
+      "IfcFooting:F1",
+      "IfcSlab:S1",
+      "IfcWall:W1",
+      "IfcWall:W2"
+    ],
+    "contained": {
+      "B1": "N+0.00",
+      "C1": "N+0.00",
+      "F1": "N+0.00",
+      "S1": "N+3.00",
+      "W1": "N+0.00",
+      "W2": "N+0.00"
+    },
+    "bbox_m": {
+      "B1": [
+        6.0,
+        0.25,
+        0.5
+      ],
+      "C1": [
+        0.3,
+        0.3,
+        3.0
+      ],
+      "F1": [
+        0.9,
+        0.9,
+        0.6
+      ],
+      "S1": [
+        6.0,
+        4.0,
+        0.15
+      ],
+      "W1": [
+        6.0,
+        0.2,
+        3.0
+      ],
+      "W2": [
+        4.0,
+        0.2,
+        3.0
+      ]
+    },
+    "schema_validation_issues": []
+  }
+}
