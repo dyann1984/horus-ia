@@ -19,7 +19,9 @@ import asyncio
 import json
 import re
 
+import anubis
 import taskbridge
+from anubis import mcpx
 
 RESULT_CHARS = 20_000
 DIRECT_SCHEMA_CHARS = 40_000
@@ -141,6 +143,8 @@ class MCPHub:
         self.direct: list = []  # function names exposed directly
         self.catalog_mode = False
         self._spills = 0
+        self._blobs = [0]
+        self.resource_servers: dict = {}  # server name -> client, for servers declaring resources
 
     async def connect(self) -> None:
         for spec in self.session.mcp_servers:
@@ -149,7 +153,7 @@ class MCPHub:
                 continue
             client = taskbridge.MCPClient(self.session, spec["url"], client="horus", timeout_sec=CONNECT_TIMEOUT)
             try:
-                await asyncio.wait_for(client.initialize(), CONNECT_TIMEOUT)
+                init = await asyncio.wait_for(client.initialize(), CONNECT_TIMEOUT)
                 found = await asyncio.wait_for(client.list_tools(), CONNECT_TIMEOUT)
             except taskbridge.Cancelled:
                 raise
@@ -160,6 +164,8 @@ class MCPHub:
             for tool in found:
                 self.tools[safe_name(name, tool["name"], self.tools)] = (client, name, tool)
             self.servers[name] = len(found)
+            if anubis.enabled() and isinstance(init, dict) and (init.get("capabilities") or {}).get("resources") is not None:
+                self.resource_servers[name] = client
             await self.session.log(f"MCP server {name}: {len(found)} tools")
 
     def tool_names(self) -> list:
@@ -263,13 +269,20 @@ class MCPHub:
                 args = json.loads(args) if args.strip() else {}
             except ValueError:
                 return "error: arguments must be a JSON object"
-        problems = validate_args(tool.get("inputSchema") or {}, args)
+        advanced = anubis.enabled()
+        problems = (mcpx.validate(tool.get("inputSchema") or {}, args) if advanced and isinstance(args, dict)
+                    else validate_args(tool.get("inputSchema") or {}, args))
         if problems:
             return "error: " + "; ".join(problems)
         left = self.session.time_left()
         client.timeout_sec = int(max(10, min(CALL_TIMEOUT, (left - 30) if left is not None else CALL_TIMEOUT)))
         try:
-            result = await asyncio.wait_for(client.call_tool(tool["name"], args), client.timeout_sec + 15)
+            if advanced:
+                result = await mcpx.call_with_retry(client, tool["name"], args, read_only=is_read_only(tool),
+                                                    timeout=client.timeout_sec + 15)
+                result = await mcpx.save_blobs(self.session, result, self._blobs)
+            else:
+                result = await asyncio.wait_for(client.call_tool(tool["name"], args), client.timeout_sec + 15)
         except taskbridge.Cancelled:
             raise
         except asyncio.TimeoutError:
@@ -277,6 +290,32 @@ class MCPHub:
         except (taskbridge.TaskError, RuntimeError, ValueError, KeyError, TypeError) as exc:
             return f"error: {type(exc).__name__}: {str(exc)[:500]}"
         return await self.fit(format_result(result))
+
+    async def resources(self, server: str = "", uri: str = "") -> str:
+        """Lists the resources of servers that declare them, or reads one resource (ANUBIS)."""
+        if not self.resource_servers:
+            return "error: no MCP server of this task offers resources"
+        try:
+            if uri:
+                names = [server] if server in self.resource_servers else list(self.resource_servers)
+                last = ""
+                for name in names:
+                    try:
+                        return await self.fit(await mcpx.read_resource(self.session, self.resource_servers[name], uri,
+                                                                       self._blobs))
+                    except (taskbridge.TaskError, RuntimeError, ValueError, KeyError, TypeError) as exc:
+                        last = f"{type(exc).__name__}: {str(exc)[:300]}"
+                return f"error: resource {uri!r} could not be read ({last})"
+            out = []
+            for name, client in self.resource_servers.items():
+                if server and name != server:
+                    continue
+                out.append(f"{name}: {mcpx.describe(await mcpx.list_resources(client))}")
+            return await self.fit("\n".join(out) or f"error: no server named {server!r} offers resources")
+        except taskbridge.Cancelled:
+            raise
+        except (taskbridge.TaskError, RuntimeError, ValueError, KeyError, TypeError) as exc:
+            return f"error: {type(exc).__name__}: {str(exc)[:300]}"
 
     async def fit(self, text: str) -> str:
         """Clips long results for the conversation, saving the full text in the task container."""
