@@ -26,3 +26,5 @@ env:
   REASONING_EFFORT: "low"
   MAX_OUTPUT_TOKENS: "8000"
   HORUS_COMPACT_CHARS: "16000"
+  # Mission 019: no request may ask for more than this many tokens per minute (prompt + reply allowance).
+  HORUS_TPM_LIMIT: "8000"

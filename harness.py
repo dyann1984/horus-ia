@@ -14,6 +14,7 @@
 
 # Modified for HORUS IA / ANURYX SYSTEMS, 2026 (KHEPRI-1: streaming, MCP,
 # adaptive role routing, per-task evidence, error isolation, honest final message).
+# SPHINX recovery (mission 019): token governor, delivery gate, OSIRIS savings.
 
 """HORUS plan-work-verify harness with adaptive role activation.
 
@@ -27,11 +28,15 @@ instead of whole transcripts, so roles never chat with each other):
 3. OSIRIS (no model): checks that every file the worker wrote exists, non-empty.
 4. AEGIS verifier (read-only, fresh context): PASS or a list of gaps, sent back
    to the worker for bounded fix rounds while time remains.
+5. SPHINX (no model): every request is measured and fitted before it is sent
+   (HORUS_TPM_LIMIT), and a file the task requires counts as delivered only when
+   it was found and opened; otherwise the worker is sent back to create it.
 
 Any failure of the planner or verifier degrades the run instead of ending it.
 """
 
 import asyncio
+import json
 import os
 import re
 import shlex
@@ -47,6 +52,10 @@ from horus_tools import ToolBox
 from ptah.aegis import deliverable_integrity
 from ptah.deliverables import BINARY_EXT, binary_integrity
 from ptah.oracle import Engine
+from sphinx import delivery
+from sphinx.focus import (GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SPILL_DIR, clip_result, failed_generation, focus,
+                          salvage_calls)
+from sphinx.governor import DAILY, TOO_LARGE, Governor, RequestTooLarge
 from thoth import Thoth, citations
 
 MODEL = os.environ.get("MODEL_NAME", "")
@@ -70,6 +79,12 @@ CALL_TIMEOUT = 1800
 COMPACT_CHARS = int(os.environ.get("HORUS_COMPACT_CHARS", "60000"))
 KEEP_RECENT = 4
 COMPACT_HEAD, COMPACT_TAIL = 1200, 400
+# Mission 019: with a tokens-per-minute limit every request pays for its history, so new tool results are short.
+TPM_RESULT_CHARS = 3000
+TPM_PLAN_CHARS = 1800
+TPM_MCP_CHARS = 2500
+RECOVERY_ROUNDS = 3
+MODEL_ERRORS = (openai.APIError, StreamCut, StreamBadRequest, RequestTooLarge)
 COMPACT_NOTE = "\n[... {n} characters cut by HORUS context compaction; run the tool again if you need them ...]\n"
 
 _client = None
@@ -79,7 +94,9 @@ def get_client():
     """The model client, created on first use (tests inject their own)."""
     global _client
     if _client is None:
-        _client = openai.AsyncOpenAI(max_retries=2, timeout=CALL_TIMEOUT)
+        # Under a token limit the SDK must not repeat a refused request by itself: the harness builds a smaller one.
+        retries = 0 if Governor().on else 2
+        _client = openai.AsyncOpenAI(max_retries=retries, timeout=CALL_TIMEOUT)
     return _client
 
 
@@ -138,14 +155,30 @@ def marked(messages):
   return out
 
 
-async def recover(session, messages, exc, waits, until):
+async def recover(session, messages, exc, waits, until, gov=None, fitted=None):
   """Returns True to retry a failed model call (after shortening or waiting)."""
   status = getattr(exc, "status_code", None)
+  if GENERATION_FAILED.search(str(exc)):  # the model emitted a malformed tool call; a new sample usually works
+    if next(waits, None) is None:
+      return False
+    await session.log("model produced an unparsable tool call; asking again")
+    return True
+  if gov is not None and fitted is not None and (status == 413 or TOO_LARGE.search(str(exc))):
+    # A size refusal: the same content is never sent again; the next request is rebuilt smaller.
+    again = gov.refusal(fitted, str(exc))
+    await session.log(f"request refused for its size (about {fitted.total} tokens): "
+                      + (f"rebuilding it under {gov.ceiling}" if again else "no smaller useful request exists"))
+    return again
   if status == 400 and CONTEXT_FULL.search(str(exc)):
     return await shorten(session, messages)
   if status == 400 and await drop_unsupported(session, messages, str(exc)):
     return True
+  if status == 429 and gov is not None and gov.on and DAILY.search(str(exc)):
+    await session.log("daily quota of the model used up; not retried")
+    return False
   wait = next(waits, None)
+  if gov is not None and gov.on and wait is not None and status == 429:
+    wait = max(wait, gov.note_wait(str(exc)))
   if wait is None or not (status is None or status in (408, 409, 429) or status >= 500):
     return False
   left = session.time_left()
@@ -220,16 +253,44 @@ def conversation(system, session, prompt, mcp_text=""):
           {"role": "user", "content": prompt}]
 
 
-async def agent(session, messages, tools: ToolBox, until, final=False):
-  """Runs the tool-calling loop until the model answers; wraps up `until` s before the deadline."""
+async def agent(session, messages, tools: ToolBox, until, final=False, gov=None, attest=None):
+  """Runs the tool-calling loop until the model answers; wraps up `until` s before the deadline.
+
+  `gov` fits every request to the token limit. `attest(text)` turns an answer of the model into the message the
+  files on disk support; without it the text is taken as it is.
+  """
   nudges, head, waits = 0, "", iter(RETRY_WAITS)
   tools.reserve = until
   specs = tools.specs()
+  names = {s.get("function", {}).get("name") for s in specs}
+  gov = gov or Governor()
+  hint = None  # the one-off note after a malformed tool call; removed once a call succeeds
+
+  async def publish(text):
+    session.final_message = await attest(text) if attest else text
+
   while True:
     left = session.time_left()
     wrap_up = left is not None and left < until
     if wrap_up and messages[-1:] != [WRAP_UP]:
       messages.append(dict(WRAP_UP))
+    cut_chars = compact_history(messages)
+    if cut_chars:
+      await session.log(f"context compaction: {cut_chars} characters of old tool output cut")
+    fitted = gov.fit(messages, specs, MAX_OUTPUT_TOKENS)
+    if fitted.steps:
+      await session.log(f"token governor: about {fitted.prompt}+{fitted.max_output} of {gov.ceiling} tokens; "
+                        + ", ".join(fitted.steps))
+    pause = gov.wait_for(fitted.total)
+    if pause > 0:
+      if left is not None and pause > left - (5 if wrap_up else until):
+        if wrap_up:
+          return visible(head)  # no room for one more request before the deadline
+        await asyncio.sleep(max(0.0, left - until))
+        continue
+      gov.stats["paced_sec"] += pause
+      await asyncio.sleep(pause)
+      left = session.time_left()
     if left is None:
       timeout = CALL_TIMEOUT
     elif wrap_up:
@@ -237,26 +298,40 @@ async def agent(session, messages, tools: ToolBox, until, final=False):
     else:
       timeout = left - until
     reply = Reply()
-    cut_chars = compact_history(messages)
-    if cut_chars:
-      await session.log(f"context compaction: {cut_chars} characters of old tool output cut")
-    request = dict(model=MODEL, messages=marked(messages), tool_choice="none" if wrap_up else "auto",
-                   reasoning_effort=EFFORT, max_completion_tokens=MAX_OUTPUT_TOKENS)
-    if specs:
-      request["tools"] = specs
+    request = dict(model=MODEL, messages=marked(fitted.messages), tool_choice="none" if wrap_up else "auto",
+                   reasoning_effort=EFFORT, max_completion_tokens=fitted.max_output)
+    if fitted.tools:
+      request["tools"] = fitted.tools
+    booked = gov.reserve(fitted.total)
     try:
       await asyncio.wait_for(complete(get_client(), reply, **request), timeout)
     except asyncio.TimeoutError:
       if wrap_up:
         partial = visible(head + reply.text)
         if final and partial:
-          session.final_message = partial
+          await publish(partial)
         return partial
       continue  # the step's own deadline passed: the next turn wraps up
     except (openai.APIError, StreamCut, StreamBadRequest) as exc:
-      if await recover(session, messages, exc, waits, until):
-        continue
-      raise
+      if getattr(exc, "status_code", None) in (400, 413, 429) and not GENERATION_FAILED.search(str(exc)):
+        gov.release(booked)  # refused before running
+      malformed = bool(GENERATION_FAILED.search(str(exc)))
+      raw = failed_generation(exc) if malformed else ""
+      salvaged = salvage_calls(raw, names) if raw else {}
+      if not salvaged:
+        if malformed and hint is None:
+          hint = {"role": "user", "content": GENERATION_HINT}
+          messages.append(hint)
+        if await recover(session, messages, exc, waits, until, gov, fitted):
+          continue
+        raise
+      reply = Reply()
+      reply.calls, reply.finish = salvaged, "tool_calls"
+      await session.log(f"malformed tool call salvaged ({', '.join(c['name'] for c in salvaged.values())})")
+    if hint is not None:
+      messages.remove(hint)
+      hint = None
+    gov.settle(booked, reply.usage, fitted.prompt)
     waits = iter(RETRY_WAITS)
     if reply.usage:
       details = getattr(reply.usage, "prompt_tokens_details", None)
@@ -264,8 +339,8 @@ async def agent(session, messages, tools: ToolBox, until, final=False):
                           getattr(details, "cached_tokens", 0) or 0)
     cut = reply.finish == "length"
     text = visible(head + reply.text)
-    if final and text:
-      session.final_message = text
+    if final and text and (wrap_up or not reply.calls):
+      await publish(text)
     turn = {k: v for k, v in reply.message().items() if k not in DROPPED}
     calls = turn.get("tool_calls") or []
     if wrap_up or not calls:
@@ -283,6 +358,9 @@ async def agent(session, messages, tools: ToolBox, until, final=False):
     for call in calls:
       fn = call["function"]
       content, fn["arguments"] = await tools.run(fn.get("name", ""), fn.get("arguments"))
+      if gov.on:
+        gov.results = getattr(gov, "results", 0) + 1
+        content = await clip_result(session, content, TPM_RESULT_CHARS, gov.results)
       messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
     if left is not None:
       minutes = int(max(0, (session.time_left() or 0) - until) // 60)
@@ -432,41 +510,89 @@ async def solve(session):
   started = time.monotonic()
   evidence = Evidence()  # per-task working memory; dropped when solve returns
   task = session.instruction
+  gov = Governor()
   files = await inventory(session)
+  known = [p for _, p in files]
+  required = delivery.required_files(task, known)
+  if required:
+    await session.log(f"SPHINX: {len(required)} deliverable(s) named, {sum(i.firm for i in required)} required")
+
+  async def look():
+    """What is on disk now: the evidence every statement about deliverables rests on."""
+    found = await discover(session, (time.monotonic() - started) / 60) if required else {}
+    return await delivery.inspect(session, required, list(dict.fromkeys(list(found) + list(evidence.files_written))),
+                                  task)
+
+  async def attest(text):
+    return delivery.statement(text, await look(), known + list(evidence.files_written))
+
   hub = MCPHub(session)
   if session.mcp_servers:
     await hub.connect()
   tri = triage(task, files, hub.tool_names())
-  hub.select(task, tri.active)
+  if gov.on:
+    hub.select(task, tri.active, TPM_MCP_CHARS)
+  else:
+    hub.select(task, tri.active)
   await session.log(f"triage: tier={tri.tier} roles={','.join(tri.active)} mcp_tools={len(hub.tools)}")
-  mcp_text = hub.prompt()
+  mcp_text = hub.prompt(TPM_MCP_CHARS) if gov.on else hub.prompt()
   use_apu = "MIDAS" in tri.active
   engine = Engine(tri.active, tri.tier, session.time_left)  # per-task ORACLE engine; dropped with this call
   if not engine.allowed:
     engine = None
+  if gov.on:
+    use_apu = focus(engine, task) and use_apu
   thoth = Thoth(session, files)  # V4: per-task evidence index, built on first use; dropped with this call
   readers = ToolBox(session, evidence, hub, writable=False, apu=use_apu, engine=engine, thoth=thoth)
   workers = ToolBox(session, evidence, hub, writable=True, apu=use_apu, engine=engine, thoth=thoth)
   policy = POLICY.format(roles=", ".join(tri.active), briefs=tri.brief()) + (PTAH_POLICY if engine else "")
+  gov.task, gov.optional_text = task, [tri.brief(), PTAH_POLICY]
+  if gov.on:
+    try:
+      gov.task_file = f"{SPILL_DIR}/task.txt"
+      await session.write_file(gov.task_file, task)
+    except taskbridge.TaskError:
+      gov.task_file = ""
 
   plan = ""
   try:
-    plan = await agent(session, conversation(PLANNER, session, task + policy, mcp_text), readers,
-                       until(1 - tri.plan_share))
-  except (openai.APIError, StreamCut, StreamBadRequest) as exc:
+    plan = await agent(session, conversation(PLANNER, session, task + policy + (PLAN_LIMIT if gov.on else ""),
+                                             mcp_text), readers, until(1 - tri.plan_share), gov=gov)
+    if gov.on and len(plan) > TPM_PLAN_CHARS:
+      plan = plan[:TPM_PLAN_CHARS].rsplit("\n", 1)[0] + "\n[... plan cut]"
+  except MODEL_ERRORS as exc:
     await session.log(f"planner unavailable ({type(exc).__name__}); working without a plan")
   await session.log("planning stage complete")
 
   work = conversation(WORKER, session, f"{task}{policy}\n\n## Plan\n{plan or '(no plan: inspect the files first)'}",
                       mcp_text)
   try:
-    summary = await agent(session, work, workers, until(CHECK_SHARE), final=True)
-  except (openai.APIError, StreamCut, StreamBadRequest) as exc:
-    if not session.final_message and not evidence.files_written:
+    summary = await agent(session, work, workers, until(CHECK_SHARE), final=True, gov=gov, attest=attest)
+  except MODEL_ERRORS as exc:
+    state = await look()
+    if not session.final_message and not evidence.files_written and not any(i.path for i in state):
       raise  # nothing produced: let the evaluator count the task as not started and run it again
     await session.log(f"worker stopped ({type(exc).__name__}); delivering what exists")
-    return compose_final(session.final_message, "", evidence)
+    return delivery.statement(compose_final(session.final_message if not required else "", "", evidence), state,
+                              known + list(evidence.files_written))
   gaps = ""
+
+  async def deliver(summary, reserve):
+    """Sends the worker back while a required file is missing or does not open (bounded rounds)."""
+    for n in range(RECOVERY_ROUNDS):
+      state = await look()
+      if not delivery.failures(state) or not time_for(reserve):
+        break
+      await session.log(f"SPHINX: recovery round {n + 1}: {len(delivery.failures(state))} deliverable(s) missing or invalid")
+      work.append({"role": "user", "content": delivery.repair_request(state)})
+      try:
+        summary = await agent(session, work, workers, reserve, final=True, gov=gov, attest=attest) or summary
+      except MODEL_ERRORS as exc:
+        await session.log(f"recovery round failed ({type(exc).__name__})")
+        break
+    return summary
+
+  summary = await deliver(summary, until(CHECK_SHARE / 2))
   for _ in range(tri.fix_rounds):
     if not time_for(until(CHECK_SHARE / 2)):
       break
@@ -476,10 +602,11 @@ async def solve(session):
     record = evidence.digest() + (("\n" + engine.digest()) if engine and engine.digest() else "")
     review = (f"## Task\n{task}\n\n## Plan\n{plan}\n\n## The engineer's summary\n{summary}\n\n"
               f"## Session record\n{record}{check_policy}")
+    gov.optional_text = [tri.brief(("AEGIS", "OSIRIS")), PTAH_POLICY, f"## Plan\n{plan}"]
     try:
       verdict = await agent(session, conversation(VERIFIER, session, review, mcp_text), readers,
-                            until(CHECK_SHARE / 2))
-    except (openai.APIError, StreamCut, StreamBadRequest) as exc:
+                            until(CHECK_SHARE / 2), gov=gov)
+    except MODEL_ERRORS as exc:
       await session.log(f"verifier unavailable ({type(exc).__name__}); review not completed")
       break
     await session.log("verification stage complete")
@@ -495,15 +622,23 @@ async def solve(session):
     work.append({"role": "user", "content": f"A reviewer checked your files and found these gaps:\n{verdict}\n\n"
                  "Fix them, then reply with your updated summary."})
     try:
-      fixed = await agent(session, work, workers, WRAP_UP_SEC, final=True)
-    except (openai.APIError, StreamCut, StreamBadRequest) as exc:
+      gov.optional_text = [tri.brief(), PTAH_POLICY]
+      fixed = await agent(session, work, workers, WRAP_UP_SEC, final=True, gov=gov, attest=attest)
+    except MODEL_ERRORS as exc:
       await session.log(f"fix round failed ({type(exc).__name__})")
       break
     summary = fixed or summary
     # The fix round answered these gaps; a later review may reopen them. Answered is not verified,
     # so nothing is claimed as verified either way.
     gaps = ""
-  return compose_final(summary or session.final_message, gaps, evidence)
+  if required:  # a fix round may have removed or broken a file
+    gov.optional_text = [tri.brief(), PTAH_POLICY]
+    summary = await deliver(summary, WRAP_UP_SEC)
+  state = await look()
+  if gov.on:
+    await session.log("token governor: " + json.dumps(gov.stats))
+  answer = summary if required else summary or session.final_message
+  return delivery.statement(compose_final(answer, gaps, evidence), state, known + list(evidence.files_written))
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ from __future__ import annotations
 import io
 import re
 import zipfile
+import zlib
 import xml.etree.ElementTree as ET
 
 PASS, FAIL, UNKNOWN = "PASS", "FAIL", "UNKNOWN"
@@ -57,7 +58,7 @@ def _open_zip(data: bytes, findings, statuses):
         findings.append(f"unsafe member paths: {bad[:5]}")
     try:
         broken = z.testzip()
-    except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
+    except (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError, NotImplementedError) as exc:
         broken = f"({exc})"
     if broken:
         statuses.append(FAIL)

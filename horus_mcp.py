@@ -182,12 +182,12 @@ class MCPHub:
             scores[fname] = len(words & tw) * 2 + sum(h in text for h in hints) + (0.5 if is_read_only(tool) else 0)
         return scores
 
-    def select(self, instruction: str, roles=()) -> None:
+    def select(self, instruction: str, roles=(), schema_chars: int = DIRECT_SCHEMA_CHARS) -> None:
         """Chooses direct vs catalog exposure, ranking tools by relevance to the task."""
         if not self.tools:
             return
         functions = [self._function(n) for n in self.tools]
-        if len(functions) <= MAX_DIRECT and len(json.dumps(functions)) <= DIRECT_SCHEMA_CHARS:
+        if len(functions) <= MAX_DIRECT and len(json.dumps(functions)) <= schema_chars:
             self.direct, self.catalog_mode = list(self.tools), False
             return
         scores = self.relevance(instruction, roles)
@@ -196,7 +196,7 @@ class MCPHub:
         size = 0
         for n in ranked[:TOP_K]:
             size += len(json.dumps(self._function(n)))
-            if size > DIRECT_SCHEMA_CHARS:
+            if size > schema_chars:
                 break
             self.direct.append(n)
 
@@ -217,7 +217,7 @@ class MCPHub:
             ]
         return out
 
-    def prompt(self) -> str:
+    def prompt(self, catalog_chars: int = CATALOG_CHARS) -> str:
         if not self.tools:
             return ""
         if not self.catalog_mode:
@@ -227,8 +227,8 @@ class MCPHub:
         for fname, (_, server, _) in self.tools.items():
             by_server.setdefault(server, []).append(fname)
         listing = "\n".join(f"{s}: {', '.join(names)}" for s, names in by_server.items())
-        if len(listing) > CATALOG_CHARS:
-            listing = listing[:CATALOG_CHARS] + "\n[... more tools: search them with mcp_find]"
+        if len(listing) > catalog_chars:
+            listing = listing[:catalog_chars] + "\n[... more tools: search them with mcp_find]"
         return ("\n\nThe task also offers its own application tools. The most relevant are callable directly; for "
                 "the others call mcp_find to see parameters, then mcp_call.\n" + listing)
 
