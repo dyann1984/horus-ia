@@ -1,0 +1,474 @@
+{
+ "requests": [
+  {
+   "estimated_prompt": 2893,
+   "max_out": 4307,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 4137,
+   "completion": 50,
+   "seconds": 0.34,
+   "cached": 2048,
+   "calls": [
+    [
+     "thoth_search",
+     "{\"locate\":\"project specification\",\"query\":\"beam deflection limit clause\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 3671,
+    "remaining-requests": 55
+   }
+  },
+  {
+   "estimated_prompt": 4409,
+   "max_out": 2791,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 400,
+   "error": "Error code: 400 - {'error': {'message': \"'messages.2' : for 'role:assistant' the following must be satisfied[('messages.2' : property 'reasoning_content' is uns"
+  },
+  {
+   "estimated_prompt": 4396,
+   "max_out": 2804,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2152,
+   "completion": 47,
+   "seconds": 0.38,
+   "cached": null,
+   "calls": [
+    [
+     "bash",
+     "{\"command\":\"ls -R /filesystem/pump_station_k7\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 5570,
+    "remaining-requests": 54
+   }
+  },
+  {
+   "estimated_prompt": 4474,
+   "max_out": 2726,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2192,
+   "completion": 40,
+   "seconds": 0.4,
+   "cached": null,
+   "calls": [
+    [
+     "bash",
+     "{\"command\":\"ls -R /filesystem/pump_station_k7\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 5753,
+    "remaining-requests": 53
+   }
+  },
+  {
+   "estimated_prompt": 4552,
+   "max_out": 2648,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2232,
+   "completion": 44,
+   "seconds": 0.48,
+   "cached": null,
+   "calls": [
+    [
+     "bash",
+     "{\"command\":\"find /filesystem/pump_station_k7 -maxdepth 2 -type f -print\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 3729,
+    "remaining-requests": 52
+   }
+  },
+  {
+   "estimated_prompt": 4640,
+   "max_out": 2560,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2280,
+   "completion": 43,
+   "seconds": 1.23,
+   "cached": 2048,
+   "calls": [
+    [
+     "bash",
+     "{\"command\":\"sed -n '1,200p' /filesystem/pump_station_k7/task.md\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 5446,
+    "remaining-requests": 51
+   }
+  },
+  {
+   "estimated_prompt": 4733,
+   "max_out": 2467,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2328,
+   "completion": 39,
+   "seconds": 0.39,
+   "cached": null,
+   "calls": [
+    [
+     "bash",
+     "{\"command\":\"find /filesystem/pump_station_k7 -type f\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 5301,
+    "remaining-requests": 50
+   }
+  },
+  {
+   "estimated_prompt": 4812,
+   "max_out": 2388,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2369,
+   "completion": 61,
+   "seconds": 0.54,
+   "cached": null,
+   "calls": [
+    [
+     "bash",
+     "{\"command\":\"ls -R /filesystem/pump_station_k7\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 5588,
+    "remaining-requests": 49
+   }
+  },
+  {
+   "estimated_prompt": 4891,
+   "max_out": 2309,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2409,
+   "completion": 35,
+   "seconds": 0.35,
+   "cached": null,
+   "calls": [
+    [
+     "bash",
+     "{\"command\":\"ls -R /filesystem\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 5530,
+    "remaining-requests": 48
+   }
+  },
+  {
+   "estimated_prompt": 4957,
+   "max_out": 2243,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2444,
+   "completion": 59,
+   "seconds": 0.33,
+   "cached": 2304,
+   "calls": [
+    [
+     "bash",
+     "{\"command\":\"cat /filesystem/pump_station_k7/task.md\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 5495,
+    "remaining-requests": 47
+   }
+  },
+  {
+   "estimated_prompt": 5038,
+   "max_out": 2162,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2484,
+   "completion": 53,
+   "seconds": 0.33,
+   "cached": 2304,
+   "calls": [
+    [
+     "bash",
+     "{\"command\":\"find /filesystem -maxdepth 3 -type f -exec ls -l {} \\\\;\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 5477,
+    "remaining-requests": 46
+   }
+  },
+  {
+   "estimated_prompt": 5125,
+   "max_out": 2075,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2533,
+   "completion": 43,
+   "seconds": 0.34,
+   "cached": 2304,
+   "calls": [
+    [
+     "bash",
+     "{\"command\":\"find /filesystem -type f | wc -l\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 5189,
+    "remaining-requests": 45
+   }
+  },
+  {
+   "estimated_prompt": 5198,
+   "max_out": 2002,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2573,
+   "completion": 58,
+   "seconds": 0.36,
+   "cached": 2304,
+   "calls": [
+    [
+     "bash",
+     "{\"command\":\"find / -type f -name \\\"*.md\\\" 2\\u003e/dev/null | head\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 5374,
+    "remaining-requests": 44
+   }
+  },
+  {
+   "estimated_prompt": 4923,
+   "max_out": 2277,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2450,
+   "completion": 146,
+   "seconds": 0.46,
+   "cached": 2048,
+   "calls": [
+    [
+     "ptah_calc",
+     "{\"calc\":\"beam\",\"inputs\":{\"E\":200000000000,\"I\":0.00008,\"L\":6,\"w\":12000}}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 5492,
+    "remaining-requests": 43
+   }
+  }
+ ],
+ "tool_results": [
+  [
+   "thoth_search",
+   "{\"reference\":\"project specification\",\"found\":false,\"reason\":\"its words do not appear together in the task documents\"}"
+  ],
+  [
+   "bash",
+   "exit code 0\nok"
+  ],
+  [
+   "bash",
+   "exit code 0\nok"
+  ],
+  [
+   "bash",
+   "exit code 0\nok"
+  ],
+  [
+   "bash",
+   "exit code 0\nok"
+  ],
+  [
+   "bash",
+   "exit code 0\nok"
+  ],
+  [
+   "bash",
+   "exit code 0\nok"
+  ],
+  [
+   "bash",
+   "exit code 0\nok"
+  ],
+  [
+   "bash",
+   "exit code 0\nok"
+  ],
+  [
+   "bash",
+   "exit code 0\nok"
+  ],
+  [
+   "bash",
+   "exit code 0\nok"
+  ],
+  [
+   "bash",
+   "exit code 0\n"
+  ],
+  [
+   "ptah_calc",
+   "error: UnitError: L: a unit is required (expected m)\nbeam: beam reactions, shear, moment, deflection (any supports). Inputs: L, EI?, supports [{x, type pin|roller|fixed}], loads [{type point: x, P | udl: w, a?, b? | linear: w1, w2, a, b | moment: x, M (ccw +)}"
+  ]
+ ],
+ "governor": {
+  "requests": 15,
+  "reduced": 2,
+  "refusals": 0,
+  "peak_total": 7200,
+  "paced_sec": 777.2674360150004
+ },
+ "limit": 8000,
+ "final": "",
+ "error": "RequestTooLarge: request budget of this check used up"
+}

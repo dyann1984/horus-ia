@@ -505,6 +505,7 @@ class Focus(unittest.IsolatedAsyncioTestCase):
         for n in engine.allowed:
             out, _ = await box.run("ptah_calc", json.dumps({"calc": n}))
             self.assertIn(CALCS[n].inputs, out)
+            self.assertFalse(out.startswith("error:"))  # asking is not a mistake
         out, _ = await box.run("ptah_calc", json.dumps({"calc": "ideal_gas", "inputs": {}}))
         self.assertIn("Inputs:", out)
         out, _ = await box.run("ptah_calc", json.dumps({"calc": "beam", "inputs": {"span": 6}}))

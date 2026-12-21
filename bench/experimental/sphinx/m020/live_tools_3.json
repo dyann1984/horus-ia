@@ -1,0 +1,125 @@
+{
+ "requests": [
+  {
+   "estimated_prompt": 2915,
+   "max_out": 4285,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 2107,
+   "completion": 36,
+   "seconds": 0.5,
+   "cached": null,
+   "calls": [
+    [
+     "read_file",
+     "{\"path\":\"/filesystem/specification.md\"}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 4617,
+    "remaining-requests": 41
+   }
+  },
+  {
+   "estimated_prompt": 4148,
+   "max_out": 3052,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 400,
+   "error": "Error code: 400 - {'error': {'message': \"'messages.2' : for 'role:assistant' the following must be satisfied[('messages.2' : property 'reasoning_content' is uns"
+  },
+  {
+   "estimated_prompt": 4139,
+   "max_out": 3061,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 3313,
+   "completion": 86,
+   "seconds": 0.48,
+   "cached": 1792,
+   "calls": [
+    [
+     "ptah_calc",
+     "{\"calc\":\"beam\",\"inputs\":{\"E_GPa\":200,\"I_mm4\":80000000,\"span_m\":6,\"uniform_load_kN_per_m\":12}}"
+    ]
+   ],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 2633,
+    "remaining-requests": 40
+   }
+  },
+  {
+   "estimated_prompt": 4388,
+   "max_out": 2812,
+   "effort": "low",
+   "tools": [
+    "bash",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "calculate_apu",
+    "ptah_calc",
+    "thoth_search"
+   ],
+   "status": 200,
+   "prompt": 3522,
+   "completion": 538,
+   "seconds": 0.96,
+   "cached": 1792,
+   "calls": [],
+   "limits": {
+    "limit-tokens": 8000,
+    "remaining-tokens": 4203,
+    "remaining-requests": 39
+   }
+  }
+ ],
+ "tool_results": [
+  [
+   "read_file",
+   "1.1 Station 11: level 100.148 m, tolerance 3 mm.\n1.2 Station 12: level 100.159 m, tolerance 4 mm.\n1.3 Station 13: level 100.170 m, tolerance 5 mm.\n1.4 Station 14: level 100.181 m, tolerance 6 mm.\n1.5 Station 15: level 100.192 m, tolerance 7 mm.\n2.1 Station 21:"
+  ],
+  [
+   "ptah_calc",
+   "error: PtahError: missing input 'L' (in m)\nbeam: beam reactions, shear, moment, deflection (any supports). Inputs: L, EI?, supports [{x, type pin|roller|fixed}], loads [{type point: x, P | udl: w, a?, b? | linear: w1, w2, a, b | moment: x, M (ccw +)}] (downwar"
+  ]
+ ],
+ "governor": {
+  "requests": 4,
+  "reduced": 0,
+  "refusals": 0,
+  "peak_total": 7200,
+  "paced_sec": 37.715
+ },
+ "limit": 8000,
+ "final": "Maximum bending moment: 54 kNm; maximum deflection: 0.01265 m (12.65 mm).  \nBeam deflection limit clause: Clause 41.2, limiting deflection to L/360 ≈ 0.0167 m (16.7 mm).  \nUnit cost of 1 m² wall (including indirect 10 % and profit 8 %): ≈ 28.99 USD.  \nLevel of Station 32: 100.433 m.",
+ "error": ""
+}

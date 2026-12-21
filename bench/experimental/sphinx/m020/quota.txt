@@ -1,0 +1,76 @@
+2026-12-21T22:15:59Z
+== openai/gpt-oss-120b
+HTTP/2 200 
+x-ratelimit-limit-requests: 100
+x-ratelimit-limit-tokens: 8000
+x-ratelimit-remaining-requests: 83
+x-ratelimit-remaining-tokens: 7665
+x-ratelimit-reset-requests: 4h4m48s
+x-ratelimit-reset-tokens: 2.512s
+usage 88 error None
+== qwen/qwen3.8-27b
+HTTP/2 200 
+x-ratelimit-limit-requests: 100
+x-ratelimit-limit-tokens: 8000
+x-ratelimit-remaining-requests: 99
+x-ratelimit-remaining-tokens: 7971
+x-ratelimit-reset-requests: 14m24s
+x-ratelimit-reset-tokens: 217ms
+usage 24 error None
+2026-12-21T22:22:11Z
+== openai/gpt-oss-120b
+HTTP/2 200 
+x-ratelimit-limit-requests: 100
+x-ratelimit-limit-tokens: 8000
+x-ratelimit-remaining-requests: 64
+x-ratelimit-remaining-tokens: 6333
+x-ratelimit-reset-requests: 8h38m24s
+x-ratelimit-reset-tokens: 12.502s
+usage 88 error None
+== qwen/qwen3.8-27b
+HTTP/2 200 
+x-ratelimit-limit-requests: 100
+x-ratelimit-limit-tokens: 8000
+x-ratelimit-remaining-requests: 98
+x-ratelimit-remaining-tokens: 7971
+x-ratelimit-reset-requests: 28m48s
+x-ratelimit-reset-tokens: 217ms
+usage 24 error None
+2026-12-21T22:45:02Z
+== openai/gpt-oss-120b
+HTTP/2 200 
+x-ratelimit-limit-requests: 100
+x-ratelimit-limit-tokens: 8000
+x-ratelimit-remaining-requests: 42
+x-ratelimit-remaining-tokens: 7912
+x-ratelimit-reset-requests: 13h55m12s
+x-ratelimit-reset-tokens: 659ms
+usage 88 error None
+== qwen/qwen3.8-27b
+HTTP/2 200 
+x-ratelimit-limit-requests: 100
+x-ratelimit-limit-tokens: 8000
+x-ratelimit-remaining-requests: 98
+x-ratelimit-remaining-tokens: 7971
+x-ratelimit-reset-requests: 28m48s
+x-ratelimit-reset-tokens: 217ms
+usage 23 error None
+2026-12-21T22:52:42Z
+== openai/gpt-oss-120b
+HTTP/2 200 
+x-ratelimit-limit-requests: 100
+x-ratelimit-limit-tokens: 8000
+x-ratelimit-remaining-requests: 17
+x-ratelimit-remaining-tokens: 7436
+x-ratelimit-reset-requests: 19h55m12s
+x-ratelimit-reset-tokens: 4.229s
+usage 88 error None
+== qwen/qwen3.8-27b
+HTTP/2 200 
+x-ratelimit-limit-requests: 100
+x-ratelimit-limit-tokens: 8000
+x-ratelimit-remaining-requests: 97
+x-ratelimit-remaining-tokens: 7971
+x-ratelimit-reset-requests: 43m12s
+x-ratelimit-reset-tokens: 217ms
+usage 23 error None
