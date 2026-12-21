@@ -188,7 +188,7 @@ class Fit(unittest.TestCase):
         g = Governor(LIMIT, window=governor.collections.deque(), clock=clock)
         g.reserve(7000)
         wait = g.wait_for(5000)
-        self.assertTrue(59 < wait < 62)
+        self.assertAlmostEqual(wait, 33.25, delta=0.5)  # 4400 tokens over, refilled at 8000 per minute
         clock.now += wait
         self.assertEqual(g.wait_for(5000), 0)
 
@@ -373,6 +373,15 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
             await self.solve([step(error=daily), step(error=daily)])
         self.assertEqual(len(self.model.requests), 2)  # one for the planner, one for the worker, no repeats
 
+    async def test_call_to_a_tool_that_does_not_exist_is_asked_again(self):
+        # recorded live on 2026-12-21: Groq answers 400 and the stage ended
+        bad = status_error(400, "Model called python tool which was not enabled for this request")
+        final = await self.solve([step("plan"), step(error=bad), step(calls=[("bash", {"command": "make package"})]),
+                                  step("Built."), step("PASS")])
+        self.assertIn("Built.", final)
+        self.assertIn("run Python with bash", self.model.requests[2]["messages"][-1]["content"])
+        self.assertNotIn("run Python with bash", json.dumps(self.model.requests[3]["messages"]))
+
     async def test_nothing_produced_and_no_model_raises(self):
         bad = status_error(400, "bad request")
         with self.assertRaises(Exception):
@@ -442,6 +451,24 @@ class Profile(PilotReplay):
             self.assertLessEqual(g.used() + fitted.total, LIMIT)
             g.reserve(900)
 
+    async def test_one_odd_count_does_not_stay(self):
+        g = Governor(LIMIT, window=self.window, clock=self.clock)
+        usage = lambda n: mock.Mock(prompt_tokens=n, completion_tokens=50)
+        g.settle(g.reserve(7000), usage(4137), 2893)
+        self.assertGreater(g.correction, 1.4)
+        for _ in range(3):
+            g.settle(g.reserve(7000), usage(2152), int(2900 * g.correction))
+        self.assertEqual(g.correction, 1.0)
+
+    async def test_wait_follows_the_continuous_refill(self):
+        g = Governor(LIMIT, window=self.window, clock=self.clock)
+        g.reserve(2200)
+        wait = g.wait_for(7200)
+        self.assertLess(wait, 15)  # not a whole minute
+        await self.clock.sleep(wait)
+        self.assertEqual(g.wait_for(7200), 0)
+        self.assertLessEqual(g.used() + 7200, LIMIT)
+
     async def test_limit_without_headers_is_learned_from_the_refusal(self):
         self.assertIn("Built.", await self.solve(self.script(), headers=False))
         self.assertEqual(len(self.model.refused), 1)
@@ -480,6 +507,9 @@ class Focus(unittest.IsolatedAsyncioTestCase):
             self.assertIn(CALCS[n].inputs, out)
         out, _ = await box.run("ptah_calc", json.dumps({"calc": "ideal_gas", "inputs": {}}))
         self.assertIn("Inputs:", out)
+        out, _ = await box.run("ptah_calc", json.dumps({"calc": "beam", "inputs": {"span": 6}}))
+        self.assertTrue(out.startswith("error:"))
+        self.assertIn(CALCS["beam"].inputs, out)  # one failed call is enough to know every input
         out, _ = await box.run("ptah_calc", json.dumps({"calc": "nothing"}))
         self.assertTrue(out.startswith("error:"))
 

@@ -51,7 +51,10 @@ class GroqLike(ScriptedModel):
         cap = request.get("max_completion_tokens") or 4096
         requested = prompt + (cap if self.allowance is None else min(cap, self.allowance))
         now = self.clock()
-        in_minute = sum(n for t, n in self.used if t > now - 60)
+        level, last = 0.0, now  # a bucket that refills continuously, as Groq's headers show
+        for t, n in self.used:
+            level, last = max(0.0, level - max(0.0, t - last) * self.limit / 60) + n, t
+        in_minute = int(max(0.0, level - (now - last) * self.limit / 60))
         if requested > self.limit:
             self.log.append((now, prompt, requested, "too large"))
             self.refused.append(copy.deepcopy(request))

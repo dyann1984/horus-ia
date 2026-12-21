@@ -8,7 +8,7 @@ Groq does not document the rule, so the governor charges the upper bound: prompt
 specifications.
 
 The estimate has no tokenizer (the serve container has no internet access): it counts word pieces, digit groups
-and symbols, and is corrected upwards, never downwards, with the prompt sizes the provider reports.
+and symbols, and is corrected upwards with the prompt sizes the provider reports; it never goes below the plain estimate.
 
 Rebuilding never edits the conversation: `fit` returns a reduced copy. In order: old tool results and written file
 contents are cut, old turns become a record of what was run and written, role notes and then optional tools are left
@@ -262,6 +262,7 @@ class Governor:
         self.limit, self.margin, self.clock = max(0, limit), margin, clock
         self.window = WINDOW if window is None else window
         self.scale, self.correction = 1.0, 1.0
+        self.ratios: collections.deque = collections.deque(maxlen=3)  # reported / estimated prompt tokens
         self.task, self.task_file = "", ""
         self.optional_text: list = []  # passages of the prompts that may be left out (role notes, plan)
         self.optional_tools = ("calculate_apu", "thoth_search", "ptah_calc")
@@ -416,25 +417,27 @@ class Governor:
 
     # -------------------------------------------------------------- pacing
     def used(self) -> int:
-        now = self.clock()
-        while self.window and self.window[0][0] <= now - WINDOW_SEC:
+        """Tokens still charged against the limit. Groq refills it continuously, limit/60 per second: its headers of
+        2026-12-21 gave 0.659 s for 88 tokens, 2.512 s for 335 and 12.502 s for 1667."""
+        now, rate = self.clock(), self.limit / WINDOW_SEC
+        while self.window and self.window[0][0] <= now - 10 * WINDOW_SEC:
             self.window.popleft()
-        return sum(n for _, n in self.window)
+        level, last = 0.0, self.window[0][0] if self.window else now
+        for at, n in self.window:
+            level = max(0.0, level - (at - last) * rate) + n
+            last = at
+        return math.ceil(max(0.0, level - (now - last) * rate))
 
     def wait_for(self, total: int) -> float:
-        """Seconds until `total` more tokens fit in the running minute."""
+        """Seconds until `total` more tokens fit under the limit."""
         if not self.on:
             return 0.0
-        now = self.clock()
-        held = max(0.0, self.hold_until - now)
-        room = int(self.limit * (1 - self.margin / 2)) - self.used() - total
-        if room >= 0 or not self.window:
+        held = max(0.0, self.hold_until - self.clock())
+        used = self.used()
+        over = used + total - int(self.limit * (1 - self.margin / 2))
+        if over <= 0 or not used:
             return held
-        for at, n in self.window:
-            room += n
-            if room >= 0:
-                return max(held, at + WINDOW_SEC - now + 0.25)
-        return max(held, self.window[-1][0] + WINDOW_SEC - now + 0.25)
+        return max(held, min(over, used) * WINDOW_SEC / self.limit + 0.25)
 
     def hurry(self, fitted: Fitted) -> None:
         """Asks for a shorter reply when that lets the request go now and still leaves room for a long one."""
@@ -455,8 +458,11 @@ class Governor:
             return  # unknown use (cut stream, timeout): the reservation stands
         prompt = getattr(usage, "prompt_tokens", 0) or 0
         entry[1] = prompt + (getattr(usage, "completion_tokens", 0) or 0)
-        if prompt and estimated_prompt and prompt > estimated_prompt:
-            self.correction = min(2.0, self.correction * prompt / estimated_prompt * 1.03)
+        if prompt and estimated_prompt:
+            # the highest of the last counts: one odd figure (Groq once reported twice the tokens) does not stay
+            self.ratios.append(prompt * self.correction / estimated_prompt)
+            top = max(self.ratios)
+            self.correction = min(2.0, top * 1.03) if top > 1 else 1.0
 
     def release(self, entry) -> None:
         entry[1] = 0  # refused before running: nothing was used

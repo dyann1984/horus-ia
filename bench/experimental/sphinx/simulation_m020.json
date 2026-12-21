@@ -29,7 +29,7 @@
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 24.1
+   "virtual_minutes": 12.3
   },
   {
    "behaviour": "works",
@@ -46,7 +46,7 @@
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 24.1
+   "virtual_minutes": 14.8
   },
   {
    "behaviour": "works",
@@ -63,7 +63,7 @@
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 24.1
+   "virtual_minutes": 16.4
   },
   {
    "behaviour": "works",
@@ -80,7 +80,7 @@
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 24.1
+   "virtual_minutes": 12.3
   },
   {
    "behaviour": "works",
@@ -97,7 +97,7 @@
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 24.1
+   "virtual_minutes": 14.8
   },
   {
    "behaviour": "works",
@@ -114,7 +114,7 @@
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 24.1
+   "virtual_minutes": 16.4
   },
   {
    "behaviour": "claims first",
@@ -131,7 +131,7 @@
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 25.1
+   "virtual_minutes": 12.8
   },
   {
    "behaviour": "claims first",
@@ -148,7 +148,7 @@
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 25.1
+   "virtual_minutes": 15.4
   },
   {
    "behaviour": "claims first",
@@ -160,12 +160,12 @@
    "refused_and_sent_again_unchanged": 0,
    "with_ptah": 26,
    "with_thoth": 26,
-   "largest_sent": 7055,
+   "largest_sent": 7056,
    "package_exists": true,
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 25.1
+   "virtual_minutes": 17.8
   },
   {
    "behaviour": "claims first",
@@ -182,7 +182,7 @@
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 25.1
+   "virtual_minutes": 12.8
   },
   {
    "behaviour": "claims first",
@@ -199,7 +199,7 @@
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 25.1
+   "virtual_minutes": 15.4
   },
   {
    "behaviour": "claims first",
@@ -216,7 +216,7 @@
    "claims_package": true,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 25.1
+   "virtual_minutes": 17.8
   },
   {
    "behaviour": "never delivers",
@@ -233,7 +233,7 @@
    "claims_package": false,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 9.0
+   "virtual_minutes": 4.1
   },
   {
    "behaviour": "never delivers",
@@ -250,7 +250,7 @@
    "claims_package": false,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 9.0
+   "virtual_minutes": 4.9
   },
   {
    "behaviour": "never delivers",
@@ -267,7 +267,7 @@
    "claims_package": false,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 9.0
+   "virtual_minutes": 5.4
   },
   {
    "behaviour": "never delivers",
@@ -284,7 +284,7 @@
    "claims_package": false,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 9.0
+   "virtual_minutes": 4.1
   },
   {
    "behaviour": "never delivers",
@@ -301,7 +301,7 @@
    "claims_package": false,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 9.0
+   "virtual_minutes": 4.9
   },
   {
    "behaviour": "never delivers",
@@ -318,7 +318,7 @@
    "claims_package": false,
    "false_claim": false,
    "error": "",
-   "virtual_minutes": 9.0
+   "virtual_minutes": 5.4
   }
  ]
 }

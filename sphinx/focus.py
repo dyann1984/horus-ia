@@ -22,10 +22,11 @@ COST_WORDS = re.compile(r"\bAPU\b|unit[- ]price|\bcost|\bprice|budget|precio|cos
 WORD = re.compile(r"[a-z]{4,}")
 
 GENERATION_FAILED = re.compile(r"failed to parse tool call|tool_use_failed|tool call validation failed|"
-                               r"output_parse_failed|failed to call a function", re.I)
-GENERATION_HINT = ("Your last tool call was rejected by the model provider: its arguments were not valid JSON. Send "
+                               r"output_parse_failed|failed to call a function|"
+                               r"model called \S+ tool which was not enabled|attempted to call tool", re.I)
+GENERATION_HINT = ("Your last tool call was rejected by the model provider: the tool does not exist or its arguments were not valid JSON. Send "
                    "the call again as one JSON object: escape quotes and newlines inside strings, and keep long file "
-                   "contents short or write them in parts.")
+                   "contents short or write them in parts. Call only the tools offered here; run Python with bash.")
 HARMONY_CALL = re.compile(r"to=(?:functions\.)?([\w\-]+)[^\n<]*?(?:<\|constrain\|>\s*\w+)?\s*<\|message\|>(.*?)"
                           r"(?:<\|call\|>|<\|end\|>|<\|return\|>|$)", re.S)
 

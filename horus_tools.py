@@ -172,6 +172,8 @@ class ToolBox:
             out = f"error: internal tool failure ({type(exc).__name__}); try another approach"
         if out.startswith("error:"):
             self.evidence.error(name, out[7:])
+            if name == "ptah_calc" and self.engine is not None and args.get("calc") in self.engine.allowed:
+                out += "\n" + ptah_help(self.engine, args["calc"])  # all it needs at once, not one error per call
         return clip(out), canonical
 
     async def _dispatch(self, name: str, args: dict) -> str:
