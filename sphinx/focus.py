@@ -1,7 +1,7 @@
 """Savings taken from OSIRIS (missions 012-013) that need neither its cycle nor the ANUBIS writers.
 
-- `focus`: the PTAH catalogue describes the calculations closest to the task and names the others (all stay
-  callable); `calculate_apu` is offered only when the task speaks of costs.
+- `nearest`: the PTAH calculations closest to the task, named first in the short schema (all stay callable).
+- `needs_apu`: `calculate_apu` is offered under a limit only when the task speaks of costs.
 - `salvage_calls`: a tool call the provider could not parse is recovered from its copy of the reply when the
   arguments are readable, instead of paying for another sample.
 - `PLAN_LIMIT`: a short plan, because the plan travels with every later request.
@@ -30,19 +30,17 @@ HARMONY_CALL = re.compile(r"to=(?:functions\.)?([\w\-]+)[^\n<]*?(?:<\|constrain\
                           r"(?:<\|call\|>|<\|end\|>|<\|return\|>|$)", re.S)
 
 
-def focus(engine, task: str) -> bool:
-    """Shortens the catalogue of the task's PTAH engine; returns whether calculate_apu is worth offering."""
-    if engine is not None:
-        lines = engine.catalog().splitlines()
-        if len(lines) > CATALOG_DETAIL:
-            words = set(WORD.findall((task or "").lower()))
-            scored = sorted(((len(words & set(WORD.findall(line.lower().replace("_", " ")))), -n)
-                             for n, line in enumerate(lines)), reverse=True)
-            keep = {-n for score, n in scored[:CATALOG_DETAIL] if score > 0}
-            names = [line[2:].split(":", 1)[0] for n, line in enumerate(lines) if n not in keep]
-            text = "\n".join(line for n, line in enumerate(lines) if n in keep)
-            text += ("\n" if text else "") + "- also available (inputs on request): " + ", ".join(names)
-            engine.catalog = lambda: text
+def nearest(engine, task: str) -> list:
+    """Names of the calculations whose description shares most words with the task, best first."""
+    if engine is None:
+        return []
+    words = set(WORD.findall((task or "").lower()))
+    scored = [(len(words & set(WORD.findall(line.lower().replace("_", " ")))), -n, line[2:].split(":", 1)[0])
+              for n, line in enumerate(engine.catalog().splitlines())]
+    return [name for score, _, name in sorted(scored, reverse=True)[:CATALOG_DETAIL] if score > 0]
+
+
+def needs_apu(task: str) -> bool:
     return bool(COST_WORDS.search(task or ""))
 
 

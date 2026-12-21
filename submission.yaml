@@ -14,8 +14,7 @@
 
 # Official candidate (mission 015): V5 AMUN on gpt-oss-120b, the model family all development used.
 # Only verified capabilities are on: neither HORUS_OSIRIS (no proven gain over AMUN yet) nor HORUS_ANUBIS
-# (not in this code; never measured with a model). The env pins the settings of the verified live runs,
-# so the Stage 2 reproduction run matches the artifacts.
+# (not in this code; never measured with a model).
 name: horus-amun
 model_api: google-cloud/gpt-oss-120b
 install: >-
@@ -23,8 +22,6 @@ install: >-
   && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt
 serve: /opt/harness/venv/bin/python {src}/serve.py
 env:
-  REASONING_EFFORT: "low"
-  MAX_OUTPUT_TOKENS: "8000"
-  HORUS_COMPACT_CHARS: "16000"
-  # Mission 019: no request may ask for more than this many tokens per minute (prompt + reply allowance).
-  HORUS_TPM_LIMIT: "8000"
+  # Mission 020: the provider decides. One that states a small tokens-per-minute limit (Groq's free tier) gets fitted
+  # requests, short tool schemas and low reasoning; one that states none gets the harness's full settings.
+  HORUS_TPM_LIMIT: "auto"

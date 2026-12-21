@@ -92,6 +92,7 @@ class Reply:
         self._by_index: dict = {}
         self._by_id: dict = {}
         self.whole = None  # a non-streamed message dict, kept as returned
+        self.limits: dict = {}  # rate-limit headers of the response
 
     def add_call(self, part) -> None:
         index, call_id = getattr(part, "index", None), getattr(part, "id", None) or ""
@@ -138,6 +139,22 @@ class Reply:
         return self.message().get("tool_calls") or []
 
 
+def rate_limits(response) -> dict:
+    """The provider's token limit and what is left of it, from the response headers ({} when it states none).
+
+    LiteLLM gateways repeat the provider's headers with the prefix `llm_provider-`.
+    """
+    headers = getattr(response, "headers", None)
+    out = {}
+    for key in ("limit-tokens", "remaining-tokens", "remaining-requests"):
+        for prefix in ("llm_provider-", ""):
+            value = headers.get(f"{prefix}x-ratelimit-{key}") if headers is not None else None
+            if value is not None and str(value).strip().isdigit():
+                out[key] = int(value)
+                break
+    return out
+
+
 async def complete(client, reply: Reply, *, stream: bool = STREAM, **request) -> Reply:
     """Runs one model call into `reply`. Raises StreamCut / StreamBadRequest / openai errors."""
     import openai  # imported here so pure modules and tests do not need the SDK
@@ -151,6 +168,7 @@ async def complete(client, reply: Reply, *, stream: bool = STREAM, **request) ->
         return reply
     try:
         chunks = await client.chat.completions.create(stream=True, stream_options={"include_usage": True}, **request)
+        reply.limits = rate_limits(getattr(chunks, "response", None))
         async for chunk in chunks:
             reply.usage = getattr(chunk, "usage", None) or reply.usage
             if not chunk.choices:

@@ -12,6 +12,7 @@ import posixpath
 
 import taskbridge
 from horus_core import ApuError, calculate_apu
+from ptah import CALCS
 from ptah.oracle import compact
 
 RESULT_CHARS = 20_000
@@ -77,6 +78,31 @@ def ptah_spec(engine) -> dict:
             "required": ["calc", "inputs"]}}}
 
 
+# Mission 020: the same tools in few tokens, for requests under a per-minute limit. The long descriptions are loaded
+# on demand: ptah_calc without inputs returns the inputs of that calculation, a wrong call returns what is missing.
+APU_SHORT = tool("calculate_apu", "Exact decimal unit-price analysis. items_json: JSON array of {description, unit, "
+                 "quantity, unit_price}. Percentages as plain numbers.", ["items_json"], items_json=S, indirect_pct=S,
+                 financing_pct=S, profit_pct=S)
+THOTH_SHORT = tool("thoth_search", "Search the task's documents (text, PDF): passages with file, lines and hash to "
+                   "cite. locate: is this standard or clause in them?", [], query=S, locate=S)
+
+
+def ptah_short(engine, near=()) -> dict:
+    """ptah_calc with the names of the calculations only (`near`, the closest to the task, first)."""
+    names = [n for n in near if n in engine.allowed]
+    names += [n for n in engine.allowed if n not in names]
+    return tool("ptah_calc", "Checked engineering calculations with units; claims verifies reported values. Send calc "
+                "alone first to get its inputs. calc: " + ", ".join(names), ["calc"], calc=S, inputs={"type": "object"},
+                claims={"type": "object"}, limits={"type": "array", "items": {"type": "object"}})
+
+
+def ptah_help(engine, calc: str) -> str:
+    """What a calculation needs: the description that the short schema leaves out."""
+    return (f"{calc}: {CALCS[calc].summary}. Inputs: {CALCS[calc].inputs}\nGive dimensional inputs with units "
+            "('12 kN', '250 mm'), every value from the task. Optional: claims {output_name: value with unit}; limits "
+            "[{quantity, op, value, source}].")
+
+
 def _json_arg(value, name):
     if isinstance(value, str):
         try:
@@ -100,13 +126,17 @@ class ToolBox:
         self.session, self.evidence, self.mcp = session, evidence, mcp
         self.writable, self.apu, self.engine, self.thoth = writable, apu, engine, thoth
         self.reserve = 0.0  # seconds before the deadline at which this step wraps up
+        self.near = ()  # calculations closest to the task (named first in the short schema)
 
-    def specs(self) -> list:
-        out = [BASH, READ] + ([WRITE, EDIT] if self.writable else []) + ([APU] if self.apu else [])
+    def specs(self, short: bool = False) -> list:
+        """The tools of this role. `short`: every specialist tool stays available, with a schema of few tokens."""
+        out = [BASH, READ] + ([WRITE, EDIT] if self.writable else [])
+        if self.apu:
+            out.append(APU_SHORT if short else APU)
         if self.engine is not None and self.engine.allowed:
-            out.append(ptah_spec(self.engine))
+            out.append(ptah_short(self.engine, self.near) if short else ptah_spec(self.engine))
         if self.thoth is not None and self.thoth.candidates:
-            out.append(THOTH)
+            out.append(THOTH_SHORT if short else THOTH)
         if self.mcp is not None:
             out += self.mcp.specs(read_only=not self.writable)
         return out
@@ -196,6 +226,8 @@ class ToolBox:
                                    args.get("financing_pct"), args.get("decimals"))
             return json.dumps(result, ensure_ascii=False)
         if name == "ptah_calc" and self.engine is not None:
+            if not args.get("inputs") and args.get("calc") in self.engine.allowed:
+                return ptah_help(self.engine, args["calc"])
             limits = _json_arg(args.get("limits"), "limits")
             if self.thoth is not None and isinstance(limits, list) and any(
                     isinstance(x, dict) and x.get("source") for x in limits):

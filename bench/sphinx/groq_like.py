@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import os
 import sys
+import types
 
 sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tests")]
 
@@ -36,10 +37,11 @@ class GroqLike(ScriptedModel):
     `count(messages, tools)` gives the prompt tokens. `allowance`: reply tokens charged in advance, at most
     `max_completion_tokens`; None charges all of it (the strictest reading of the refusals on record)."""
 
-    def __init__(self, script, clock, count, allowance=None, limit=LIMIT, reply_tokens=400):
+    def __init__(self, script, clock, count, allowance=None, limit=LIMIT, reply_tokens=400,
+                 headers=None):
         super().__init__(script)
         self.clock, self.count, self.allowance, self.limit = clock, count, allowance, limit
-        self.reply_tokens = reply_tokens
+        self.reply_tokens, self.headers = reply_tokens, headers
         self.log = []  # (time, prompt, requested, outcome)
         self.used = []  # (time, tokens)
         self.refused = []
@@ -66,6 +68,8 @@ class GroqLike(ScriptedModel):
         for chunk in getattr(result, "_chunks", []):  # report the use this double counted
             if getattr(chunk, "usage", None):
                 chunk.usage.prompt_tokens, chunk.usage.completion_tokens = prompt, min(cap, self.reply_tokens)
+        if self.headers:
+            result.response = types.SimpleNamespace(headers=self.headers)
         return result
 
     def outcomes(self):

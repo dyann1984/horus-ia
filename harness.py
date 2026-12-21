@@ -53,8 +53,8 @@ from ptah.aegis import deliverable_integrity
 from ptah.deliverables import BINARY_EXT, binary_integrity
 from ptah.oracle import Engine
 from sphinx import delivery
-from sphinx.focus import (GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SPILL_DIR, clip_result, failed_generation, focus,
-                          salvage_calls)
+from sphinx.focus import (GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SPILL_DIR, clip_result, failed_generation,
+                          nearest, needs_apu, salvage_calls)
 from sphinx.governor import DAILY, TOO_LARGE, Governor, RequestTooLarge
 from thoth import Thoth, citations
 
@@ -80,6 +80,10 @@ COMPACT_CHARS = int(os.environ.get("HORUS_COMPACT_CHARS", "60000"))
 KEEP_RECENT = 4
 COMPACT_HEAD, COMPACT_TAIL = 1200, 400
 # Mission 019: with a tokens-per-minute limit every request pays for its history, so new tool results are short.
+# These settings hold only while a limit is in force (mission 020): a provider without one gets the values above.
+LIMITED_EFFORT = "low"
+LIMITED_OUTPUT_TOKENS = 8000
+LIMITED_COMPACT_CHARS = 16000
 TPM_RESULT_CHARS = 3000
 TPM_PLAN_CHARS = 1800
 TPM_MCP_CHARS = 2500
@@ -94,9 +98,8 @@ def get_client():
     """The model client, created on first use (tests inject their own)."""
     global _client
     if _client is None:
-        # Under a token limit the SDK must not repeat a refused request by itself: the harness builds a smaller one.
-        retries = 0 if Governor().on else 2
-        _client = openai.AsyncOpenAI(max_retries=retries, timeout=CALL_TIMEOUT)
+        # The SDK must not repeat a refused request by itself: the harness builds a smaller one, or waits.
+        _client = openai.AsyncOpenAI(max_retries=0, timeout=CALL_TIMEOUT)
     return _client
 
 
@@ -253,17 +256,16 @@ def conversation(system, session, prompt, mcp_text=""):
           {"role": "user", "content": prompt}]
 
 
-async def agent(session, messages, tools: ToolBox, until, final=False, gov=None, attest=None):
+async def agent(session, messages, tools: ToolBox, until, final=False, gov=None, attest=None, limit_note=""):
   """Runs the tool-calling loop until the model answers; wraps up `until` s before the deadline.
 
   `gov` fits every request to the token limit. `attest(text)` turns an answer of the model into the message the
-  files on disk support; without it the text is taken as it is.
+  files on disk support; without it the text is taken as it is. `limit_note` joins the prompt under a token limit.
   """
   nudges, head, waits = 0, "", iter(RETRY_WAITS)
   tools.reserve = until
-  specs = tools.specs()
-  names = {s.get("function", {}).get("name") for s in specs}
   gov = gov or Governor()
+  names = {s.get("function", {}).get("name") for s in tools.specs()}
   hint = None  # the one-off note after a malformed tool call; removed once a call succeeds
 
   async def publish(text):
@@ -274,13 +276,19 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
     wrap_up = left is not None and left < until
     if wrap_up and messages[-1:] != [WRAP_UP]:
       messages.append(dict(WRAP_UP))
-    cut_chars = compact_history(messages)
+    limited = gov.on
+    if limited and not gov.probing and limit_note:
+      messages[1]["content"] += limit_note
+      limit_note = ""
+    specs = tools.specs(short=limited)
+    cut_chars = compact_history(messages, min(COMPACT_CHARS, LIMITED_COMPACT_CHARS) if limited else None)
     if cut_chars:
       await session.log(f"context compaction: {cut_chars} characters of old tool output cut")
-    fitted = gov.fit(messages, specs, MAX_OUTPUT_TOKENS)
+    fitted = gov.fit(messages, specs, min(MAX_OUTPUT_TOKENS, LIMITED_OUTPUT_TOKENS) if limited else MAX_OUTPUT_TOKENS)
     if fitted.steps:
       await session.log(f"token governor: about {fitted.prompt}+{fitted.max_output} of {gov.ceiling} tokens; "
                         + ", ".join(fitted.steps))
+    gov.hurry(fitted)
     pause = gov.wait_for(fitted.total)
     if pause > 0:
       if left is not None and pause > left - (5 if wrap_up else until):
@@ -299,7 +307,7 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
       timeout = left - until
     reply = Reply()
     request = dict(model=MODEL, messages=marked(fitted.messages), tool_choice="none" if wrap_up else "auto",
-                   reasoning_effort=EFFORT, max_completion_tokens=fitted.max_output)
+                   reasoning_effort=LIMITED_EFFORT if limited else EFFORT, max_completion_tokens=fitted.max_output)
     if fitted.tools:
       request["tools"] = fitted.tools
     booked = gov.reserve(fitted.total)
@@ -332,6 +340,11 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
       messages.remove(hint)
       hint = None
     gov.settle(booked, reply.usage, fitted.prompt)
+    learned = gov.learn(reply.limits)
+    if learned:
+      await session.log("token governor: " + learned)
+      if not gov.on and not reply.calls:
+        continue  # an answer given under the settings of a small limit: asked again with the full ones
     waits = iter(RETRY_WAITS)
     if reply.usage:
       details = getattr(reply.usage, "prompt_tokens_details", None)
@@ -530,21 +543,25 @@ async def solve(session):
   if session.mcp_servers:
     await hub.connect()
   tri = triage(task, files, hub.tool_names())
-  if gov.on:
-    hub.select(task, tri.active, TPM_MCP_CHARS)
-  else:
+
+  def offer_mcp():
+    """Chooses the MCP tools to describe for the limit known so far; returns their text for the prompts."""
+    if gov.on and not gov.probing:
+      hub.select(task, tri.active, TPM_MCP_CHARS)
+      return hub.prompt(TPM_MCP_CHARS)
     hub.select(task, tri.active)
+    return hub.prompt()
+
+  mcp_text = offer_mcp()
   await session.log(f"triage: tier={tri.tier} roles={','.join(tri.active)} mcp_tools={len(hub.tools)}")
-  mcp_text = hub.prompt(TPM_MCP_CHARS) if gov.on else hub.prompt()
-  use_apu = "MIDAS" in tri.active
+  use_apu = "MIDAS" in tri.active and (needs_apu(task) or not gov.on or gov.probing)
   engine = Engine(tri.active, tri.tier, session.time_left)  # per-task ORACLE engine; dropped with this call
   if not engine.allowed:
     engine = None
-  if gov.on:
-    use_apu = focus(engine, task) and use_apu
   thoth = Thoth(session, files)  # V4: per-task evidence index, built on first use; dropped with this call
   readers = ToolBox(session, evidence, hub, writable=False, apu=use_apu, engine=engine, thoth=thoth)
   workers = ToolBox(session, evidence, hub, writable=True, apu=use_apu, engine=engine, thoth=thoth)
+  readers.near = workers.near = nearest(engine, task)
   policy = POLICY.format(roles=", ".join(tri.active), briefs=tri.brief()) + (PTAH_POLICY if engine else "")
   gov.task, gov.optional_text = task, [tri.brief(), PTAH_POLICY]
   if gov.on:
@@ -556,14 +573,16 @@ async def solve(session):
 
   plan = ""
   try:
-    plan = await agent(session, conversation(PLANNER, session, task + policy + (PLAN_LIMIT if gov.on else ""),
-                                             mcp_text), readers, until(1 - tri.plan_share), gov=gov)
+    plan = await agent(session, conversation(PLANNER, session, task + policy, mcp_text), readers,
+                       until(1 - tri.plan_share), gov=gov, limit_note=PLAN_LIMIT)
     if gov.on and len(plan) > TPM_PLAN_CHARS:
       plan = plan[:TPM_PLAN_CHARS].rsplit("\n", 1)[0] + "\n[... plan cut]"
   except MODEL_ERRORS as exc:
     await session.log(f"planner unavailable ({type(exc).__name__}); working without a plan")
   await session.log("planning stage complete")
 
+  if gov.on:
+    mcp_text = offer_mcp()  # the limit may have become known during planning
   work = conversation(WORKER, session, f"{task}{policy}\n\n## Plan\n{plan or '(no plan: inspect the files first)'}",
                       mcp_text)
   try:

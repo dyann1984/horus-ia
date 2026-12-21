@@ -10,6 +10,7 @@ from unittest import mock
 sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bench", "sphinx")]
 
 import harness
+import horus_tools
 from fakes import FakeSession, ScriptedModel, status_error, step
 from groq_like import LIMIT, Clock, GroqLike
 from make_package import DXF, package
@@ -346,10 +347,10 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
             self.assertLessEqual(requested, LIMIT)
 
     async def test_refusals_are_answered_with_smaller_requests(self):
-        # a provider that counts 25 % more than the estimate: refusals happen, and each retry is a new, smaller request
+        # a provider that counts 60 % more than the estimate: refusals happen, and each retry is a new, smaller request
         final = await self.solve([step("plan"), step(calls=[("bash", {"command": "cat a"})]),
                                   step(calls=[("bash", {"command": "make package"})]), step("Built."), step("PASS")],
-                                 count=lambda m, t=None: int(1.25 * estimate_prompt(m, t)))
+                                 count=lambda m, t=None: int(1.6 * estimate_prompt(m, t)))
         self.assertIn("Built.", final)
         self.assertTrue(self.model.refused)
         marks = [fingerprint(r["messages"], r.get("tools"), r["max_completion_tokens"]) for r in self.model.refused]
@@ -378,15 +379,122 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
             await self.solve([step("plan"), step(error=bad)])
 
 
+class Profile(PilotReplay):
+    """HORUS_TPM_LIMIT=auto: the limit comes from the provider, never from the submission."""
+
+    def setUp(self):
+        super().setUp()
+        self.window = governor.collections.deque()
+        for p in (mock.patch.dict(os.environ, {"HORUS_TPM_LIMIT": "auto"}), mock.patch.dict(governor.KNOWN, clear=True),
+                  mock.patch.object(harness, "Governor", lambda: Governor(window=self.window, clock=self.clock)),
+                  mock.patch.object(harness, "MAX_OUTPUT_TOKENS", 32000), mock.patch.object(harness, "EFFORT", "high")):
+            p.start()
+            self.addCleanup(p.stop)
+
+    async def solve(self, script, allowance=None, count=estimate_prompt, limit=LIMIT, headers=True):
+        self.model = GroqLike(script, self.clock, count, allowance, limit,
+                              headers={"llm_provider-x-ratelimit-limit-tokens": str(limit)} if headers else None)
+        harness.set_client(self.model)
+        self.s = self.session()
+        return await harness.solve(self.s)
+
+    SCRIPT = [("bash", {"command": "cat a"})], [("bash", {"command": "cat b"})], [("bash", {"command": "make package"})]
+
+    def script(self):
+        a, b, c = self.SCRIPT
+        return [step(calls=a), step("plan"), step(calls=b), step(calls=c), step("Built."), step("PASS")]
+
+    def tools(self, request):
+        return {t["function"]["name"]: t for t in request.get("tools") or []}
+
+    async def test_free_tier_is_detected_without_a_refusal(self):
+        self.assertIn("Built.", await self.solve(self.script()))
+        self.assertEqual(self.model.outcomes(), {"ok": 6})
+        self.assertEqual(governor.KNOWN["limit"], LIMIT)
+        for r in self.model.requests:
+            self.assertEqual(r["reasoning_effort"], "low")
+            self.assertIn("ptah_calc", self.tools(r))
+
+    async def test_provider_without_a_limit_gets_everything(self):
+        for headers, limit in ((False, 10 ** 9), (True, 4_000_000)):
+            governor.KNOWN.clear()
+            self.assertIn("Built.", await self.solve(self.script(), headers=headers, limit=limit))
+            first, *rest = self.model.requests
+            self.assertLessEqual(estimate_prompt(first["messages"], first["tools"]) + first["max_completion_tokens"], LIMIT)
+            for r in rest:
+                self.assertEqual((r["max_completion_tokens"], r["reasoning_effort"]), (32000, "high"))
+                self.assertIn(BRIEF, r["messages"][1]["content"])
+                self.assertNotIn("characters left out", json.dumps(r["messages"]))
+                self.assertIn("Calculations:", self.tools(r)["ptah_calc"]["function"]["description"])
+
+    async def test_plan_given_to_the_first_request_is_asked_again_without_a_limit(self):
+        await self.solve([step("thin plan"), step("full plan")] + self.script()[2:], headers=False, limit=10 ** 9)
+        self.assertIn("full plan", self.model.requests[2]["messages"][1]["content"])
+
+    async def test_small_requests_do_not_wait_a_minute_each(self):
+        g = Governor(LIMIT, window=self.window, clock=self.clock)
+        small = [{"role": "system", "content": "s"}, {"role": "user", "content": "write 4 to a.txt"}]
+        for n in range(3):
+            fitted = g.fit(small, [], 8000)
+            g.hurry(fitted)
+            self.assertEqual(g.wait_for(fitted.total), 0)
+            self.assertGreaterEqual(fitted.max_output, governor.OUT_AMPLE)
+            self.assertLessEqual(g.used() + fitted.total, LIMIT)
+            g.reserve(900)
+
+    async def test_limit_without_headers_is_learned_from_the_refusal(self):
+        self.assertIn("Built.", await self.solve(self.script(), headers=False))
+        self.assertEqual(len(self.model.refused), 1)
+        self.assertEqual(governor.KNOWN["limit"], LIMIT)
+
+    async def test_task_too_big_for_the_assumed_limit_is_not_lost(self):
+        g = Governor(window=self.window, clock=self.clock)
+        big = [{"role": "system", "content": "s"}, {"role": "user", "content": "word 12 " * 20000}]
+        self.assertEqual(g.fit(big, [], 32000).messages, big)
+        g.learn({"limit-tokens": LIMIT})
+        with self.assertRaises(governor.RequestTooLarge):
+            g.fit(big, [], 32000)
+
+
 class Focus(unittest.IsolatedAsyncioTestCase):
     def test_catalogue_is_shorter_and_complete(self):
         from ptah.oracle import Engine
         engine = Engine()
-        full, names = engine.catalog(), list(engine.allowed)
-        focus.focus(engine, "Size the simply supported beam and check bending and shear")
-        self.assertLess(len(engine.catalog()), len(full) // 2)
-        for n in names:
-            self.assertIn(n, engine.catalog())
+        near = focus.nearest(engine, "Size the simply supported beam and check bending and shear")
+        self.assertIn("beam", near)
+        full, short = horus_tools.ptah_spec(engine), horus_tools.ptah_short(engine, near)
+        size = [estimate_prompt([], [x]) - estimate_prompt([], []) for x in (full, short)]
+        self.assertLess(size[1], size[0] / 5)
+        text = short["function"]["description"]
+        for n in engine.allowed:
+            self.assertIn(n, text)
+        self.assertLess(text.index(near[0]), text.index("manning"))
+
+    async def test_inputs_are_loaded_on_demand(self):
+        from ptah import CALCS
+        from ptah.oracle import Engine
+        engine = Engine()
+        box = horus_tools.ToolBox(FakeSession(), harness.Evidence(), writable=True, engine=engine)
+        for n in engine.allowed:
+            out, _ = await box.run("ptah_calc", json.dumps({"calc": n}))
+            self.assertIn(CALCS[n].inputs, out)
+        out, _ = await box.run("ptah_calc", json.dumps({"calc": "ideal_gas", "inputs": {}}))
+        self.assertIn("Inputs:", out)
+        out, _ = await box.run("ptah_calc", json.dumps({"calc": "nothing"}))
+        self.assertTrue(out.startswith("error:"))
+
+    async def test_short_schemas_run_the_same_tools(self):
+        from ptah.oracle import Engine
+        thoth = mock.Mock(candidates=[1])
+        box = horus_tools.ToolBox(FakeSession(), harness.Evidence(), writable=True, engine=Engine(), thoth=thoth)
+        long, short = box.specs(), box.specs(short=True)
+        self.assertEqual([t["function"]["name"] for t in long], [t["function"]["name"] for t in short])
+        for a, b in zip(long, short):  # every parameter of a short schema exists in the full one
+            self.assertLessEqual(set(b["function"]["parameters"]["properties"]),
+                                 set(a["function"]["parameters"]["properties"]))
+        items = json.dumps([{"description": "a", "unit": "kg", "quantity": "2", "unit_price": "3"}])
+        out, _ = await box.run("calculate_apu", json.dumps({"items_json": items}))
+        self.assertFalse(out.startswith("error:"), out)
 
     def test_salvage(self):
         text = 'to=functions.bash <|constrain|>json<|message|>{"command": "echo \n1"}<|call|>'
@@ -407,8 +515,9 @@ class Configuration(unittest.TestCase):
     def test_submission_sets_the_limit(self):
         with open(os.path.join(os.path.dirname(harness.__file__), "submission.yaml"), encoding="utf-8") as f:
             text = f.read()
-        self.assertIn('HORUS_TPM_LIMIT: "8000"', text)
-        self.assertNotIn("HORUS_OSIRIS:", text)
+        self.assertIn('HORUS_TPM_LIMIT: "auto"', text)
+        for name in ("HORUS_OSIRIS:", "REASONING_EFFORT:", "MAX_OUTPUT_TOKENS:", "HORUS_COMPACT_CHARS:"):
+            self.assertNotIn(name, text)  # nothing of the free tier is imposed on the official run
 
     def test_sdk_does_not_repeat_requests_under_a_limit(self):
         harness.set_client(None)

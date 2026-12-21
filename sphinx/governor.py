@@ -11,7 +11,7 @@ The estimate has no tokenizer (the serve container has no internet access): it c
 and symbols, and is corrected upwards, never downwards, with the prompt sizes the provider reports.
 
 Rebuilding never edits the conversation: `fit` returns a reduced copy. In order: old tool results and written file
-contents are cut, old turns become a record of what was run and written, optional tools and role notes are left
+contents are cut, old turns become a record of what was run and written, role notes and then optional tools are left
 out, and only then the task text is reduced to its requirement lines, with the full text kept in a file.
 """
 from __future__ import annotations
@@ -30,6 +30,7 @@ WINDOW_SEC = 60.0
 MARGIN = 0.10  # share of the limit never used
 OUT_TARGET = 2000  # reply allowance the first reductions try to keep
 OUT_FLOOR = 1000  # below this a reply (reasoning included) is not useful: the request is not sent
+OUT_AMPLE = 4000  # reply allowance that is enough not to wait for a larger one
 MIN_SCALE = 0.4
 REQUEST_BASE = 90  # the provider's own system preamble (gpt-oss harmony format)
 PER_MESSAGE = 8
@@ -236,12 +237,28 @@ def requirement_digest(task: str, limit_chars: int, path: str = "") -> str:
 WINDOW: collections.deque = collections.deque()  # (time, tokens) of this process: the limit is per account
 
 
+FIRST_LIMIT = 8000  # assumed for the first request only, while the provider's limit is unknown
+AMPLE = 200_000  # a stated limit from here up does not constrain single requests: the harness runs unrestricted
+KNOWN: dict = {}  # {"limit": n} once this process has seen what the provider allows (0: no limit stated)
+
+
 class Governor:
-    """Token control for one task session. `limit` 0: off until the provider states a limit in a refusal."""
+    """Token control for one task session.
+
+    `limit` n: that many tokens per minute. 0: off until the provider states a limit in a refusal. None: taken from
+    HORUS_TPM_LIMIT, where "auto" means that the provider decides: the first request is kept small, and its response
+    headers tell the limit. A provider that states none, or an ample one, leaves the harness unrestricted.
+    """
 
     def __init__(self, limit: int | None = None, margin: float = MARGIN, window=None, clock=time.monotonic):
+        self.probing = False
         if limit is None:
-            limit = int(os.environ.get("HORUS_TPM_LIMIT") or 0)
+            value = (os.environ.get("HORUS_TPM_LIMIT") or "0").strip().lower()
+            if value == "auto":
+                self.probing = "limit" not in KNOWN
+                limit = KNOWN.get("limit", FIRST_LIMIT)
+            else:
+                limit = int(value)
         self.limit, self.margin, self.clock = max(0, limit), margin, clock
         self.window = WINDOW if window is None else window
         self.scale, self.correction = 1.0, 1.0
@@ -256,6 +273,17 @@ class Governor:
     @property
     def on(self) -> bool:
         return self.limit > 0
+
+    def learn(self, limits: dict) -> str:
+        """The first answer of the provider settles the limit. Returns a line for the log, or ''."""
+        if not self.probing:
+            return ""
+        self.probing = False
+        stated = int(limits.get("limit-tokens") or 0)
+        self.limit = stated if 0 < stated < AMPLE else 0
+        KNOWN["limit"] = self.limit
+        return (f"the provider allows {stated} tokens per minute: requests are fitted to it" if self.limit else
+                f"the provider states {'an ample token limit' if stated else 'no token limit'}: full capability")
 
     @property
     def ceiling(self) -> int:
@@ -275,7 +303,13 @@ class Governor:
     def fit(self, messages, tools, max_output: int) -> Fitted:
         """A copy of the request that fits, or RequestTooLarge. A refused request is never returned again."""
         while True:
-            fitted = self._fit(messages, tools, max_output)
+            try:
+                fitted = self._fit(messages, tools, max_output)
+            except RequestTooLarge:
+                if not self.probing:
+                    raise
+                # the limit is only assumed so far: ask the provider with the whole request
+                fitted = Fitted(messages, list(tools or []), max_output, self.prompt_tokens(messages, tools), [])
             if fingerprint(fitted.messages, fitted.tools, fitted.max_output) not in self.refused:
                 self.stats["requests"] += 1
                 self.stats["reduced"] += bool(fitted.steps)
@@ -325,14 +359,6 @@ class Governor:
             result = done(target)
             if result:
                 return result
-        for tool in self.optional_tools:
-            rest = [t for t in tools if (t.get("function") or {}).get("name") != tool]
-            if len(rest) < len(tools):
-                tools = rest
-                steps = steps + [f"tool {tool} left out"]
-                result = done(target)
-                if result:
-                    return result
         for passage in self.optional_text:
             changed = False
             for x in work[:2]:
@@ -341,6 +367,21 @@ class Governor:
                     changed = True
             if changed:
                 steps = steps + ["role notes left out"]
+                result = done(target)
+                if result:
+                    return result
+        for x in work[2:]:  # the full result is in a file of the container; the tools have no substitute
+            if x.get("role") == "tool":
+                x["content"] = _cut(_content(x.get("content")), 1200, 300)
+        steps = steps + ["newest results shortened"]
+        result = done(target) or done(OUT_FLOOR)
+        if result:  # a shorter reply is better than a request without its specialist tools
+            return result
+        for tool in self.optional_tools:
+            rest = [t for t in tools if (t.get("function") or {}).get("name") != tool]
+            if len(rest) < len(tools):
+                tools = rest
+                steps = steps + [f"tool {tool} left out"]
                 result = done(target)
                 if result:
                     return result
@@ -395,6 +436,13 @@ class Governor:
                 return max(held, at + WINDOW_SEC - now + 0.25)
         return max(held, self.window[-1][0] + WINDOW_SEC - now + 0.25)
 
+    def hurry(self, fitted: Fitted) -> None:
+        """Asks for a shorter reply when that lets the request go now and still leaves room for a long one."""
+        if self.on and self.hold_until <= self.clock():
+            room = int(self.limit * (1 - self.margin / 2)) - self.used() - fitted.prompt
+            if OUT_AMPLE <= room < fitted.max_output:
+                fitted.max_output = room
+
     def reserve(self, total: int):
         """Books the request's full allowance; `settle` replaces it by what was used."""
         entry = [self.clock(), total]
@@ -425,10 +473,12 @@ class Governor:
         self.refused.add(fingerprint(fitted.messages, fitted.tools, fitted.max_output))
         m = STATED.search(error or "")
         limit, requested = (int(m.group(2)), int(m.group(4))) if m else (0, 0)
+        self.probing = False
         if limit and m.group(1).upper() == "TPM":
             self.limit = min(self.limit, limit) if self.on else limit
         elif not self.on:
             self.limit = max(1, int(fitted.total * 0.9))
+        KNOWN["limit"] = self.limit
         factor = 0.85
         if limit and requested > limit:
             factor = max(0.6, min(0.9, 0.95 * limit / requested))

@@ -11,6 +11,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import sys
 from unittest import mock
 
@@ -23,8 +24,9 @@ def main():
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     root = os.path.abspath(a.root)
-    os.environ.update(MODEL_NAME="gpt-oss-120b", MAX_OUTPUT_TOKENS="8000", HORUS_COMPACT_CHARS="16000",
-                      REASONING_EFFORT="low", HORUS_TPM_LIMIT="8000")  # the env of submission.yaml
+    os.environ["MODEL_NAME"] = "gpt-oss-120b"
+    with open(os.path.join(root, "submission.yaml"), encoding="utf-8") as f:  # the env of the version under test
+        os.environ.update(re.findall(r'^  ([A-Z_]+): "([^"]*)"$', f.read(), re.M))
     sys.path[:0] = [root, HERE]
     import harness  # the checkout under test
     from groq_like import LIMIT, Clock, GroqLike  # also puts tests/ on the path
@@ -75,7 +77,8 @@ def main():
         session.exec_hook = run
         factor = {"prose and code": 0.82, "as estimated": 1.0, "20 % above estimate": 1.2}[count_name]
         model = GroqLike([behaviour(kind)], clock, lambda m, t: int(factor * estimator.estimate_prompt(m, t)),
-                         {"observed": 2500, "strict": None}[accounting], LIMIT)
+                         {"observed": 2500, "strict": None}[accounting], LIMIT,
+                         headers={"x-ratelimit-limit-tokens": str(LIMIT)})
         fn = model.script[0]
         model.script = _Endless(fn)
         harness.set_client(model)
@@ -83,6 +86,7 @@ def main():
         if hasattr(harness, "Governor"):
             from sphinx import governor
             governor.WINDOW.clear()
+            getattr(governor, "KNOWN", {}).clear()
             real = harness.Governor
             patches.append(mock.patch.object(harness, "Governor", lambda: real(clock=clock)))
         for p in patches:
@@ -101,6 +105,9 @@ def main():
         return {"behaviour": kind, "accounting": accounting, "prompt_count": count_name,
                 "ok": out.get("ok", 0), "too_large": out.get("too large", 0), "minute_full": out.get("minute full", 0),
                 "refused_and_sent_again_unchanged": len(same) - len(set(same)),
+                "with_ptah": sum("ptah_calc" in {t["function"]["name"] for t in r.get("tools") or []} for r in model.requests),
+                "with_thoth": sum("thoth_search" in {t["function"]["name"] for t in r.get("tools") or []}
+                                  for r in model.requests),
                 "largest_sent": max((r for *_x, r, _o in model.log), default=0),
                 "package_exists": exists, "claims_package": PACKAGE.rsplit("/", 1)[-1] in final and "INCOMPLETE" not in final
                 or (exists and "built" in final and "INCOMPLETE" not in final),
@@ -116,6 +123,7 @@ def main():
                "false_claims": sum(r["false_claim"] for r in rows), "too_large": sum(r["too_large"] for r in rows),
                "sent_again_unchanged": sum(r["refused_and_sent_again_unchanged"] for r in rows),
                "minute_full": sum(r["minute_full"] for r in rows), "ok": sum(r["ok"] for r in rows),
+               "with_ptah": sum(r["with_ptah"] for r in rows), "with_thoth": sum(r["with_thoth"] for r in rows),
                "errors": sum(bool(r["error"]) for r in rows)}
     if a.out:
         with open(a.out, "w", encoding="utf-8", newline="\n") as f:
