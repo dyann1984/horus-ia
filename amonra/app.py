@@ -14,6 +14,7 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
+from starlette.exceptions import HTTPException as BaseHTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from amonra import RELEASE, VERSION, bench, chat, config, documents, engine, report
@@ -75,7 +76,7 @@ if config.ORIGINS:  # by default only the site's own origin can call the API
                        allow_headers=["authorization", "content-type", "x-horus-session"])
 
 
-@app.exception_handler(HTTPException)
+@app.exception_handler(BaseHTTPException)  # also the router's own 404 and 405
 async def http_error(_req, exc):
     return JSONResponse({"error": exc.detail}, exc.status_code, headers=exc.headers)
 

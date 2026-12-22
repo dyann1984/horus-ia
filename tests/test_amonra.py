@@ -142,6 +142,10 @@ class EngineApi(Base):
         for body in ({}, {"calc": "beam"}, {"calc": "nope", "inputs": {}}, {**BEAM, "problem": "x"}, {**BEAM, "extra": 1}):
             self.assertEqual(self.http.post("/api/solve", json=body).status_code, 422, body)
 
+    def test_unknown_route_has_the_same_error_shape(self):
+        r = self.http.get("/api/nope")
+        self.assertEqual((r.status_code, list(r.json())), (404, ["error"]))
+
     def test_plan_names_agents_without_a_model(self):
         r = self.http.post("/api/plan", json={"problem": "Calcula la caída de tensión de un alimentador trifásico"}).json()
         self.assertIn("TESLA", r["agents"])
