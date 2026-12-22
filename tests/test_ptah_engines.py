@@ -47,6 +47,20 @@ class TestAtlas(unittest.TestCase):
         self.assertAlmostEqual(r.value("M_max") / 1e3, 9 * 36 / (9 * math.sqrt(3)), places=4)
         self.assertAlmostEqual(r.value("x_M_max"), 6 / math.sqrt(3), places=4)
 
+    def test_moment_extremes_on_both_sides_of_a_jump(self):
+        # cantilever fixed at the right end: M = -wL^2/2 at the support (V7 fix: only the right side was evaluated)
+        r = atlas.beam({"L": "4 m", "supports": [{"x": "4 m", "type": "fixed"}], "loads": [{"type": "udl", "w": "5 kN/m"}]})
+        self.assertAlmostEqual(r.value("M_min") / 1e3, -40, places=4)
+        self.assertAlmostEqual(r.value("x_M_min"), 4, places=9)
+        # moment Mo at x = a of a simple span: +Mo a/L just left of it, -Mo (L-a)/L just right of it
+        r = atlas.beam({"L": "6 m", "supports": [{"x": "0 m", "type": "pin"}, {"x": "6 m", "type": "roller"}],
+                        "loads": [{"type": "moment", "x": "2 m", "M": "12 kN*m"}]})
+        self.assertAlmostEqual(r.value("M_max") / 1e3, 4, places=4)
+        self.assertAlmostEqual(r.value("M_min") / 1e3, -8, places=4)
+        # the mirrored cantilever gives the same extreme
+        r = atlas.beam({"L": "4 m", "supports": [{"x": "0 m", "type": "fixed"}], "loads": [{"type": "udl", "w": "5 kN/m"}]})
+        self.assertAlmostEqual(r.value("M_min") / 1e3, -40, places=4)
+
     def test_metamorphic_linear_scaling(self):
         a, b = atlas.beam(ss_udl(w=10)), atlas.beam(ss_udl(w=30))
         for key in ("M_max", "V_abs_max", "deflection_max"):
