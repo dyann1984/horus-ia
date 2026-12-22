@@ -112,7 +112,7 @@ export function Arena() {
           </section>
           <section>
             <h2>Pilotos con tareas de PLE</h2>
-            <p className="mb-5 mt-2 max-w-[65ch] text-ash">Una tarea de desarrollo por piloto, evaluada en local. Las dos obtuvieron 0: por eso HORUS todavía no se ha presentado al concurso.</p>
+            <p className="mb-5 mt-2 max-w-[65ch] text-ash">La misma tarea de desarrollo, ejecutada una vez por piloto y evaluada en local. Las dos veces obtuvo 0: por eso HORUS todavía no se ha presentado al concurso.</p>
             <Scroll label="Pilotos PLE">
               <table className="data min-w-[34rem]">
                 <thead><tr><th scope="col">Versión</th><th scope="col">Fecha</th><th scope="col" className="num">Puntuación</th><th scope="col" className="num">Tokens</th><th scope="col" className="num">Tiempo</th></tr></thead>

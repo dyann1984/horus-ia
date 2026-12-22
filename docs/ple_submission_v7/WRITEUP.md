@@ -8,7 +8,7 @@
 
 ## 1. Insight and failure analysis (25)
 
-**Our main finding is a gap between calculating and delivering.** On our internal closed-form benchmark the engine is exact on 455 of 455 problems. On the two PLE dev tasks we piloted, HORUS scored 0.0 both times. The arithmetic was never the bottleneck: neither pilot reached the point of using it.
+**Our main finding is a gap between calculating and delivering.** On our internal closed-form benchmark the engine is exact on 455 of 455 problems. On the one PLE dev task we piloted, HORUS scored 0.0 both times we ran it. The arithmetic was never the bottleneck: neither pilot reached the point of using it.
 
 *Pilot 1 (715 s, 3 accepted requests).* The free tier refused 20 requests for size. No file was written, yet the final message claimed a deliverable.
 

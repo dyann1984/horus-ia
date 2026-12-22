@@ -35,7 +35,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-[80rem] gap-10 px-5 py-16 md:grid-cols-2">
           <div>
             <h2>Lo que todavía no logra</h2>
-            <p className="mt-3 max-w-[60ch]">En las dos pruebas piloto con tareas del concurso PLE, HORUS obtuvo 0 puntos. Calcular bien no basta para entregar un proyecto completo, y los resultados están publicados junto a los buenos.</p>
+            <p className="mt-3 max-w-[60ch]">En las dos pruebas piloto con una tarea del concurso PLE, HORUS obtuvo 0 puntos. Calcular bien no basta para entregar un proyecto completo, y los resultados están publicados junto a los buenos.</p>
             <Link href="/arena" className="btn mt-5">Ver todos los resultados</Link>
           </div>
           <div>
