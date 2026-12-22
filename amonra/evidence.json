@@ -1,0 +1,341 @@
+{
+ "official": false,
+ "engine": [
+  {
+   "set": "pharaoh",
+   "version": "V3",
+   "commit": "096e46c",
+   "problems": 135,
+   "exact": 130,
+   "faults_detected": 0,
+   "false_alarms": null,
+   "ms_median": 0.4
+  },
+  {
+   "set": "pharaoh",
+   "version": "V4",
+   "commit": "49be464",
+   "problems": 135,
+   "exact": 130,
+   "faults_detected": 120,
+   "false_alarms": null,
+   "ms_median": 0.49
+  },
+  {
+   "set": "pharaoh",
+   "version": "V5",
+   "commit": "162d99b",
+   "problems": 135,
+   "exact": 135,
+   "faults_detected": 135,
+   "false_alarms": 0,
+   "ms_median": 2.17
+  },
+  {
+   "set": "dev",
+   "version": "V3",
+   "commit": "096e46c",
+   "problems": 200,
+   "exact": 195,
+   "faults_detected": 0,
+   "false_alarms": null,
+   "ms_median": 0.425
+  },
+  {
+   "set": "dev",
+   "version": "V4",
+   "commit": "49be464",
+   "problems": 200,
+   "exact": 195,
+   "faults_detected": 125,
+   "false_alarms": null,
+   "ms_median": 0.495
+  },
+  {
+   "set": "dev",
+   "version": "V5",
+   "commit": "162d99b",
+   "problems": 200,
+   "exact": 200,
+   "faults_detected": 200,
+   "false_alarms": 0,
+   "ms_median": 1.9
+  },
+  {
+   "set": "holdout",
+   "version": "V3",
+   "commit": "096e46c",
+   "problems": 120,
+   "exact": 117,
+   "faults_detected": 0,
+   "false_alarms": null,
+   "ms_median": 0.4
+  },
+  {
+   "set": "holdout",
+   "version": "V4",
+   "commit": "49be464",
+   "problems": 120,
+   "exact": 117,
+   "faults_detected": 75,
+   "false_alarms": null,
+   "ms_median": 0.505
+  },
+  {
+   "set": "holdout",
+   "version": "V5",
+   "commit": "162d99b",
+   "problems": 120,
+   "exact": 120,
+   "faults_detected": 120,
+   "false_alarms": 0,
+   "ms_median": 2.185
+  },
+  {
+   "set": "pharaoh",
+   "version": "V7",
+   "commit": "1eebd72",
+   "problems": 135,
+   "exact": 135,
+   "faults_detected": 135,
+   "false_alarms": 0,
+   "ms_median": 1.45
+  },
+  {
+   "set": "dev",
+   "version": "V7",
+   "commit": "1eebd72",
+   "problems": 200,
+   "exact": 200,
+   "faults_detected": 200,
+   "false_alarms": 0,
+   "ms_median": 2.0949999999999998
+  },
+  {
+   "set": "holdout",
+   "version": "V7",
+   "commit": "1eebd72",
+   "problems": 120,
+   "exact": 120,
+   "faults_detected": 120,
+   "false_alarms": 0,
+   "ms_median": 1.45
+  }
+ ],
+ "live_campaign": [
+  {
+   "version": "V3",
+   "problems": 40,
+   "passed": 32,
+   "of": 40,
+   "tokens": 156109,
+   "not_run": [],
+   "model": "openai/gpt-oss-20b",
+   "failed_ids": [
+    "H-fina-unit_price-1",
+    "H-mech-hx_parallel-1",
+    "H-mech-ideal_gas-1",
+    "H-stru-consolidation-1",
+    "H-stru-elastic_settlement-1",
+    "H-stru-rect_section-1",
+    "H-stru-shear_bending_rect-1",
+    "H-stru-truss_triangle-1"
+   ],
+   "common": {
+    "problems": 36,
+    "passed": 29
+   }
+  },
+  {
+   "version": "V4",
+   "problems": 37,
+   "passed": 31,
+   "of": 40,
+   "tokens": 151945,
+   "not_run": [
+    "H-stru-concrete_quantities-1",
+    "H-stru-resultant_forces-1",
+    "H-stru-shear_bending_rect-1"
+   ],
+   "model": "openai/gpt-oss-20b",
+   "failed_ids": [
+    "H-elec-cable_derating-1",
+    "H-fina-lcc_escalating-1",
+    "H-fina-lcc_level-1",
+    "H-fina-unit_price-1",
+    "H-mech-moist_air_state-1",
+    "H-mech-plane_wall-1"
+   ],
+   "common": {
+    "problems": 36,
+    "passed": 30
+   }
+  },
+  {
+   "version": "V5",
+   "problems": 36,
+   "passed": 34,
+   "of": 40,
+   "tokens": 167819,
+   "not_run": [],
+   "model": "openai/gpt-oss-20b",
+   "failed_ids": [
+    "H-fina-lcc_salvage-1",
+    "H-stru-rect_section-1"
+   ],
+   "common": {
+    "problems": 36,
+    "passed": 34
+   }
+  }
+ ],
+ "osiris": [
+  {
+   "version": "V5",
+   "problems": 1,
+   "passed": 1,
+   "of": 24,
+   "common": 0,
+   "tokens": 45181,
+   "model_calls": 11,
+   "seconds_median": 276.9
+  },
+  {
+   "version": "V6",
+   "problems": 1,
+   "passed": 1,
+   "of": 24,
+   "common": 0,
+   "tokens": 60666,
+   "model_calls": 18,
+   "seconds_median": 411.7
+  }
+ ],
+ "ple_pilots": [
+  {
+   "version": "V5 AMUN",
+   "date": "2026-12-21T20:53:16Z",
+   "score": 0.0,
+   "complete": true,
+   "seconds": 715,
+   "tokens_in": 16246,
+   "tokens_out": 4366
+  },
+  {
+   "version": "V5 AMUN + SPHINX",
+   "date": "2026-12-22T19:42:11Z",
+   "score": 0.0,
+   "complete": true,
+   "seconds": 2610,
+   "tokens_in": 182997,
+   "tokens_out": 6937
+  }
+ ],
+ "missing": [],
+ "sources": [
+  {
+   "file": "HORUS_V5_BENCHMARK.json",
+   "sha256": "0c8b36c31e1cdab53c7c976f9bafd1382fd35378e5e460504335455a09611658"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v3/chunk_1797645071.json",
+   "sha256": "5f8da88d76d90171f679f9dbbef6788ac32a6b27dbe5f0183282117cb4c3d1e2"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v3/chunk_1797721877.json",
+   "sha256": "5d74571ba0d26545a69e609dd8a06908f80846cc94f1003c0e9ca405e3597cf7"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v3/chunk_1797722166.json",
+   "sha256": "90c184ea8465e905f1503eb818dfe1dec3e501f87aa8f504b7fd6be9653635a9"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v3/chunk_1797722517.json",
+   "sha256": "0365075ce3fdf56f81722dc5230657080fede4356883544efc8875c3dc612eca"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v3/chunk_1797778168.json",
+   "sha256": "10a6069df8a34297da6ac1c8cda95057ac2250f31f556d55d1878d25f9ba6385"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v3/chunk_1797778455.json",
+   "sha256": "1f6e8cc2ea512a0285cc409e881f90c51cf0f9788aac95c036a2116501f52627"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v3/chunk_1797778738.json",
+   "sha256": "04e8f19c14a893dffce88b907265c37db6e0840048a7226b030fb708a02a19eb"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v4/chunk_1797645206.json",
+   "sha256": "d36de4913edf0a2d73fb416b42639710e63230a45e29cf5e8efdc86975f3207e"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v4/chunk_1797645582.json",
+   "sha256": "e1d3f92762f709d93b7daf15fb65dc90dd5864a220f280c1600f7982f5aa9dd3"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v4/chunk_1797722269.json",
+   "sha256": "836f437180dea66986c6d01a63e8fc71e47d499383bcce9a46eac0472c9ec15e"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v4/chunk_1797722640.json",
+   "sha256": "bce1f438e9b074f1e56bcd1f52cfe52ebc184df4bf31103a4351fd5ff54c9fd1"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v4/chunk_1797723075.json",
+   "sha256": "6ad28751c502ca30b8144c2b09add2adfce3f0480132e9845ce1955232a81deb"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v4/chunk_1797725336.json",
+   "sha256": "dc41f0d100e2fa5557d261f0c181f241fe9aecf6d1c187db0af2c55d16493c13"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v4/chunk_1797777785.json",
+   "sha256": "7e35e6321d858018b6baf1b01e6a53ed7662c22d9c075c649b6fb06899f692e1"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v4/chunk_1797778548.json",
+   "sha256": "9e28b96590bdc55936bea0d159596405838896b601a3febbccf836e2f940a671"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v5/chunk_1797721433.json",
+   "sha256": "adc38e9bcbc58ef1baf024433b57e4b851caf9e51f4d64858a45f8e4af1e8281"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v5/chunk_1797721627.json",
+   "sha256": "b281586fe1489b77ab516efcce0c6788de9aaae672cb95e44966940506ab8be6"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v5/chunk_1797721976.json",
+   "sha256": "35c3410bb86479b0ac325b65eeaad863315e50a8986c2764b4b3ff036519889c"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v5/chunk_1797722887.json",
+   "sha256": "6b3bc5641b939da3bcefd292fcf59479fd66cc0a22361030a51511a85e694763"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v5/chunk_1797777977.json",
+   "sha256": "84b441d56ad83eacbed89cbbbe35ce3c7d3d2816f1f20318670de21c675b75d7"
+  },
+  {
+   "file": "v5-amun:bench/experimental/amun/campaign/v5/chunk_1797778267.json",
+   "sha256": "690521ded43e7b42f93159c95d0d5b7365091fc557f85426d89892673d364fd5"
+  },
+  {
+   "file": "bench/experimental/amun/incoming/campaign_20261221T163052Z.tar.gz",
+   "sha256": "b29d0e26c1a5ef536f3ac570756cb5c26e01c5c39e77eae8382ff793f71e9565"
+  },
+  {
+   "file": "bench/experimental/osiris/live/osiris-state/summary.json",
+   "sha256": "6e52d6b280438ec203a0e26cb87ec5f1395c80090b682ad43bf65b84e6195f96"
+  },
+  {
+   "file": "bench/experimental/ple-pilot/incoming/pilot.tgz",
+   "sha256": "4e19963db549385be49ad2a7454f370317686d6e9ea1a73b65349e55df5204e8"
+  },
+  {
+   "file": "bench/experimental/ple-pilot/m021/results/pilot/results.json",
+   "sha256": "dcb09e026b3b99d81a50a82f8dcc0a52718f2c68191cebf5ed8d4ba8e9ce3338"
+  }
+ ]
+}
