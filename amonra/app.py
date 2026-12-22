@@ -133,6 +133,10 @@ class SolveRequest(Strict):
     documents: list[Document] = Field(default_factory=list, max_length=config.MAX_DOCS)
 
 
+class PlanRequest(Strict):
+    problem: str = Field(min_length=1, max_length=config.MAX_PROMPT)
+
+
 class BenchRequest(Strict):
     set: Literal["pharaoh", "dev", "holdout"] = "pharaoh"
     wait: bool = True
@@ -322,6 +326,13 @@ async def solve(body: SolveRequest, request: Request, x_horus_session: str | Non
     return {**out, "run_id": rid}
 
 
+@app.post("/api/plan", tags=["motor"])
+async def plan(body: PlanRequest, request: Request):
+    """Qué agentes y calculadoras atenderían un problema. Determinista: no usa modelo ni guarda el texto."""
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    return await compute(chat.plan, body.problem)
+
+
 @app.post("/api/chat", tags=["motor"], response_class=StreamingResponse)
 async def chat_stream(body: ChatRequest, request: Request, x_horus_session: str | None = Header(None),
                       authorization: str | None = Header(None)):
@@ -458,7 +469,8 @@ async def word_report(body: CalcRequest, request: Request):
 # ---------------------------------------------------------------- operator
 @app.get("/api/me", tags=["acceso"])
 def me(request: Request, authorization: str | None = Header(None)):
-    limit(request, "auth", config.AUTH_PER_MIN)
+    if authorization:  # guesses are limited; a visitor without a token is not guessing
+        limit(request, "auth", config.AUTH_PER_MIN)
     role, name = identify(authorization)
     return {"role": role, "name": name, "can_chat": chat_permission(role) is None}
 

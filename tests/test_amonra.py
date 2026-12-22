@@ -142,6 +142,11 @@ class EngineApi(Base):
         for body in ({}, {"calc": "beam"}, {"calc": "nope", "inputs": {}}, {**BEAM, "problem": "x"}, {**BEAM, "extra": 1}):
             self.assertEqual(self.http.post("/api/solve", json=body).status_code, 422, body)
 
+    def test_plan_names_agents_without_a_model(self):
+        r = self.http.post("/api/plan", json={"problem": "Calcula la caída de tensión de un alimentador trifásico"}).json()
+        self.assertIn("TESLA", r["agents"])
+        self.assertIn("voltage_drop", [c["id"] for c in r["calculators"]])
+
     def test_agents_state_is_measured(self):
         agents = {a["id"]: a for a in self.http.get("/api/agents").json()["agents"]}
         self.assertEqual(agents["ATLAS"]["state"], "ready")

@@ -65,11 +65,10 @@ class Store:
         return d
 
     def history(self, session: str | None, everyone: bool, limit: int = 50) -> list[dict]:
-        cols = "id,kind,title,state,created,finished,ms,verdict,tokens,tools,error"
         with self.lock:
-            rows = self.db.execute(f"SELECT {cols} FROM runs ORDER BY created DESC LIMIT ?", (limit,)).fetchall() \
-                if everyone else self.db.execute(
-                    f"SELECT {cols} FROM runs WHERE session=? ORDER BY created DESC LIMIT ?", (session, limit)).fetchall()
+            rows = self.db.execute("SELECT id,kind,title,state,created,finished,ms,verdict,tokens,tools,error FROM runs "
+                                   "WHERE ? OR session=? ORDER BY created DESC LIMIT ?",
+                                   (bool(everyone), session, limit)).fetchall()
         return [{**dict(r), "tools": json.loads(r["tools"])} for r in rows]
 
     def metrics(self) -> dict:
