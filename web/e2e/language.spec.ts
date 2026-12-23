@@ -149,3 +149,19 @@ test("the headline of a cantilever is its governing moment, and the trace line i
   await expect(page.getByText(/quantities match a calculation/)).toBeVisible();
   await expect(page.getByText("cantidades")).toHaveCount(0);
 });
+test("choosing a calculator takes effect at once, and Back returns to the one before", async ({ page }) => {
+  await speak(page, "es");
+  await page.goto("/lab?calc=beam");
+  await ready(page);
+  const both = () => page.evaluate(() => { // same instant: nothing is waited for between the two actions
+    const pick = document.querySelector<HTMLSelectElement>("#calc")!;
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(pick, "bearing_capacity");
+    pick.dispatchEvent(new Event("change", { bubbles: true }));
+    return new Promise<string>((done) => queueMicrotask(() => { [...document.querySelectorAll("button")].find((b) => b.textContent === "Cargar un ejemplo")!.click(); done(pick.value); }));
+  });
+  expect(await both()).toBe("bearing_capacity");
+  await expect(page).toHaveURL(/calc=bearing_capacity/);
+  await expect(page.getByLabel("Ancho B")).not.toHaveValue("");
+  await page.goBack();
+  await expect(page.locator("#calc")).toHaveValue("beam");
+});

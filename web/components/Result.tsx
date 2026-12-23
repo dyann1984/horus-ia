@@ -81,7 +81,7 @@ function Notes({ title, list }: { title: string; list: string[] }) {
   const shown = [...new Set(list.filter(Boolean))];
   return shown.length ? <section><h4 className="mb-1 font-semibold">{title}</h4><ul className="list-disc pl-5 text-ash">{shown.map((a) => <li key={a}>{a}</li>)}</ul></section> : null;
 }
-const FIRST: Record<string, string[]> = { beam: ["M_max", "V_abs_max", "deflection_max"], truss2d: ["max_displacement"] };
+const FIRST: Record<string, string[]> = { beam: ["M_max", "V_abs_max", "deflection_max"], truss2d: ["max_displacement"], member_stress: ["sigma_max_abs", "utilisation_sigma", "tau_max"] };
 /** The three figures somebody opens the result for. */
 function headline(calc: string, o: Record<string, unknown>): [string, Quantity][] {
   const all = Object.entries(o).filter((e): e is [string, Quantity] => isQuantity(e[1])), first = FIRST[calc];

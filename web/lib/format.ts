@@ -1,3 +1,4 @@
+import WORDS_JSON from "@/i18n/labels.json";
 import { locale, t } from "@/i18n/core";
 import type { CalcResult, Gates, GateStatus, Quantity } from "./api";
 
@@ -24,35 +25,10 @@ export const unit = (u: string) =>
 
 export const quantity = (q: Quantity) => `${num(q.value, q.unit)}${q.unit && q.unit !== "1" ? ` ${unit(q.unit)}` : ""}`;
 
-const WORDS: Record<string, string> = {
-  L: "Longitud L", EI: "Rigidez EI", E: "Módulo E", A: "Área A", supports: "Apoyos", loads: "Cargas", type: "Tipo", x: "Posición x",
-  y: "Posición y", w: "Carga w", w1: "Carga inicial w1", w2: "Carga final w2", a: "Desde", b: "Hasta", P: "Fuerza P", M: "Momento M",
-  reactions: "Reacciones", force: "Fuerza", moment: "Momento", M_max: "Momento máximo", M_min: "Momento mínimo",
-  x_M_max: "Posición del momento máximo", x_M_min: "Posición del momento mínimo", V_abs_max: "Cortante máximo",
-  x_V_abs_max: "Posición del cortante máximo", elements: "Elementos de la malla", deflection_max: "Flecha máxima",
-  x_deflection_max: "Posición de la flecha máxima", deflection_note: "Signo de la flecha", nodes: "Nudos", members: "Barras",
-  member: "Barra", member_forces: "Fuerzas en barras", state: "Estado", max_displacement: "Desplazamiento máximo",
-  classification: "Clasificación", length_unit: "Unidad de longitud", force_unit: "Unidad de fuerza", name: "Nombre",
-  shape: "Forma", section: "Sección", materials: "Materiales", labor: "Mano de obra", equipment: "Equipo", description: "Descripción",
-  quantity: "Cantidad", unit_price: "Precio unitario", rate: "Tarifa", rate_per: "Tarifa por", productivity: "Rendimiento", per: "Por",
-  value: "Valor", source: "Fuente", initial: "Costo inicial", annual: "Costo anual", discount_pct: "Tasa de descuento (%)",
-  years: "Años", year: "Año", cost: "Costo", replacements: "Reemplazos", alternatives: "Alternativas", layers: "Capas",
-  thickness: "Espesor", factor_of_safety: "Factor de seguridad", phi: "Ángulo de fricción φ", c: "Cohesión c", gamma: "Peso específico γ",
-  B: "Ancho B", Df: "Profundidad Df", waste_pct: "Desperdicio (%)", density: "Densidad", kind: "Tipo", length: "Longitud",
-  width: "Ancho", height: "Alto", diameter: "Diámetro", count: "Cantidad", phase: "Fase", phases: "Fases", pf: "Factor de potencia",
-  output_unit: "Unidad de obra", indirect_pct: "Indirectos (%)", profit_pct: "Utilidad (%)", system: "Sistema", V: "Tensión V",
-  I: "Corriente I", resistors: "Resistencias", voltage_sources: "Fuentes de tensión", correction_factors: "Factores de corrección",
-  limit_pct: "Límite (%)", mode: "Modo", forces: "Fuerzas", geometry: "Geometría", flow: "Flujo",
-  present_value: "Valor presente", equivalent_annual_cost: "Costo anual equivalente", pv_initial: "Valor presente inicial",
-  pv_annual: "Valor presente de los costos anuales", pv_replacements: "Valor presente de los reemplazos", pv_salvage: "Valor presente del rescate",
-  S: "Potencia aparente S", Q: "Potencia reactiva Q", salvage: "Valor de rescate", escalation_pct: "Escalación (%)",
-  direct: "Costo directo", indirect: "Indirectos", financing: "Financiamiento", profit: "Utilidad", unit_price_before_tax: "Precio unitario sin impuestos",
-  by_category: "Por categoría", items: "Matriz de conceptos", minor_tools: "Herramienta menor", minor_tools_pct: "Herramienta menor (%)", financing_pct: "Financiamiento (%)",
-  hours_per_day: "Horas por jornada", category: "Categoría", rounded: "Redondeado", unit: "Unidad",
-  allowable_bearing: "Capacidad admisible", ultimate_bearing: "Capacidad última", settlement: "Asentamiento",
-};
 
-export const label = (key: string) => WORDS[key] ?? key.replaceAll("_", " ");
+const WORDS: Record<string, string> = WORDS_JSON;
+/** The name of a quantity. The same letter may mean something else inside a section or another calculator: `scope` says where it is. */
+export const label = (key: string, scope = "") => WORDS[`${scope}.${key}`] ?? WORDS[key] ?? key.replaceAll("_", " ");
 
 export const GATES: { key: string; name: string; text: string }[] = [
   { key: "GATE 1", name: "Evidencia", text: "Cada dato de entrada declara de dónde sale." },

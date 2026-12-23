@@ -66,6 +66,27 @@ class Catalogue(Case):
         self.assertEqual((i18n.pick("en-US"), i18n.pick(None), i18n.pick("fr")), ("en", "es", "es"))
 
 
+class Labels(Case):
+    def test_every_quantity_has_a_name_in_both_languages(self):
+        from amonra import engine  # pylint: disable=import-outside-toplevel
+        self.assertEqual(json.loads((ROOT / "web/i18n/labels.json").read_text(encoding="utf8")), {k: es for k, (es, _) in i18n.labels().items()}, "run: python deploy/texts.py write")
+
+        def keys(node):
+            if isinstance(node, dict) and not {"value", "unit"} <= set(node):
+                for k, v in node.items():
+                    yield k
+                    yield from keys(v)
+            elif isinstance(node, list):
+                for v in node:
+                    yield from keys(v)
+        for calc, inputs in engine.EXAMPLES.items():
+            found = {*keys(engine.calculate(calc, inputs)["result"]["outputs"]), *keys(inputs)}
+            self.assertEqual(sorted(k for k in found if k not in i18n.labels() and "_" in k), [], calc)
+
+    def test_the_name_depends_on_where_the_letter_is(self):
+        self.assertEqual([i18n.label(p) for p in ("section.b", "loads[1].b", "reactions[2].force", "M_max")], ["Sección, Base b", "Cargas 1, Hasta", "Reacciones 2, Fuerza", "Momento máximo"])
+
+
 class Requests(Case):
     def test_an_english_brief_reads_like_the_spanish_one(self):
         for en, es in (("Two-storey house of 140 m² with 4 bedrooms and 3 bathrooms, 8 x 20 m lot in Tecámac, budget of 1.5 million",

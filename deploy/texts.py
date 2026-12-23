@@ -59,6 +59,8 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["write"]:
         for name in ("en", "es"):
             (ROOT / "web" / "i18n" / f"{name}.json").write_text(catalogue(name), encoding="utf8", newline="\n")
+        from amonra.i18n import labels
+        (ROOT / "web" / "i18n" / "labels.json").write_text(json.dumps({k: es for k, (es, _) in labels().items()}, ensure_ascii=False, indent=0) + "\n", encoding="utf8", newline="\n")
         sys.exit()
     seen: set = set()
     for f in sorted((ROOT / "amonra").rglob("*.py")):

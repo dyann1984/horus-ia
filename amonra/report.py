@@ -6,7 +6,7 @@ import time
 from decimal import ROUND_HALF_UP, Decimal
 
 from amonra import apu, engine, i18n, integrity, worksheet
-from amonra.i18n import Verbatim, tr
+from amonra.i18n import Verbatim, label, tr
 from amonra.workbook import GOLD, MARK, NAVY, Book, add_apu
 from amonra.worddoc import Paper
 
@@ -229,10 +229,6 @@ def _calc_section(paper: Paper, out: dict) -> None:
         if out["result"][key]:
             paper.heading(title, 3)
             paper.items(out["result"][key])
-
-
-def label(path: str) -> str:
-    return path.replace("_", " ")
 
 
 def unit_text(u: str) -> str:

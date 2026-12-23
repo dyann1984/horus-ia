@@ -327,7 +327,8 @@ class ChatApi(Base):
 
     def test_an_invented_number_is_reported(self):
         head = self.operator()
-        self.model(self.beam_turns("El momento máximo es 45 kN*m y la flecha es 12.7 mm."))
+        said = "El momento máximo es 45 kN*m y la flecha es 12.7 mm."
+        self.model([*self.beam_turns(said), [chunk(said), chunk(finish="stop")]])  # asked to correct it, the model insists
         final = dict(self.events(headers=head))["final"]
         self.assertEqual(final["verdict"], "PARTIAL")
         self.assertEqual(final["grounding"]["untraced"], ["12.7 mm"])

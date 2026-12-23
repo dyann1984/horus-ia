@@ -140,6 +140,20 @@ class Slips(unittest.TestCase):
 
 
 class LiveChat(Base):
+    def test_a_sum_made_in_the_head_never_replaces_the_engine(self):
+        """Live reply: 12.7 MPa worked out in the prose beside an engine result of 10.125 MPa."""
+        ask = "A 0.2 m by 0.4 m rectangular beam has a moment of 54 kN*m and an allowable stress of 12 MPa. Does it resist?"
+        use, wrong = [chunk(calls=[call("ptah_calc", {"calc": "member_stress", "inputs": SECTION})]), chunk(finish="tool_calls")], "The stress of 12.7 MPa exceeds the allowable 12 MPa."
+        for second, kept in (("The maximum stress is 10.125 MPa, below the allowable 12 MPa.", True), (wrong, False)):
+            fake = self.model([use, [chunk(wrong), chunk(finish="stop")], [chunk(second), chunk(finish="stop")]])
+            final = dict(sse(self.http.post("/api/chat", json={"messages": [{"role": "user", "content": ask}]}, headers={**self.operator(), **SID, "X-Horus-Lang": "en"}).text))["final"]
+            self.assertEqual(len(fake.requests), 3)
+            self.assertNotIn("12.7", final["text"])
+            self.assertEqual(final["text"] == second, kept)
+            if not kept:
+                for said in ("contradicted the calculation", "Maximum stress: **10.125 MPa**", "limit given: it complies"):
+                    self.assertIn(said, final["text"])
+
     def test_a_moment_a_thousand_times_larger_never_reaches_the_engine_unseen(self):
         ask = "Viga rectangular de 0.2 m por 0.4 m con momento de 54 kN·m y esfuerzo admisible de 12 MPa. ¿Resiste?"
         send = lambda m: [chunk(calls=[call("ptah_calc", {"calc": "member_stress", "inputs": {**SECTION, "M": m}})]), chunk(finish="tool_calls")]

@@ -91,7 +91,7 @@ export function JsonForm({ value, onChange, name, path }: Props) {
   const options = CHOICES[path] ?? CHOICES[name], isNumber = typeof value === "number";
   return (
     <div>
-      {name ? <label htmlFor={id} className="mb-1 block text-[0.95rem] text-ash">{label(name)}</label> : null}
+      {name ? <label htmlFor={id} className="mb-1 block text-[0.95rem] text-ash">{label(name, path.split(".").at(-2))}</label> : null}
       {options && options.includes(String(value)) ? (
         <select id={id} className="field" value={String(value)} onChange={(e) => onChange(e.target.value)}>
           {options.map((o) => <option key={o} value={o}>{CHOICE_TEXT[o] ?? o}</option>)}

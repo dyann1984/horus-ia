@@ -41,6 +41,24 @@ def lang() -> str:
     return _lang.get()
 
 
+@functools.lru_cache(maxsize=1)
+def labels() -> dict[str, tuple[str, str]]:
+    """{name of a quantity in the engine: (Spanish, English)}"""
+    rows = (line.split(" | ") for line in (HERE / "labels.txt").read_text(encoding="utf8").splitlines() if line and not line.startswith("# "))
+    return {k: (es, en) for k, es, en in rows}
+
+
+def label(path: str) -> str:
+    """The name of a value of a result: "reactions[1].force" is "Reacciones 1, Fuerza"."""
+    known, out, before = labels(), [], ""
+    for part in path.split("."):
+        key, _, rest = part.partition("[")
+        name = known.get(f"{before}.{key}") or known.get(key)
+        out.append((name[lang() == "en"] if name else key.replace("_", " ")) + (" " + rest.replace("][", " ").rstrip("]") if rest else ""))
+        before = key
+    return ", ".join(out)
+
+
 def entries(name: str) -> dict[str, str]:
     """The catalogue as written. The same source with two translations is a mistake, not a choice."""
     out: dict[str, str] = {}
@@ -55,6 +73,9 @@ def entries(name: str) -> dict[str, str]:
                 raise ValueError(f"{f.name}:{n}: {a!r} is both {out[a]!r} and {b!r}")
             if sorted(_HOLE.findall(a)) != sorted(_HOLE.findall(b)):
                 raise ValueError(f"{f.name}:{n}: {a!r} and {b!r} do not have the same holes")
+    if name == "en":
+        for es, en in labels().values():
+            out.setdefault(es, en)
     return out
 
 
