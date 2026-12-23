@@ -42,6 +42,7 @@ const EMPTY = state, listeners = new Set<() => void>();
 const set = (change: Partial<State>) => { state = { ...state, ...change }; listeners.forEach((f) => f()); };
 export const useProjects = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => state, () => EMPTY);
 export const getProject = (id: string) => state.projects.find((p) => p.id === id);
+export const getDemo = () => state.projects.find((p) => p.demo);
 
 function open(): Promise<IDBDatabase> {
   return new Promise((ok, bad) => {
@@ -60,7 +61,8 @@ async function store<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => I
 
 let booting: Promise<void> | null = null;
 export const bootProjects = () => (booting ??= (async () => {
-  try { const all = await store<Project[]>("readonly", (s) => s.getAll()); set({ projects: all.sort((a, b) => b.updated - a.updated), loaded: true }); }
+  try { const all = await store<Project[]>("readonly", (s) => s.getAll()), have = new Set(state.projects.map((p) => p.id)); // a project started meanwhile stays
+    set({ projects: [...state.projects, ...all.filter((p) => !have.has(p.id))].sort((a, b) => b.updated - a.updated), loaded: true }); }
   catch { set({ loaded: true, problem: "Este navegador no permite guardar proyectos. Descarga el archivo JSON antes de cerrar." }); }
 })());
 
@@ -103,7 +105,8 @@ export async function runProject(id: string, next?: { spec: Spec; origins: Recor
   } catch (e) { error = e instanceof ApiError ? e.message : "No se pudo calcular el proyecto. Inténtalo de nuevo."; }
   if (!result) { change(id, { live: undefined, error }); return false; }
   const now = Date.now(), v: Version = { n: version, at: now, note: next?.note ?? (version === 1 ? "Primer cálculo" : "Nuevo cálculo"), spec: result.spec, origins, summary: result.summary };
-  const acts = new Set(result.schedule.activities.map((a) => a.id)), now_ = getProject(id)!;
+  const acts = new Set(result.schedule.activities.map((a) => a.id)), now_ = getProject(id);
+  if (!now_) return false; // deleted while it was calculated
   change(id, { live: undefined, error: undefined, name: result.spec.name, spec: result.spec, origins, version, versions: [...now_.versions, v].slice(-40), result, updated: now, progress: Object.fromEntries(Object.entries(now_.progress).filter(([k]) => acts.has(k))) });
   return true;
 }

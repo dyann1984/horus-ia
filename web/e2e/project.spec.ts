@@ -128,3 +128,29 @@ test("the light mode is kept", async ({ page }, info) => {
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(before === "light" ? "dark" : "light");
 });
+
+test("a project started before the saved ones finish loading is not lost", async ({ page }) => {
+  await page.addInitScript(() => { // a slow disk: the first reading of IndexedDB ends 2.5 s late
+    const open = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (...a: Parameters<typeof open>) {
+      const t = open.apply(this, a);
+      if (a[1] === "readonly") Object.defineProperty(t, "oncomplete", { set(f) { t.addEventListener("complete", (e) => setTimeout(() => f(e), 2500)); } });
+      return t;
+    };
+  });
+  await page.route("**/api/project/run", async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); }); // the reading ends while it calculates
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir demostración" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Casa Tecámac (demostración)" })).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Casa Tecámac (demostración)" })).toBeVisible({ timeout: 15_000 });
+  await page.goto("/projects/new");
+  await page.getByRole("button", { name: /^Vivienda económica de 60/ }).click();
+  await page.getByRole("button", { name: "Leer encargo" }).click();
+  await page.getByRole("button", { name: "Calcular proyecto" }).click();
+  await page.waitForURL(/\/projects\/[0-9a-f-]{36}/, { timeout: 15_000 });
+  await expect(page.getByText(/Versión 1,/)).toBeVisible();
+  await page.goto("/projects");
+  await expect(page.getByRole("link", { name: /Casa Tecámac/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /Vivienda de 60/ }).first()).toBeVisible();
+});
