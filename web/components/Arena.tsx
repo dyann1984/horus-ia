@@ -75,7 +75,7 @@ export function Arena() {
         <div className="mt-16 space-y-16">
           <section>
             <h2>El motor, versión por versión</h2>
-            <p className="mb-5 mt-2 max-w-[65ch] text-ash">Problemas con solución exacta conocida. V7 usa el motor de V6 con una corrección en vigas: los momentos junto a un empotramiento o un momento aplicado salían algo bajos.</p>
+            <p className="mb-5 mt-2 max-w-[65ch] text-ash">Problemas con solución exacta conocida. V8 usa el motor de V6 con una corrección en vigas: los momentos junto a un empotramiento o un momento aplicado salían algo bajos.</p>
             <Scroll label="Motor por versión">
               <table className="data min-w-[46rem]">
                 <thead><tr><th scope="col">Versión</th>{Object.keys(SETS).map((s) => <th key={s} scope="col">{SETS[s]}: exactos</th>)}{Object.keys(SETS).map((s) => <th key={s} scope="col">{SETS[s]}: errores detectados</th>)}</tr></thead>

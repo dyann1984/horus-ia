@@ -3,20 +3,23 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
+import hashlib
 import io
 import json
 import re
+import zipfile
 from xml.etree import ElementTree
 
 from amonra import integrity
 from amonra.project import costs, drawings
 from amonra.project.run import execute
 from amonra.workbook import Book, Formula
-from anubis import dxfw, drawings as cad
+from anubis import dxfw, drawings as cad, package
 
 FORMATS = {"pdf": ("Memoria de cálculo", "application/pdf"), "docx": ("Expediente técnico", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
            "xlsx": ("Presupuesto con fórmulas", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), "csv": ("Cantidades y precios", "text/csv; charset=utf-8"),
-           "svg": ("Planta arquitectónica", "image/svg+xml"), "gantt": ("Programa de obra", "image/svg+xml"), "dxf": ("Planta para CAD", "application/dxf"), "json": ("Datos completos", "application/json")}
+           "svg": ("Planta arquitectónica", "image/svg+xml"), "gantt": ("Programa de obra", "image/svg+xml"), "dxf": ("Planta para CAD", "application/dxf"), "json": ("Datos completos", "application/json"),
+           "zip": ("Paquete completo", "application/zip")}
 ORIGIN = {"texto": "Tu encargo", "tuyo": "Editado por ti", "supuesto": "Supuesto de HORUS", "falta": "Sin definir"}
 STATE = {"ok": "Correcta", "aviso": "Aviso", "falla": "Falla"}
 GATE = {"PASS": "correcta", "FAIL": "falla", "UNKNOWN": "sin dato", "NOT APPLICABLE": "no aplica"}
@@ -62,7 +65,7 @@ def blocks(r: dict, full: bool) -> list:
             ("h1", "Estructura"), ("p", f"Claro crítico de {d['slab']['span']:.2f} m. Losa de {d['slab']['thickness_cm']:g} cm con peso propio de {d['slab']['own_kpa']:g} kPa."),
             ("table", [["Losa", "Muerta (kPa)", "Viva (kPa)", "Última (kPa)", "Mu (kN·m/m)", "Vu (kN/m)"], *[[x["kind"].capitalize(), f"{x['dead']:.2f}", f"{x['live']:.2f}", f"{x['wu']:.2f}", f"{x['Mu']:.2f}", f"{x['Vu']:.2f}"] for x in d["slab"]["levels"]]], [1.2, 1, 1, 1, 1.1, 1])]
     if s["roof"] == "maciza":
-        out.append(("table", [["Losa", "Acero requerido (mm²/m)", "Acero mínimo (mm²/m)", "Flecha (mm)", "Flecha de referencia (mm)"], *[[x["kind"].capitalize(), f"{x['As']:.0f}", f"{x['As_min']:.0f}", f"{x['sag_mm']:.1f}", f"{x['sag_limit_mm']:.1f}"] for x in d["slab"]["levels"]]], [1, 1.4, 1.3, 1, 1.4]))
+        out.append(("table", [["Losa", "Acero requerido (mm²/m)", "Acero mínimo (mm²/m)", "Flecha inmediata (mm)", "Flecha total (mm)", "Flecha de referencia (mm)"], *[[x["kind"].capitalize(), f"{x['As']:.0f}", f"{x['As_min']:.0f}", f"{x['sag_now_mm']:.1f}", f"{x['sag_mm']:.1f}", f"{x['sag_limit_mm']:.1f}"] for x in d["slab"]["levels"]]], [1, 1.3, 1.2, 1.1, 1, 1.3]))
     f, e, w = d["foundation"], d["electric"], d["water"]
     out += [("h1", "Cimentación"), ("p", f"El muro de carga más solicitado transmite {f['line_kn_m']:.2f} kN/m; con el peso de la cimentación son {f['total_kn_m']:.2f} kN/m. Una zapata corrida de {f['width']:.2f} m de ancho y {f['thickness']:.2f} m de peralte, "
             f"desplantada a {f['depth']:.2f} m, presiona el terreno con {f['pressure_kpa']:.1f} kPa de los {f['allowable_kpa']:g} kPa admisibles."),
@@ -354,10 +357,11 @@ def _checks(fmt: str, data: bytes, r: dict) -> list:
     return [integrity.check("El archivo se lee completo", by, json.loads(data)["budget"]["total"] == total, "total comparado")]
 
 
-def write(spec: dict, origins: dict, fmt: str, version: int, progress: dict | None = None) -> tuple[bytes, dict, str]:
-    """(bytes, seal, file name). Raises RuntimeError if the file does not pass its own checks."""
-    r = execute(spec, origins)
-    if fmt == "xlsx":
+def _file(r: dict, origins: dict, fmt: str, version: int, progress: dict | None) -> tuple[bytes, list, str]:
+    """(bytes, checks, name) of one format. Raises RuntimeError if the file does not pass its own checks."""
+    if fmt == "zip":
+        data, checks = _zip(r, origins, version, progress)
+    elif fmt == "xlsx":
         data, expected, trials = _xlsx(r, version)
         checks = integrity.workbook(data, expected, trials, 0)
     elif fmt == "docx":
@@ -379,5 +383,25 @@ def write(spec: dict, origins: dict, fmt: str, version: int, progress: dict | No
     if bad:
         raise RuntimeError("the file did not pass its own checks: " + "; ".join(f"{c['check']}: {c['detail']}" for c in bad)[:400])
     name = re.sub(r"[^a-z0-9]+", "-", drawings_ascii(r["spec"]["name"]).lower()).strip("-")[:50] or "proyecto"
-    ext = "svg" if fmt == "gantt" else fmt
-    return data, integrity.seal(data, checks), f"horus-{name}-{'programa-' if fmt == 'gantt' else 'planta-' if fmt in ('svg', 'dxf') else ''}v{version}.{ext}"
+    kind = {"gantt": "programa-", "svg": "planta-", "dxf": "planta-"}.get(fmt, "")
+    return data, checks, f"horus-{name}-{kind}v{version}.{'svg' if fmt == 'gantt' else fmt}"
+
+
+def _zip(r: dict, origins: dict, version: int, progress: dict | None) -> tuple[bytes, list]:
+    """Every other format of the same run, with a manifest of sizes and SHA-256. Each file passed its own checks first."""
+    made = [_file(r, origins, fmt, version, progress) for fmt in FORMATS if fmt != "zip"]
+    data, _ = package.build_zip({name: body for body, _, name in made}, meta={"project": r["spec"]["name"], "version": version, "total_mxn": r["budget"]["total"], "notice": r["disclaimer"]})
+    with zipfile.ZipFile(io.BytesIO(data)) as z:  # what follows is read from the finished package
+        listed = json.loads(z.read("MANIFEST.json"))["files"]
+        same = all(hashlib.sha256(z.read(f["path"])).hexdigest() == f["sha256"] for f in listed)
+        whole = z.testzip() is None and sorted(z.namelist()) == sorted(["MANIFEST.json", *(n for _, _, n in made)])
+    gate = package.check_zip(data)
+    return data, [integrity.check("El paquete se abre y está completo", "OSIRIS", whole, f"{len(made)} archivos y su manifiesto"), integrity.check("Huellas SHA-256 iguales al manifiesto", "OSIRIS", same and len(listed) == len(made), f"{len(listed)} huellas comparadas"),
+                  integrity.check("Contenido del paquete (puerta 6)", "AEGIS", gate["status"] != "FAIL", "; ".join(gate["findings"])[:200] or "Sin fallas"),
+                  integrity.check("Cada archivo pasó sus comprobaciones", "OSIRIS", all(c["status"] == integrity.PASS for _, checks, _ in made for c in checks), f"{sum(len(c) for _, c, _ in made)} comprobaciones")]
+
+
+def write(spec: dict, origins: dict, fmt: str, version: int, progress: dict | None = None) -> tuple[bytes, dict, str]:
+    """(bytes, seal, file name). Raises RuntimeError if the file does not pass its own checks."""
+    data, checks, name = _file(execute(spec, origins), origins, fmt, version, progress)
+    return data, integrity.seal(data, checks), name

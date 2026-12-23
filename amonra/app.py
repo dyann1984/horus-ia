@@ -306,7 +306,7 @@ class SearchAlternatives(Strict):
 
 
 class ProjectFile(ProjectRequest):
-    format: Literal["pdf", "docx", "xlsx", "csv", "svg", "gantt", "dxf", "json"]
+    format: Literal["pdf", "docx", "xlsx", "csv", "svg", "gantt", "dxf", "json", "zip"]
     progress: dict[str, float] = Field(default_factory=dict, max_length=40)
 
 
