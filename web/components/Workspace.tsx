@@ -122,7 +122,7 @@ function ScheduleTab({ p, r }: { p: Project; r: Result }) {
   return (
     <section className="panel p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3"><h2>Programa de obra</h2><p><span className="figure text-2xl">{s.days}</span> días hábiles, {qty(s.weeks, 1)} semanas</p></div>
-      <div aria-hidden className="mb-1 hidden grid-cols-[14rem_minmax(0,1fr)_13rem] gap-5 text-[0.85rem] text-ash lg:grid"><span /><span className="relative h-5">{Array.from({ length: Math.ceil(weeks / step) }, (_, i) => <span key={i} className="absolute" style={{ left: `${(100 * i * step * s.week) / s.days}%` }}>S{i * step + 1}</span>)}</span><span>Avance real</span></div>
+      <div aria-hidden className="mb-1 hidden grid-cols-[14rem_minmax(0,1fr)_13rem] gap-5 text-[0.85rem] text-ash lg:grid"><span /><span className="relative h-5">{Array.from({ length: Math.ceil(weeks / step) }, (_, i) => (100 * i * step * s.week) / s.days).filter((x) => x < 95).map((x, i) => <span key={i} className="absolute" style={{ left: `${x}%` }}>S{i * step + 1}</span>)}</span><span>Avance real</span></div>
       <ol>{s.activities.map((x) => {
         const v = p.progress[x.id] ?? 0;
         return (

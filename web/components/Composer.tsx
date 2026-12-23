@@ -46,13 +46,13 @@ export function Composer({ talk, text, setText }: { talk?: Talk; text: string; s
       <div className="flex flex-wrap items-start gap-1.5">
         <Files id="chat-files" compact docs={docs} setDocs={(d) => attach(own(), d)} />
         <label className="sr-only" htmlFor="space">Módulo de trabajo</label>
-        <select id="space" className="field !min-h-10 !w-auto max-w-[9rem] sm:max-w-[11.5rem] !border-edge !py-0 text-[0.95rem]" value={talk?.space ?? "general"} onChange={(e) => configure(own(), { space: e.target.value })}>
+        <select id="space" className="field !min-h-10 !w-auto min-w-0 max-sm:flex-1 sm:max-w-[11.5rem] !border-edge !py-0 text-[0.95rem]" value={talk?.space ?? "general"} onChange={(e) => configure(own(), { space: e.target.value })}>
           {(spaces?.spaces ?? [{ id: "general", name: "Problema abierto" }]).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
         <button type="button" className="btn btn-small !min-h-10" aria-expanded={team} aria-controls="team" onClick={() => setTeam(!team)}>
           <Icon name="team" /><span className={picked.length ? "" : "max-sm:sr-only"}>{picked.length ? <>{picked.length}<span className="max-sm:sr-only"> {picked.length === 1 ? "elegido" : "elegidos"}</span></> : "Automático"}</span><span className="sr-only">, especialistas</span>
         </button>
-        <span className="flex-1" />
+        <span className="flex-1 max-sm:hidden" />
         {live ? <button type="button" className="btn !min-h-10" onClick={() => stop(talk!.id)}><Icon name="stop" /><span className="max-sm:sr-only">Detener</span></button>
           : <button className="btn btn-main !min-h-10" disabled={!text.trim()}><Icon name="send" /><span className="max-sm:sr-only">Enviar</span></button>}
       </div>

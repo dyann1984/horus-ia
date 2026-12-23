@@ -93,7 +93,7 @@ export async function runProject(id: string, next?: { spec: Spec; origins: Recor
   let tasks: Task[] = [], handoffs: Handoff[] = [], result: Result | null = null, error = "";
   change(id, { live: { tasks, handoffs }, error: undefined }, false);
   try {
-    for await (const { event, data } of stream("project/run", { spec, origins: known, version }, new AbortController().signal)) {
+    for await (const { event, data } of stream("project/run", { spec, origins: known, version }, new AbortController().signal, 45_000)) {
       if (event === "task") { const t = data as unknown as Task; tasks = [...tasks.filter((x) => x.id !== t.id), t]; change(id, { live: { tasks, handoffs } }, false); }
       else if (event === "handoff") { handoffs = [...handoffs, data as unknown as Handoff]; change(id, { live: { tasks, handoffs } }, false); }
       else if (event === "final") result = data as unknown as Result;

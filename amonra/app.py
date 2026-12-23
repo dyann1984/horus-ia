@@ -766,8 +766,15 @@ async def project_run(body: ProjectRequest, request: Request, x_horus_session: s
         task = asyncio.create_task(work())
         background.add(task)
         task.add_done_callback(background.discard)
-        while (item := await queue.get())[0] is not None:
-            yield f"event: {item[0]}\ndata: {json.dumps(item[1], ensure_ascii=False, default=str)}\n\n"
+        while True:
+            try:
+                event, data = await asyncio.wait_for(queue.get(), 10)
+            except asyncio.TimeoutError:
+                yield ": sigue en curso\n\n"  # the page takes silence for a dead connection
+                continue
+            if event is None:
+                break
+            yield f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
 
 

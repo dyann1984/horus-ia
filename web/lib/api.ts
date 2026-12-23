@@ -153,13 +153,29 @@ export async function download(path: string, body: unknown): Promise<{ blob: Blo
 
 export type ChatEvent = { event: string; data: Record<string, unknown> };
 
-export async function* stream(path: string, body: unknown, signal: AbortSignal): AsyncGenerator<ChatEvent> {
-  const res = await call(path, body, signal);
-  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
-  const parser = new SseParser();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return;
-    for (const e of parser.push(value)) yield e;
+/** The server speaks at least every 10 s. After `idle` ms of silence the connection is dead: say so instead of waiting for ever. */
+export async function* stream(path: string, body: unknown, signal: AbortSignal, idle = 120_000): AsyncGenerator<ChatEvent> {
+  const halt = new AbortController(), quit = () => halt.abort();
+  let silent = false, timer: ReturnType<typeof setTimeout> | undefined;
+  const wait = () => { clearTimeout(timer); timer = setTimeout(() => { silent = true; quit(); }, idle); };
+  if (signal.aborted) quit();
+  signal.addEventListener("abort", quit);
+  try {
+    wait();
+    const res = await call(path, body, halt.signal);
+    const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+    const parser = new SseParser();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      wait();
+      for (const e of parser.push(value)) yield e;
+    }
+  } catch (e) {
+    if (silent) throw new ApiError("El motor dejó de responder. Inténtalo de nuevo.", 0);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", quit);
   }
 }
