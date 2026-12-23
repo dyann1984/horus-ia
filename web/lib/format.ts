@@ -27,8 +27,10 @@ export const quantity = (q: Quantity) => `${num(q.value, q.unit)}${q.unit && q.u
 
 
 const WORDS: Record<string, string> = WORDS_JSON;
-/** The name of a quantity. The same letter may mean something else inside a section or another calculator: `scope` says where it is. */
-export const label = (key: string, scope = "") => WORDS[`${scope}.${key}`] ?? WORDS[key] ?? key.replaceAll("_", " ");
+/** The name of a quantity. The same letter means something else inside a section or in another calculator (V: voltage, shear force or volume),
+ *  and the names the person gave, such as the joints of a truss, stay as they are. */
+export const label = (key: string, parent = "", calc = "") =>
+  WORDS[`${calc}.${parent}.*`] ? key : WORDS[`${parent}.${key}`] ?? WORDS[`${calc}.${key}`] ?? WORDS[key] ?? key.replaceAll("_", " ");
 
 export const GATES: { key: string; name: string; text: string }[] = [
   { key: "GATE 1", name: "Evidencia", text: "Cada dato de entrada declara de dónde sale." },

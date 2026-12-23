@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, type Calculator, type CalcResult } from "@/lib/api";
 import { when } from "@/lib/format";
 import { forget, keep, saved, type Saved } from "@/lib/local";
+import { InCalc } from "@/lib/names";
 import { Problem } from "./Bits";
 import { JsonForm, blank, filled, type Json } from "./JsonForm";
 import { Result } from "./Result";
@@ -60,7 +61,7 @@ export function Calculate({ list, chosen, choose }: { list: Calculator[]; chosen
             {demo ? <p className="mt-2 text-gold">Datos de ejemplo. El resultado no describe tu problema.</p>
               : <button type="button" className="mt-2 min-h-9 underline hover:text-platinum" onClick={() => { setInputs(calc.example as Json); setRaw(null); setDemo(demo + 1); }}>Cargar un ejemplo</button>}
           </div>
-          {raw === null ? <JsonForm key={`${calc.id}${demo}`} value={inputs} onChange={setInputs} name="" path="" /> : (
+          {raw === null ? <InCalc value={calc.id}><JsonForm key={`${calc.id}${demo}`} value={inputs} onChange={setInputs} name="" path="" /></InCalc> : (
             <div>
               <label htmlFor="raw" className="mb-1 block text-ash">Datos en JSON</label>
               <textarea id="raw" className="field font-mono text-[0.9rem]" rows={16} spellCheck={false} value={raw} onChange={(e) => setRaw(e.target.value)} />

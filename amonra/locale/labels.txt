@@ -1,4 +1,4 @@
-# name in the engine | Spanish | English. `section.b` is b inside a section. After a change: python deploy/texts.py write
+# name in the engine | Spanish | English. `section.b` is b inside a section and `manning.b` is b in that calculator; `truss2d.nodes.* | * | *` keeps the names the person gave. After a change: python deploy/texts.py write
 L | Longitud L | Length L
 EI | Rigidez EI | Stiffness EI
 E | Módulo E | Modulus E
@@ -309,3 +309,37 @@ alternative | Alternativa | Alternative
 dominated_by | Superada por | Dominated by
 winner_by_cost_weight | Mejor opción según el peso del costo | Winner by weight of cost
 weights_normalised | Pesos normalizados | Normalised weights
+section_properties.I | Momento de inercia I | Moment of inertia I
+section_properties.b | Base b | Base b
+section_properties.h | Canto h | Depth h
+section_properties.D | Diámetro exterior D | Outer diameter D
+beam.I | Momento de inercia I | Moment of inertia I
+member_stress.V | Fuerza cortante V | Shear force V
+consolidation_settlement.H | Espesor de la capa H | Layer thickness H
+manning.b | Ancho de la base b | Bottom width b
+manning.y | Tirante y | Flow depth y
+manning.S | Pendiente S | Slope S
+manning.P | Perímetro mojado P | Wetted perimeter P
+manning.T | Ancho superficial T | Top width T
+hazen_williams.Q | Caudal Q | Flow rate Q
+pipe_flow.Q | Caudal Q | Flow rate Q
+ac_power.P | Potencia activa P | Active power P
+load_balance.P | Potencia activa P | Active power P
+voltage_drop.P | Potencia activa P | Active power P
+cable_capacity.P | Potencia activa P | Active power P
+ideal_gas.V | Volumen V | Volume V
+heat_conduction.Q | Flujo de calor Q | Heat flow Q
+heat_exchanger.Q | Flujo de calor Q | Heat flow Q
+sensible_heat.Q | Calor Q | Heat Q
+heat_conduction.R | Resistencia térmica R | Thermal resistance R
+truss2d.nodes.* | * | *
+truss2d.supports.* | * | *
+truss2d.loads.* | * | *
+truss2d.reactions.* | * | *
+truss2d.displacements.* | * | *
+truss2d.member_forces.* | * | *
+load_balance.phases.* | * | *
+dc_network.node_voltages.* | * | *
+compare_alternatives.scores.* | * | *
+compare_alternatives.weights.* | * | *
+compare_alternatives.weights_normalised.* | * | *

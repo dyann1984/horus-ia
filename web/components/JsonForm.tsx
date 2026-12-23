@@ -2,7 +2,7 @@
 
 import { t } from "@/i18n/core";
 import { useId, useState } from "react";
-import { label } from "@/lib/format";
+import { useLabel } from "@/lib/names";
 
 export type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 
@@ -50,12 +50,12 @@ function Entry({ id, value, onChange, unnamed, fixed }: { id: string; value: Jso
 type Props = { value: Json; onChange: (v: Json) => void; name: string; path: string };
 
 export function JsonForm({ value, onChange, name, path }: Props) {
-  const id = useId();
+  const id = useId(), label = useLabel(), inside = path.split(".").at(-2);
   if (Array.isArray(value)) {
     const plain = value.every((v) => typeof v !== "object" || v === null);
     return (
       <fieldset className="min-w-0">
-        {name && <legend className="mb-1.5 text-ash">{label(name)}</legend>}
+        {name && <legend className="mb-1.5 text-ash">{label(name, inside)}</legend>}
         <div className={plain ? "flex gap-2" : "space-y-3"}>
           {value.map((v, i) => (
             <div key={i} className={plain ? "min-w-0 flex-1" : "flex items-end gap-2 border-l-2 border-seam pl-3"}>
@@ -79,7 +79,7 @@ export function JsonForm({ value, onChange, name, path }: Props) {
           const wide = typeof v === "object" && v !== null;
           return (
             <div key={k} className={wide ? "col-span-full min-w-0" : "min-w-0"}>
-              {wide && !Array.isArray(v) && <p className="mb-1.5 text-ash">{label(k)}</p>}
+              {wide && !Array.isArray(v) && <p className="mb-1.5 text-ash">{label(k, path.split(".").at(-1))}</p>}
               <JsonForm value={v} name={k} path={path ? `${path}.${k}` : k}
                 onChange={(n) => onChange(path === "loads" && k === "type" && LOADS[n as string] ? LOADS[n as string] : { ...value, [k]: n })} />
             </div>
@@ -91,7 +91,7 @@ export function JsonForm({ value, onChange, name, path }: Props) {
   const options = CHOICES[path] ?? CHOICES[name], isNumber = typeof value === "number";
   return (
     <div>
-      {name ? <label htmlFor={id} className="mb-1 block text-[0.95rem] text-ash">{label(name, path.split(".").at(-2))}</label> : null}
+      {name ? <label htmlFor={id} className="mb-1 block text-[0.95rem] text-ash">{label(name, inside)}</label> : null}
       {options && options.includes(String(value)) ? (
         <select id={id} className="field" value={String(value)} onChange={(e) => onChange(e.target.value)}>
           {options.map((o) => <option key={o} value={o}>{CHOICE_TEXT[o] ?? o}</option>)}

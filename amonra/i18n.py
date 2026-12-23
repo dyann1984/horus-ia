@@ -48,12 +48,13 @@ def labels() -> dict[str, tuple[str, str]]:
     return {k: (es, en) for k, es, en in rows}
 
 
-def label(path: str) -> str:
-    """The name of a value of a result: "reactions[1].force" is "Reacciones 1, Fuerza"."""
+def label(path: str, calc: str = "") -> str:
+    """The name of a value of a result: "reactions[1].force" is "Reacciones 1, Fuerza". The same letter means something else in another
+    calculator: V is a voltage, a shear force or a volume."""
     known, out, before = labels(), [], ""
     for part in path.split("."):
         key, _, rest = part.partition("[")
-        name = known.get(f"{before}.{key}") or known.get(key)
+        name = (key, key) if f"{calc}.{before}.*" in known else known.get(f"{before}.{key}") or known.get(f"{calc}.{key}") or known.get(key)
         out.append((name[lang() == "en"] if name else key.replace("_", " ")) + (" " + rest.replace("][", " ").rstrip("]") if rest else ""))
         before = key
     return ", ".join(out)
@@ -75,7 +76,8 @@ def entries(name: str) -> dict[str, str]:
                 raise ValueError(f"{f.name}:{n}: {a!r} and {b!r} do not have the same holes")
     if name == "en":
         for es, en in labels().values():
-            out.setdefault(es, en)
+            if es != "*":
+                out.setdefault(es, en)
     return out
 
 

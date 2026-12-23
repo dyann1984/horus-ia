@@ -216,9 +216,9 @@ def _price_study(paper: Paper, out: dict, m: dict) -> None:
 
 def _calc_section(paper: Paper, out: dict) -> None:
     paper.heading(out["title"])
-    given = [[label(k), " ".join(x for x in (val, unit) if x)] for k, v in out["result"]["inputs"].items() for k, val, unit in _rows(v["value"], k)]
+    given = [[label(k, out["calc"]), " ".join(x for x in (val, unit) if x)] for k, v in out["result"]["inputs"].items() for k, val, unit in _rows(v["value"], k)]
     paper.heading("Resultado", 2)
-    paper.table([["Magnitud", "Valor", "Unidad"], *[[label(k), v, u] for k, v, u in _rows(out["result"]["outputs"])]], [2.4, 1.4, 1])
+    paper.table([["Magnitud", "Valor", "Unidad"], *[[label(k, out["calc"]), v, u] for k, v, u in _rows(out["result"]["outputs"])]], [2.4, 1.4, 1])
     if out.get("assumed"):
         paper.text(_assumed(out))
     paper.heading("Datos de entrada", 2)
@@ -316,7 +316,7 @@ def _excel(title: str, turns: list, checks: list) -> tuple[bytes, list, list, in
                            (["Resultado", "Valor", "Unidad"], list(_rows(out["result"]["outputs"])))):
             book.line(name, row, head, ["head", "headr", "head"])
             for row, (k, v, u) in enumerate(rows, row + 1):
-                book.line(name, row, [label(k), cell(v), u], ["text", "general", "text"])
+                book.line(name, row, [label(k, out["calc"]), cell(v), u], ["text", "general", "text"])
             row += 2
         if out.get("assumed"):
             book.put(name, row, 0, _assumed(out), "note")

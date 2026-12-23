@@ -83,6 +83,42 @@ class Labels(Case):
             found = {*keys(engine.calculate(calc, inputs)["result"]["outputs"]), *keys(inputs)}
             self.assertEqual(sorted(k for k in found if k not in i18n.labels() and "_" in k), [], calc)
 
+    def test_no_name_contradicts_its_unit(self):
+        """V was "Tensión" for a shear force, and the I of a section "Corriente"."""
+        from amonra import engine  # pylint: disable=import-outside-toplevel
+        from ptah.units import Quantity, UnitError  # pylint: disable=import-outside-toplevel
+        kinds = (("Tensi[oó]n(?!es)|Caída de tensión(?! \\(%)", "V"), ("Corriente", "A"), ("Potencia aparente|Potencia reactiva|Potencia|Flujo de calor", "W"), ("Fuerza|Reacción", "N"), ("Área", "m^2"),
+                 ("Longitud|Ancho|Base b|Canto|Altura|Posición|Tirante|Profundidad|Espesor", "m"), ("Temperatura", "K"), ("Esfuerzo|Presión|Capacidad de carga|Módulo E|Cohesión", "Pa"),
+                 ("Momento de inercia", "m^4"), ("Momento", "N*m"), ("Caudal Q|Caudal volum", "m^3/s"), ("Volumen(?! esp)", "m^3"), ("Densidad", "kg/m^3"), ("Velocidad", "m/s"))
+        seen = 0
+        for calc, inputs in engine.EXAMPLES.items():
+            def walk(node, path):
+                nonlocal seen
+                if isinstance(node, dict) and not {"value", "unit"} <= set(node):
+                    for k, v in node.items():
+                        walk(v, f"{path}.{k}" if path else k)
+                elif isinstance(node, list):
+                    for n, v in enumerate(node, 1):
+                        walk(v, f"{path}[{n}]")
+                else:
+                    try:
+                        dims = tuple(Quantity(1.0, node["unit"]).dims) if isinstance(node, dict) else tuple(Quantity(1.0, node.split(" ", 1)[1]).dims) if isinstance(node, str) and " " in node else None
+                    except (UnitError, ValueError):
+                        return
+                    if dims is None or not any(dims):
+                        return
+                    name = i18n.label(path, calc).split(", ")[-1]
+                    kind = next((u for words, u in kinds if re.match(words, name)), None)
+                    if kind:
+                        seen += 1
+                        self.assertEqual(dims, tuple(Quantity(1.0, kind).dims), f"{calc}: {path} is called {name!r}")
+            walk(inputs, "")
+            walk(engine.calculate(calc, inputs)["result"]["outputs"], "")
+        self.assertGreater(seen, 90)
+
+    def test_the_names_a_person_gives_stay(self):
+        self.assertEqual([i18n.label(p, "truss2d") for p in ("nodes.A", "reactions.D.Ry", "E")], ["Nudos, A", "Reacciones, D, Reacción Ry", "Módulo E"])
+
     def test_the_name_depends_on_where_the_letter_is(self):
         self.assertEqual([i18n.label(p) for p in ("section.b", "loads[1].b", "reactions[2].force", "M_max")], ["Sección, Base b", "Cargas 1, Hasta", "Reacciones 2, Fuerza", "Momento máximo"])
 

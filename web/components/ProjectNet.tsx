@@ -85,7 +85,7 @@ export function CalcRow({ c }: { c: Calc }) {
     <details className="border-b border-seam text-[0.95rem]">
       <summary className="min-h-11 py-2.5">{c.purpose}</summary>
       <div className="space-y-2 pb-4 pl-4">
-        {out.length > 0 && <dl className="grid grid-cols-[auto_1fr] gap-x-4">{out.map(([k, v]) => <div key={k} className="contents"><dt className="text-ash">{label(k)}</dt><dd className="tabular-nums">{isQuantity(v) && quantity(v)}</dd></div>)}</dl>}
+        {out.length > 0 && <dl className="grid grid-cols-[auto_1fr] gap-x-4">{out.map(([k, v]) => <div key={k} className="contents"><dt className="text-ash">{label(k, "", c.calc)}</dt><dd className="tabular-nums">{isQuantity(v) && quantity(v)}</dd></div>)}</dl>}
         <p lang="en" className="text-ash [overflow-wrap:anywhere]">{c.formula}</p>
         <p>{Object.entries(c.gates).map(([k, v]) => `${GATES[k.slice(0, 6)]}: ${GATE[v]}`).join(". ")}.</p>
         <p lang="en" className="text-ash [overflow-wrap:anywhere]">{c.references.join("; ")}</p>

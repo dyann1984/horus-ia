@@ -153,6 +153,15 @@ class UnnamedCodes(unittest.TestCase):
         self.assertEqual(claims.review("La norma exige ese recubrimiento.", cards, "Usa ACI 318-19")[1], [])
 
 
+class Hogging(Base):
+    def test_the_model_is_told_the_sign_of_a_cantilever(self):
+        beam = lambda kind, at: {"L": "5 m", "supports": [{"x": "0 m", "type": kind}] + ([{"x": "5 m", "type": "roller"}] if kind == "pin" else []), "loads": [{"type": "point", "x": at, "P": "10 kN"}]}
+        for inputs, told in ((beam("fixed", "5 m"), True), (beam("pin", "2 m"), False)):
+            fake = self.model([[chunk(calls=[call("ptah_calc", {"calc": "beam", "inputs": inputs})]), chunk(finish="tool_calls")], [chunk("Listo."), chunk(finish="stop")]])
+            sse(self.http.post("/api/chat", json={"messages": [{"role": "user", "content": "Viga de 5 m con 10 kN"}]}, headers={**self.operator(), **SID}).text)
+            self.assertEqual("hogging" in str(fake.requests[1]["messages"]), told)
+
+
 class Commas(unittest.TestCase):
     def test_a_latex_decimal_comma_is_a_point(self):
         self.assertEqual(chat.decimal_points(r"$h = 0{,}4$ y $\sigma = 10{,}125\ \text{MPa}$"), r"$h = 0.4$ y $\sigma = 10.125\ \text{MPa}$")

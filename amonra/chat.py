@@ -306,6 +306,11 @@ class SafeTools(ToolBox):
         if ok and sides and self.cards:
             self.cards[-1]["read_as"] = f"Sección leída con base de {sides['b']} y canto de {sides['h']}, como la escribiste."
             content = json.dumps({**json.loads(content), "section_used": {"base_b": sides["b"], "depth_h": sides["h"]}}, ensure_ascii=False)
+        if ok and args.get("calc") == "beam" and self.cards:
+            o = self.cards[-1]["result"]["outputs"]
+            low, high = (float(o[k]["value"]) if isinstance(o.get(k), dict) else 0.0 for k in ("M_min", "M_max"))
+            if -low > abs(high):  # small models call every maximum "sagging"
+                content = json.dumps({**json.loads(content), "governing_moment": "M_min, the negative one: hogging, with tension at the top. It is not a sagging moment"}, ensure_ascii=False)
         if ok and whole:
             mark_given(whole, self.given, self.contents)
             if whole not in self.sheets:
@@ -1002,7 +1007,7 @@ def facts_of(cards: list, sheets: list) -> str:
             code, u = job.get("currency", ""), o["output_unit"]
             out.append(f"- Precio unitario sin IVA: **{float(o['unit_price_before_tax']):,.2f} {code}/{u}**" if code else f"- Precio unitario sin IVA, por {u}: **{float(o['unit_price_before_tax']):,.2f}**")
         else:
-            out += [f"- {i18n.label(k)}: **{_shown(c, k)}**" for k in list(o)[:12] if _shown(c, k)]
+            out += [f"- {i18n.label(k, c['calc'])}: **{_shown(c, k)}**" for k in list(o)[:12] if _shown(c, k)]
             for name, v in c["result"]["checks"].items():
                 if name.startswith("limit:") and v["status"] in ("PASS", "FAIL"):
                     out.append("- Comparado con el límite indicado: " + ("cumple" if v["status"] == "PASS" else "no cumple"))

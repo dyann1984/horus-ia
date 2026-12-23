@@ -2235,5 +2235,20 @@
 "Alternativa": "Alternative",
 "Superada por": "Dominated by",
 "Mejor opción según el peso del costo": "Winner by weight of cost",
-"Pesos normalizados": "Normalised weights"
+"Pesos normalizados": "Normalised weights",
+"Momento de inercia I": "Moment of inertia I",
+"Diámetro exterior D": "Outer diameter D",
+"Fuerza cortante V": "Shear force V",
+"Espesor de la capa H": "Layer thickness H",
+"Ancho de la base b": "Bottom width b",
+"Tirante y": "Flow depth y",
+"Pendiente S": "Slope S",
+"Perímetro mojado P": "Wetted perimeter P",
+"Ancho superficial T": "Top width T",
+"Caudal Q": "Flow rate Q",
+"Potencia activa P": "Active power P",
+"Volumen V": "Volume V",
+"Flujo de calor Q": "Heat flow Q",
+"Calor Q": "Heat Q",
+"Resistencia térmica R": "Thermal resistance R"
 }

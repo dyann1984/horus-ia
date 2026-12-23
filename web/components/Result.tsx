@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { t } from "@/i18n/core";
 import { download, type CalcResult, type Quantity, type Seal } from "@/lib/api";
-import { csv, decimal, duration, isQuantity, label, num, quantity, reading, save, unit } from "@/lib/format";
+import { csv, decimal, duration, isQuantity, num, quantity, reading, save, unit } from "@/lib/format";
+import { InCalc, useLabel } from "@/lib/names";
 import { Problem, Sealed } from "./Bits";
 import { Costs } from "./Costs";
 import { Beam, Truss } from "./Diagram";
@@ -14,26 +15,28 @@ const TEXT: Record<string, string> = {
   "statically determinate": "isostática", "statically indeterminate": "hiperestática",
 };
 
-function Value({ v }: { v: unknown }) {
+function Value({ v, at = "" }: { v: unknown; at?: string }) {
+  const label = useLabel();
   if (isQuantity(v)) return <>{quantity(v)}</>;
   if (typeof v === "number") return <>{num(v)}</>;
   if (typeof v === "boolean") return <>{v ? "sí" : "no"}</>;
   if (v === null || v === undefined) return <>—</>;
   if (Array.isArray(v) && v.every((x) => typeof x !== "object" || x === null || isQuantity(x)))
-    return <>{v.map((x, i) => <span key={i}>{i ? ", " : ""}<Value v={x} /></span>)}</>;
-  if (Array.isArray(v)) return <Table rows={v as Record<string, unknown>[]} />;
+    return <>{v.map((x, i) => <span key={i}>{i ? ", " : ""}<Value v={x} at={at} /></span>)}</>;
+  if (Array.isArray(v)) return <Table rows={v as Record<string, unknown>[]} at={at} />;
   if (typeof v === "object")
-    return <dl className="grid grid-cols-[auto_1fr] gap-x-3">{Object.entries(v).map(([k, x]) => <div key={k} className="contents"><dt className="text-ash">{label(k)}</dt><dd><Value v={x} /></dd></div>)}</dl>;
+    return <dl className="grid grid-cols-[auto_1fr] gap-x-3">{Object.entries(v).map(([k, x]) => <div key={k} className="contents"><dt className="text-ash">{label(k, at)}</dt><dd><Value v={x} at={k} /></dd></div>)}</dl>;
   return <>{TEXT[String(v)] ?? decimal(String(v))}</>;
 }
 
-function Table({ rows }: { rows: Record<string, unknown>[] }) {
+function Table({ rows, at }: { rows: Record<string, unknown>[]; at: string }) {
+  const label = useLabel();
   const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   return (
     <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Tabla de resultados">
       <table className="data">
-        <thead><tr>{cols.map((c) => <th key={c} scope="col">{label(c)}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c}>{c in r ? <Value v={r[c]} /> : ""}</td>)}</tr>)}</tbody>
+        <thead><tr>{cols.map((c) => <th key={c} scope="col">{label(c, at)}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c}>{c in r ? <Value v={r[c]} at={c} /> : ""}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -91,7 +94,12 @@ function headline(calc: string, o: Record<string, unknown>): [string, Quantity][
 }
 
 /** compact: inside a reply, where the drawing and the numbers lead and the checks open on demand. */
-export function Result({ r, request, compact = false }: { r: CalcResult; request: unknown; compact?: boolean }) {
+export function Result(p: { r: CalcResult; request: unknown; compact?: boolean }) {
+  return <InCalc value={p.r.calc}><Sheet {...p} /></InCalc>;
+}
+
+function Sheet({ r, request, compact = false }: { r: CalcResult; request: unknown; compact?: boolean }) {
+  const label = useLabel();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(""), [seal, setSeal] = useState<Seal | null>(null);
   const said = reading(r.aegis.gates), entries = Object.entries(r.result.outputs), lead = headline(r.calc, r.result.outputs);
@@ -126,7 +134,7 @@ export function Result({ r, request, compact = false }: { r: CalcResult; request
             </div>
           ))}
         </dl>
-        {entries.filter(([, v]) => isTable(v)).map(([k, v]) => <div key={k}><h3 className="mb-2">{label(k)}</h3><Value v={v} /></div>)}
+        {entries.filter(([, v]) => isTable(v)).map(([k, v]) => <div key={k}><h3 className="mb-2">{label(k)}</h3><Value v={v} at={k} /></div>)}
       </div>}
       <section><h3 className="mb-2">Fórmula</h3><div className="space-y-1.5 border-l-[3px] border-volt-mark bg-ledge px-4 py-3 font-mono text-[0.92rem] [overflow-wrap:anywhere]">{steps(t(r.result.formula)).map((f, i) => <p key={i} translate="no">{f}</p>)}</div></section>
       <div className="flex flex-wrap gap-2">

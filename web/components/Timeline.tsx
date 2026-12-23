@@ -17,7 +17,7 @@ function Trail({ s, answer }: { s: Step; answer?: Answer }) {
   if (d.gates && card) return <GateList gates={card.aegis.gates as Gates} detail />;
   if (card) {
     const out = Object.entries(card.result.outputs).filter(([, v]) => isQuantity(v));
-    return <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">{out.map(([k, v]) => <div key={k} className="contents"><dt className="text-ash">{label(k)}</dt><dd className="tabular-nums">{isQuantity(v) && quantity(v)}</dd></div>)}</dl>;
+    return <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">{out.map(([k, v]) => <div key={k} className="contents"><dt className="text-ash">{label(k, "", card.calc)}</dt><dd className="tabular-nums">{isQuantity(v) && quantity(v)}</dd></div>)}</dl>;
   }
   if (hits.length) return <ul className="space-y-1">{hits.map((h, i) => <li key={i} className="[overflow-wrap:anywhere]">{h.path}, líneas {h.lines}</li>)}</ul>;
   if (missing.length) return <p>Sin respaldo: {missing.join("; ")}</p>;
