@@ -296,11 +296,14 @@ class SafeTools(ToolBox):
             content = json.dumps({**json.loads(content), "job": worksheet.content(whole)["result"]["outputs"]}, ensure_ascii=False)
         if ok and self.job is not None and self.cards and self.cards[-1].get("study"):
             study = self.cards[-1]["study"]
-            facts = {"wage_factor_applied": self.job.get("wage_factor"), "sensitivity_of_unit_price": {
-                r["name"]: {f"{s * 100:+.0f}%": round(p, 2) for s, p in zip(study["steps"], r["prices"])} for r in study["sensitivity"]}}
+            top = sorted(study["sensitivity"], key=lambda r: -abs(r["prices"][2] - study["price"]))[:4]
+            facts = {"wage_factor_applied": self.job.get("wage_factor"), "unit_price_if_one_input_rises_10_percent": {r["name"]: round(r["prices"][2], 2) for r in top}}
             self.contents.append(json.dumps({"calc": "apu_sensitivity", "result": {"outputs": {
                 f"p{n}_{k}": round(p, 6) for n, r in enumerate(study["sensitivity"]) for k, p in enumerate(r["prices"])}}}))
-            content = json.dumps({**json.loads(content), **facts}, ensure_ascii=False)
+            full = json.loads(content)  # the rows of the matrix are on the page: the model gets the amounts it writes about
+            o, gates = full["result"]["outputs"], full.get("gates") or {}
+            content = json.dumps({"calc": "apu_matrix", "outputs": {k: v for k, v in o.items() if k != "items"}, "aegis_failures": [g for g, v in gates.items() if (v.get("status") if isinstance(v, dict) else v) == "FAIL"],
+                                  **({"job": full["job"]} if "job" in full else {}), **facts}, ensure_ascii=False)
         return content, canonical
 
     def _record(self, name, args, ok, shown, why):
@@ -444,6 +447,14 @@ def tidy_apu(inputs: dict, given: str) -> dict:
     its quantity. The quantity itself is not repeated in the description. No value changes."""
     per = lambda v: PER.get(str(v).strip().lower(), v)
     out = dict(inputs)
+    pace = out.get("productivity")
+    if pace is not None and not (isinstance(pace, dict) and pace.get("per")):  # "15 m²/jornada", or a figure whose period the visitor wrote
+        flat = str(pace.get("value")) if isinstance(pace, dict) else str(pace)
+        n = re.search(r"\d+(?:\.\d+)?", flat.replace(",", ""))
+        rate = r"\s*[^\s\d/]*[²³\d]?\s*(?:por|/|al|a la)\s*(jornada|jornal|d[ií]a|hora|h)\b"
+        m = n and (re.search(rate, flat, re.I) or re.search(rf"rendimiento[^.;]{{0,60}}?(?<![\d.]){re.escape(n.group(0))}{rate}", given, re.I))
+        if m:
+            out["productivity"] = {"value": n.group(0), "per": m.group(1)}
     if isinstance(out.get("productivity"), dict) and "per" in out["productivity"]:
         out["productivity"] = {**out["productivity"], "per": per(out["productivity"]["per"])}
     for group in ("materials", "labor", "equipment"):
@@ -870,6 +881,24 @@ def describe(c: dict) -> str:
     return " ".join(out)
 
 
+def facts_of(tools) -> str:
+    """The results already calculated, in plain words, for when the model does not write its answer."""
+    out = []
+    for c in tools.cards:
+        o, job = c["result"]["outputs"], c.get("job") or {}
+        if c["calc"] == "apu_matrix":
+            code, u = job.get("currency", ""), o["output_unit"]
+            out.append(f"- Precio unitario sin IVA: **{float(o['unit_price_before_tax']):,.2f} {code}/{u}**" if code else f"- Precio unitario sin IVA, por {u}: **{float(o['unit_price_before_tax']):,.2f}**")
+        else:
+            out += [f"- {c['title']}, {k.replace('_', ' ')}: **{_shown(c, k)}**" for k in list(o)[:12] if _shown(c, k)]
+    names = {"total_obra": "Presupuesto sin IVA", "iva_obra": "IVA", "total_con_iva": "Presupuesto total con IVA"}
+    for h in tools.sheets:
+        job = "precio_unitario" in {v["name"] for v in h["values"]}
+        out += [f"- {names.get(r['name'], r['name'].replace('_', ' '))}: **{r['value']:,.2f} {r['unit']}**" if worksheet.MONEY.search(r["unit"]) else f"- {r['name'].replace('_', ' ')}: **{r['value']:.6g} {r['unit']}**"
+                for r in h["steps"] if not job or r["name"] in names]
+    return "Resultado del cálculo:\n\n" + "\n".join(out)
+
+
 async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str | None = None, chosen: tuple = ()) -> dict:
     """One model-driven answer. Raises openai.APIError and stream errors when the provider cannot serve it."""
     harness.EFFORT, harness.MAX_OUTPUT_TOKENS, harness.COMPACT_CHARS = "low", 2500, 9000
@@ -909,6 +938,7 @@ async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str
     # a problem with several quantities, or with documents, starts with a tool: small models otherwise calculate in their head
     must = [True] if idx.files or grounding(problem, [], "")["quantities"] >= 2 else []
     forced = _must.set(must)
+    unfinished = ""
     try:
         history = [{"role": "system", "content": system}, *messages]
         text = await harness.agent(session, history, tools, until=15, final=True)
@@ -945,11 +975,19 @@ async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str
                             f"{', '.join(doubts)}. Study results: {math_facts(tools.curves)}. Write the complete corrected answer, "
                             "using these values. Do not mention this correction request."})
             text = await harness.agent(session, history, tools, until=15, final=True) or text
+    except PROVIDER_ERRORS as exc:
+        if not (tools.cards or tools.sheets):
+            raise
+        text, unfinished = facts_of(tools), type(exc).__name__  # the calculation is done: it is not lost with the model's prose
     finally:
         _sink.reset(token)
         _must.reset(forced)
     trace.end_turn()
     text = text or session.final_message
+    if not (text or "").strip() and (tools.cards or tools.sheets):
+        text, unfinished = facts_of(tools), "empty"
+    if unfinished:
+        trace.step("HORUS CORE", "reason", "El modelo no terminó la redacción", WARN, "Se entrega el resultado calculado", {"reason": unfinished})
     given = [m["content"] for m in messages if m["role"] == "user"] + [str(h.get("text") or "") for h in tools.sources]
     ground = grounding(text, tools.contents, "\n".join(given))
     verdict = verdict_of(tools.contents, ground)
@@ -968,6 +1006,10 @@ async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str
                    f"{ground['traced']} de {ground['quantities']} coinciden con un cálculo o con tus datos", ground)
     cut = last_finish[0] == "length"
     trace.step("HORUS CORE", "answer", "Entrega la respuesta", FAILED if verdict == "FAIL" else WARN if cut else DONE, f"{session.tokens} tokens")
+    if unfinished:
+        return {"text": text, "note": "El modelo gratuito no terminó de redactar. Estos valores salen directamente del cálculo.", "mode": "model", "assumed": invented,
+                "model": ", ".join(used) or model, "verdict": verdict, "grounding": ground, "plan": p, "tokens": session.tokens, "tools": sorted(tools.evidence.tool_calls),
+                "cards": tools.cards, "curves": tools.curves, "sheets": tools.sheets, "sources": tools.sources, "steps": trace.steps}
     return {"text": text, "note": "El modelo gratuito llegó a su límite de texto y la redacción quedó cortada." + (" Los cálculos de abajo están completos." if tools.cards or tools.sheets else "")
             if cut else None, "mode": "model", "assumed": invented, "model": ", ".join(used) or model, "verdict": verdict, "grounding": ground, "plan": p,
             "tokens": session.tokens, "tools": sorted(tools.evidence.tool_calls), "cards": tools.cards, "curves": tools.curves, "sheets": tools.sheets,

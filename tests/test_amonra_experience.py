@@ -490,6 +490,24 @@ class Experience(Base):
         self.assertIn("L: 6 m", final["cards"][0]["assumed"])  # the message only said "viga"
         self.assertTrue(all(s["state"] != "running" for s in final["steps"]))
 
+    def test_a_calculation_survives_a_model_that_does_not_answer(self):
+        head = self.operator()
+        fake = self.model([[chunk(calls=[call("ptah_calc", {"calc": "apu_matrix", "inputs": {**SLAB, "productivity": "15 m²"}})]), chunk(finish="tool_calls")]])
+        first = fake.create
+
+        async def then_silence(**request):
+            if not fake.turns:
+                raise openai.APITimeoutError(httpx.Request("POST", "https://x"))
+            return await first(**request)
+        fake.create = then_silence
+        with mock.patch.object(chat.harness.asyncio, "sleep", mock.AsyncMock()):
+            final = dict(self.say(SLAB_TEXT + " FSR 1.65. IVA 16 %.", head))["final"]
+        for shown in ("**1,346.56 MXN/m2**", "**161,587.59 MXN**", "**187,441.60 MXN**"):
+            self.assertIn(shown, final["text"])
+        self.assertEqual((final["verdict"], final["cards"][0]["assumed"]), ("TRACED", []))
+        self.assertEqual(final["cards"][0]["job"], {"currency": "MXN", "wage_factor": 1.65, "vat_pct": 16.0, "quantity": 120.0})
+        self.assertIn("no terminó de redactar", final["note"])
+
     def test_a_budget_added_in_the_head_is_corrected(self):
         head = self.operator()
         self.model([[chunk(calls=[call("ptah_calc", {"calc": "apu_matrix", "inputs": SLAB})]), chunk(finish="tool_calls")],
