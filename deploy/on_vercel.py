@@ -10,12 +10,14 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WEB = ("app", "components", "i18n", "lib", "public", "package.json", "package-lock.json", "next.config.ts", "postcss.config.mjs",
+       "tsconfig.json")
 
 
 def arrange(root: str) -> int:
     """Moves web/* to the root and puts the API's requirements where the Python builder reads them. Safe to repeat."""
     web = os.path.join(root, "web")
-    names = sorted(os.listdir(web)) if os.path.isdir(web) else []
+    names = [n for n in WEB if os.path.exists(os.path.join(web, n))]  # Vercel leaves the ignored directories, empty
     clash = [n for n in names if os.path.isdir(os.path.join(root, n))]
     if clash:
         raise SystemExit("already at the root: " + ", ".join(clash))

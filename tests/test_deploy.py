@@ -23,6 +23,7 @@ class TestDeploy(unittest.TestCase):
         parents = {"bench", "bench/pharaoh", "web", "deploy"}
         own = {"vercel.json", "requirements-api.txt", "deploy/on_vercel.py"}
         self.assertEqual(kept - parents - own, set(stage.ENGINE) | set(stage.WEB))
+        self.assertEqual({f"web/{n}" for n in on_vercel.WEB}, set(stage.WEB))
         closed = {line for line in read(".vercelignore").splitlines() if line.startswith("/")}
         self.assertEqual(closed, {"/*"} | {f"/{p}/*" for p in parents})
 
@@ -36,7 +37,8 @@ class TestDeploy(unittest.TestCase):
 
     def test_the_web_moves_to_the_root(self):
         with tempfile.TemporaryDirectory() as d:
-            os.makedirs(os.path.join(d, "web", "app"))
+            for name in ("web/app", "web/tests", "tests"):
+                os.makedirs(os.path.join(d, name))
             for name, text in (("web/package.json", "web"), ("web/app/page.tsx", "p"), ("package.json", "{}"),
                                ("requirements.txt", "engine"), ("requirements-api.txt", "api")):
                 with open(os.path.join(d, name), "w", encoding="utf-8") as f:
