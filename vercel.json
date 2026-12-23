@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "python3 deploy/on_vercel.py && npm ci",
+  "buildCommand": "npm run build",
+  "git": { "deploymentEnabled": { "main": false } },
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 120,
+      "excludeFiles": "{node_modules,.next,app,components,lib,public}/**"
+    }
+  },
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }]
+}
