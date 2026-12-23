@@ -39,13 +39,13 @@ export function Costs({ s, job, unit }: { s: PriceStudy; job: Job; unit: string 
       <section aria-label="Sensibilidad de precios">
         <h3>Sensibilidad del precio</h3>
         <p className="mb-2 mt-1 text-[0.95rem] text-ash">Precio por {unit} si cambia un solo dato. Las barras comparan el efecto de moverlo 10 %.</p>
-        <p className="mb-2 flex gap-5 text-[0.95rem]"><span><i aria-hidden className="mr-2 inline-block size-3 bg-[#8496b4]" />Baja 10 %</span><span><i aria-hidden className="mr-2 inline-block size-3 bg-gold-mark" />Sube 10 %</span></p>
+        <p className="mb-2 flex gap-5 text-[0.95rem]"><span><i aria-hidden className="mr-2 inline-block size-3 bg-[var(--color-edge)]" />Baja 10 %</span><span><i aria-hidden className="mr-2 inline-block size-3 bg-gold-mark" />Sube 10 %</span></p>
         <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Tabla de sensibilidad">
           <table className="data min-w-[29rem] text-[0.95rem] [&_td]:!pr-2.5 [&_th]:!pr-2.5">
             <thead><tr><th scope="col">Dato</th><th scope="col"><span className="sr-only">Efecto</span></th>{s.steps.map((x) => <th key={x} scope="col" className="num">{pct(x)}</th>)}</tr></thead>
             <tbody>{s.sensitivity.map((r, i) => (
               <tr key={i}><th scope="row" className="!font-normal !text-platinum">{r.name}</th>
-                <td className="w-24" aria-hidden><span className="relative mt-1.5 block h-3 w-20"><span className="absolute inset-y-[-4px] left-1/2 w-px bg-ash/50" />{bar(r.prices[lo] - s.price, "#8496b4")}{bar(r.prices[hi] - s.price, "var(--color-gold-mark)")}</span></td>
+                <td className="w-24" aria-hidden><span className="relative mt-1.5 block h-3 w-20"><span className="absolute inset-y-[-4px] left-1/2 w-px bg-ash/50" />{bar(r.prices[lo] - s.price, "var(--color-edge)")}{bar(r.prices[hi] - s.price, "var(--color-gold-mark)")}</span></td>
                 {r.prices.map((p, k) => <td key={k} className="num">{money(p)}</td>)}</tr>
             ))}</tbody>
           </table>

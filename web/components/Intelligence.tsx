@@ -31,21 +31,10 @@ export function report(talk: Talk, format: "docx" | "xlsx") {
 
 function Opening({ pick }: { pick: (t: string) => void }) {
   return (
-    <div className="stage flex flex-col items-center pb-5 pt-4 text-center">
-      <div className="board" aria-hidden />
-      <div className="relative flex h-[clamp(11.5rem,calc(100dvh-34rem),25rem)] w-full items-center justify-center" aria-hidden>
-        <div className="stage-light" />
-        <svg viewBox="0 0 400 400" className="absolute h-full" fill="none" stroke="var(--color-gold-mark)">
-          <g className="turn" strokeOpacity="0.8"><circle cx="200" cy="200" r="184" strokeWidth="1.2" /><circle cx="200" cy="16" r="4.5" fill="var(--color-obsidian)" /><circle cx="359" cy="292" r="4.5" fill="var(--color-obsidian)" /><circle cx="41" cy="292" r="4.5" fill="var(--color-obsidian)" /></g>
-          <g className="turn turn-back" stroke="var(--color-volt-mark)" strokeOpacity="0.7"><circle cx="200" cy="200" r="166" strokeWidth="6" strokeDasharray="1 9.86" /></g>
-        </svg>
-        <div className="relative aspect-[640/673] h-[74%]">
-          <img src="/brand/emblem.webp" width={640} height={673} alt="" className="absolute size-full" fetchPriority="high" />
-          <span className="iris" style={{ left: "70%", top: "32%" }} />
-        </div>
-      </div>
-      <h1 className="mt-5 max-w-[22ch]">Plantea el problema. HORUS coordina, calcula y comprueba.</h1>
-      <ul className="mt-6 grid w-full max-w-[46rem] gap-2 text-left sm:grid-cols-2">
+    <div className="flex min-h-[calc(100dvh-20rem)] flex-col justify-end pb-5 pt-10">
+      <h1 className="max-w-[24ch]">Consulta un cálculo o un documento</h1>
+      <p className="mt-3 max-w-[60ch] text-ash">Para una obra completa, <Link href="/projects/new" className="underline">inicia un proyecto</Link>. Aquí resuelves un problema puntual con el mismo motor.</p>
+      <ul className="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">
         {TRY.map(([name, text]) => (
           <li key={name} className="min-w-0"><button onClick={() => pick(text)} className="cut h-full w-full border border-seam bg-slab/80 px-4 py-3 text-left hover:border-volt"><b className="font-semibold">{name}</b><span className="mt-0.5 block text-[0.95rem] text-ash sm:[@media(max-height:52rem)]:truncate">{text}</span></button></li>
         ))}
@@ -83,7 +72,7 @@ export function Intelligence() {
           {talk?.remote ? <Waiting>Abriendo la conversación…</Waiting> : !count ? <Opening pick={(t) => { setText(t); document.getElementById("ask")?.focus(); }} /> : (
             <div className="space-y-9 py-7" aria-live="polite" aria-busy={!!last?.live}>
               {turns.map((t, i) => t.who === "user" ? (
-                <div key={i} ref={i >= count - 2 ? asked : undefined} className="cut ml-auto w-fit scroll-mt-24 max-w-[88%] border border-[#28406a] bg-ledge px-4 py-3 [overflow-wrap:anywhere]">
+                <div key={i} ref={i >= count - 2 ? asked : undefined} className="cut ml-auto w-fit scroll-mt-24 max-w-[88%] border border-seam bg-ledge px-4 py-3 [overflow-wrap:anywhere]">
                   <p className="whitespace-pre-wrap">{t.text}</p>
                   {!!t.files?.length && <p className="mt-2 flex flex-wrap gap-x-4 text-[0.92rem] text-ash">{t.files.map((f, k) => <span key={k} className="flex items-center gap-1.5"><Icon name="file" className="size-4" />{f}</span>)}</p>}
                 </div>
@@ -99,7 +88,7 @@ export function Intelligence() {
         </div>
         <div ref={end} />
       </div>
-      <aside aria-label="Actividad de los módulos" className="relative z-10 hidden border-l border-seam bg-[#060a14] wide:block">
+      <aside aria-label="Actividad de los módulos" className="relative z-10 hidden border-l border-seam bg-slab wide:block">
         <div className="sticky top-0 flex max-h-dvh flex-col overflow-y-auto px-5 py-5">
           <div className="flex items-baseline justify-between"><h2 className="!text-lg">Módulos</h2><Link href="/network" className="text-ash hover:text-platinum">Ampliar</Link></div>
           <Orbit compact steps={latest?.steps ?? []} agents={agents} />

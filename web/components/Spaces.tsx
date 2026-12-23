@@ -17,7 +17,7 @@ import { JsonForm, blank, filled, type Json } from "./JsonForm";
 import { Result } from "./Result";
 
 const said = (c: Capability) => (c.state === "pending" ? "Pendiente" : c.available ? "Disponible" : "Necesita un modelo");
-const tone = (c: Capability) => (c.state === "pending" ? "border-dashed border-[#6b7f9f] text-ash" : c.available ? "border-gold bg-gold/15 text-gold" : "border-[#5a83bd] text-volt");
+const tone = (c: Capability) => (c.state === "pending" ? "border-dashed border-edge text-ash" : c.available ? "border-gold bg-gold/15 text-gold" : "border-volt text-volt");
 
 export function SpaceList() {
   const { data, error, reload } = useApi<{ spaces: Space[] }>("spaces");
@@ -109,7 +109,7 @@ function Reports() {
     <div className="max-w-[52rem]">
       <p className="mb-4 text-ash">El servidor repite los cálculos de la conversación, escribe el archivo, lo vuelve a abrir y solo lo entrega si está completo.</p>
       {error && <div className="mb-4"><Problem>{error}</Problem></div>}
-      {!list.length && <p>Todavía no hay conversaciones con respuesta. <Link href="/" className="underline">Empieza una</Link> y vuelve aquí.</p>}
+      {!list.length && <p>Todavía no hay conversaciones con respuesta. <Link href="/consulta" className="underline">Empieza una</Link> y vuelve aquí.</p>}
       <ul className="divide-y divide-seam">{list.map((t) => (
         <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="min-w-0 flex-1 basis-60 [overflow-wrap:anywhere]">{t.title}</span>
           <span className="flex gap-2">{(["docx", "xlsx"] as const).map((f) => <button key={f} className="btn btn-small" disabled={!!busy} onClick={() => get(t.id, f)}>{busy === t.id + f ? "Preparando…" : f === "docx" ? "Word" : "Excel"}</button>)}</span></li>
@@ -131,7 +131,7 @@ export function SpaceView({ id }: { id: string }) {
   if (!spaces.data || (["engineering", "finance", "evaluation"].includes(id) && !tools.data && !tools.error)) return <Waiting />;
   if (!here) return <p>Ese módulo no existe. <Link href="/spaces" className="underline">Ver todos los módulos</Link></p>;
   const all = tools.data?.calculators ?? [], own = s.talks.filter((t) => t.space === id && t.turns.length).slice(0, 5);
-  const go = (e: FormEvent) => { e.preventDefault(); startIn(id, text); router.push("/"); };
+  const go = (e: FormEvent) => { e.preventDefault(); startIn(id, text); router.push("/consulta"); };
   const tool: Record<string, [string, React.ReactNode]> = {
     engineering: ["Calculadoras de ingeniería", <Calculators key="e" list={all.filter((c) => c.agent !== "MIDAS")} />],
     finance: ["Calculadoras económicas", <Calculators key="f" list={all.filter((c) => c.agent === "MIDAS")} />],
@@ -151,7 +151,7 @@ export function SpaceView({ id }: { id: string }) {
             <textarea id="space-ask" rows={4} maxLength={8000} className="field" placeholder="Describe el problema con sus datos" value={text} onChange={(e) => setText(e.target.value)} />
             <button className="btn btn-main"><Icon name="talk" />{text.trim() ? "Enviar a HORUS" : "Abrir conversación"}</button>
           </form>
-          {own.length > 0 && <ul className="mt-6 divide-y divide-seam border-y border-seam">{own.map((t) => <li key={t.id}><button className="min-h-11 w-full py-2 text-left hover:text-gold" onClick={() => { void choose(t.id); router.push("/"); }}>{t.title}</button></li>)}</ul>}
+          {own.length > 0 && <ul className="mt-6 divide-y divide-seam border-y border-seam">{own.map((t) => <li key={t.id}><button className="min-h-11 w-full py-2 text-left hover:text-gold" onClick={() => { void choose(t.id); router.push("/consulta"); }}>{t.title}</button></li>)}</ul>}
         </section>
         <section className="panel p-5">
           <h2 className="mb-3 !text-lg">Qué hace hoy</h2>

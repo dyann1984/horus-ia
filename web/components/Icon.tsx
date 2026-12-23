@@ -16,6 +16,13 @@ const D = {
   user: "M12 4.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7 M5 20l2-5h10l2 5",
   file: "M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6",
   play: "M7 5l12 7-12 7z",
+  sun: "M12 8a4 4 0 1 1 0 8a4 4 0 0 1 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2",
+  moon: "M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.500 9.500z",
+  project: "M4 20V9l8-5 8 5v11z M9 20v-7h6v7",
+  scenarios: "M4 5h7v14H4z M13 5h7v14h-7z M6 15h3 M6 11h3 M15 15h3 M15 9h3",
+  areas: "M4 20l8-16 8 16 M7.500 13h9 M12 4V2",
+  download: "M12 4v11 M7 11l5 5 5-5 M5 20h14",
+  upload: "M12 16V5 M7 9l5-5 5 5 M5 20h14",
   copy: "M8 8h11v12H8z M5 16V4h11",
 } as const;
 export type IconName = keyof typeof D;

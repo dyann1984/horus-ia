@@ -26,7 +26,7 @@ export function Composer({ talk, text, setText }: { talk?: Talk; text: string; s
     <form onSubmit={go} className="panel !bg-none bg-slab p-2.5 focus-within:border-volt-mark">
       <label htmlFor="ask" className="sr-only">Escribe a HORUS</label>
       <textarea id="ask" ref={box} rows={1} maxLength={8000} value={text} placeholder="Describe el problema y sus datos"
-        className="block max-h-56 min-h-11 sm:min-h-14 w-full resize-none bg-transparent px-2 py-1.5 text-[1.05rem] outline-none placeholder:text-[#8494ad]"
+        className="block max-h-56 min-h-11 sm:min-h-14 w-full resize-none bg-transparent px-2 py-1.5 text-[1.05rem] outline-none placeholder:text-ash"
         onChange={(e) => { setText(e.target.value); e.target.style.height = ""; e.target.style.height = `${e.target.scrollHeight}px`; }}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
       {team && (
@@ -35,7 +35,7 @@ export function Composer({ talk, text, setText }: { talk?: Talk; text: string; s
           <p className="mb-2 text-[0.95rem] text-ash">{picked.length ? "Trabajarán solo los que marques, con HORUS CORE, AEGIS y OSIRIS." : "Ahora los elige HORUS. Marca alguno para decidir tú."}</p>
           <div className="flex flex-wrap gap-1.5">
             {spaces?.specialists.map((n) => (
-              <label key={n} className="cut flex min-h-10 cursor-pointer items-center border border-[#2c4066] px-3 text-[0.95rem] has-checked:border-gold has-checked:bg-gold/15 has-focus-visible:outline-2 has-focus-visible:outline-volt">
+              <label key={n} className="cut flex min-h-10 cursor-pointer items-center border border-edge px-3 text-[0.95rem] has-checked:border-gold has-checked:bg-gold/15 has-focus-visible:outline-2 has-focus-visible:outline-volt">
                 <input type="checkbox" className="sr-only" checked={picked.includes(n)} onChange={() => toggle(n)} />{n}
               </label>
             ))}
@@ -46,7 +46,7 @@ export function Composer({ talk, text, setText }: { talk?: Talk; text: string; s
       <div className="flex flex-wrap items-start gap-1.5">
         <Files id="chat-files" compact docs={docs} setDocs={(d) => attach(own(), d)} />
         <label className="sr-only" htmlFor="space">Módulo de trabajo</label>
-        <select id="space" className="field !min-h-10 !w-auto max-w-[9rem] sm:max-w-[11.5rem] !border-[#2c4066] !py-0 text-[0.95rem]" value={talk?.space ?? "general"} onChange={(e) => configure(own(), { space: e.target.value })}>
+        <select id="space" className="field !min-h-10 !w-auto max-w-[9rem] sm:max-w-[11.5rem] !border-edge !py-0 text-[0.95rem]" value={talk?.space ?? "general"} onChange={(e) => configure(own(), { space: e.target.value })}>
           {(spaces?.spaces ?? [{ id: "general", name: "Problema abierto" }]).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
         <button type="button" className="btn btn-small !min-h-10" aria-expanded={team} aria-controls="team" onClick={() => setTeam(!team)}>

@@ -32,7 +32,7 @@ export function Orbit({ steps, agents, chosen, choose, compact = false }: { step
     <div ref={ref} className="w-full">
       {w > 0 && (
         <svg width={w} height={h} className="block" role="group" aria-label="Mapa de módulos">
-          <defs><radialGradient id="halo"><stop offset="0" stopColor="#1f7fe0" stopOpacity={busy ? 0.55 : 0.28} /><stop offset="1" stopColor="#1f7fe0" stopOpacity="0" /></radialGradient></defs>
+          <defs><radialGradient id="halo"><stop offset="0" stopColor="var(--color-volt-mark)" stopOpacity={busy ? 0.55 : 0.28} /><stop offset="1" stopColor="var(--color-volt-mark)" stopOpacity="0" /></radialGradient></defs>
           <ellipse cx={cx} cy={cy} rx={rx * 0.95} ry={ry * 0.8} fill="url(#halo)" />
           <g fill="none" stroke="var(--color-gold-mark)" opacity="0.65">
             <ellipse cx={cx} cy={cy} rx={rx} ry={ry} />
@@ -49,7 +49,7 @@ export function Orbit({ steps, agents, chosen, choose, compact = false }: { step
           <text x={cx} y={cy + face / 2 + 18} textAnchor="middle" fontSize={font} fontWeight="600" fill={on["HORUS CORE"] ? COLOR[on["HORUS CORE"]] : "var(--color-platinum)"} style={{ fontFamily: "var(--font-display)" }}>HORUS CORE</text>
           {RING.map((m, i) => {
             const [x, y] = place(i), a = agents?.find((q) => q.id === m), s = on[m], right = x > cx, model = a?.kind === "model";
-            const color = s ? COLOR[s] : a?.state === "degraded" ? "var(--color-fail)" : "#7f93b3", text = right ? x + 14 : x - 14;
+            const color = s ? COLOR[s] : a?.state === "degraded" ? "var(--color-fail)" : "var(--color-edge)", text = right ? x + 14 : x - 14;
             const said = `${m}${s ? `, ${WORD[s]}` : a?.state === "needs_model" ? ", necesita un modelo" : ""}`;
             const click = choose && { role: "button", tabIndex: 0, "aria-pressed": chosen === m, "aria-label": said, onClick: () => choose(m), style: { cursor: "pointer" },
               onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(m); } } };
