@@ -1,11 +1,11 @@
 # HORUS IA 8.0.0: auditoría y certificación
 
-Fecha: 23 de diciembre de 2026. Rama: `v8-certification`. Código certificado y desplegado en Preview: `ea8ac85`.
+Fecha: 23 de diciembre de 2026. Rama: `v8-certification`. Código certificado y desplegado en Preview: `b0c5fe3`.
 
 ## Dictamen
 
 - **GO** para revisar la versión en Preview.
-- **NO-GO** para producción. Falta la inferencia real con el modelo de lenguaje, que necesita la cuenta o el código de HORUS del propietario. Todo lo que no usa modelo ya está comprobado en la nube.
+- **NO-GO** para producción. Las inconsistencias de la primera prueba con Groq están corregidas y tienen pruebas con respuestas simuladas, pero falta repetirlas con Groq real, y falta probar entrada y salida con una cuenta real. Las dos cosas necesitan la sesión de HORUS del propietario.
 
 Producción no se tocó.
 
@@ -15,10 +15,10 @@ PASS: comprobado aquí. PARTIAL: funciona con un límite que se indica. BLOCKED:
 
 | Área | Estado | Evidencia |
 |---|---|---|
-| Suite de Python | PASS | 500 de 500, 30 archivos |
-| Tipos, pruebas unitarias web y compilación | PASS | `tsc` sin errores, 18 de 18, `next build` correcto |
-| Navegador, escritorio y 360 px, compilación local | PASS | 79 correctas; 1 omitida en móvil a propósito |
-| Integración continua en GitHub | PASS | Correcta en `ea8ac85` |
+| Suite de Python | PASS | 529 de 529, 32 archivos. Tras los últimos rótulos se repitieron las 15 de idioma |
+| Tipos, pruebas unitarias web y compilación | PASS | `tsc` sin errores, 21 de 21, `next build` correcto |
+| Navegador, escritorio y 360 px, compilación local | PASS | 117 correctas y 3 omitidas a propósito; tras los últimos rótulos se repitió el archivo de idiomas, que ahora incluye una prueba más |
+| Integración continua en GitHub | PASS | Correcta en `e9288db`, que solo añade un arreglo de pruebas al código desplegado |
 | Aspecto: 10 páginas y 5 pestañas, claro, oscuro y móvil | PASS | Sin errores de consola, respuestas fallidas, desbordes ni controles sin nombre |
 | PTAH contra valores calculados a mano | PASS | 9 de 9; los 27 ejemplos se ejecutan sin puertas en falla |
 | Entregables | PASS | Los 9 formatos descargados y abiertos con lectores ajenos a HORUS; el total coincide en PDF, DOCX, XLSX, CSV y JSON |
@@ -28,6 +28,10 @@ PASS: comprobado aquí. PARTIAL: funciona con un límite que se indica. BLOCKED:
 | Preview, cálculos | PASS | 27 de 27 ejemplos sin puertas en falla; viga de 6 m con 12 kN/m: 54 kN·m; PHARAOH 135 de 135 en 1.2 s |
 | Preview, entregables | PASS | Los 9 formatos con su huella SHA-256 correcta; el ZIP, además, con el botón real |
 | Preview, escenarios y documentos | PASS | Comparación, búsqueda de alternativas y búsqueda en un documento |
+| Español e inglés: 15 páginas, proyecto, consulta, 27 calculadoras, API y 9 formatos | PASS | Selector visible que se conserva; una prueba compara ambos idiomas y no admite textos iguales salvo nombres. Mismas cifras en los dos |
+| Preview en inglés | PASS | Consulta de viga: 54 kN·m; los 9 formatos en inglés con su huella correcta |
+| Respuestas limitadas a la evidencia del motor | PARTIAL | Con respuestas simuladas se retiran la malla de 40 elementos, EN 1991-1-5 y el veredicto de resistencia. Falta con Groq real |
+| Permanecer en V8 al registrarse | PARTIAL | El registro ya envía la dirección de V8. Supabase la respeta solo si está en su lista de direcciones permitidas |
 | Modelo de lenguaje real (Groq) | BLOCKED | `horus-ia-v8` no tiene clave. La Preview en `horus-ia-v7` tiene el modelo configurado y disponible, pero HORUS pide cuenta o código |
 | Cuentas y sincronización con Supabase | BLOCKED | Mismo motivo |
 
@@ -68,14 +72,21 @@ Todos en código de V8. Salvo los tres últimos, que son de presentación, cada 
 13. La web se anunciaba como 7.1.0 y Arena no mencionaba V8.
 14. En móvil el botón de enviar caía a otra línea; en el programa se encimaban dos rótulos.
 
+15. La IA podía afirmar una malla de 40 elementos cuando el motor usa 160, citar una norma ajena o dar por comprobada la resistencia. `amonra/claims.py` contrasta cada afirmación con lo que devolvió el motor, retira la que no tiene respaldo y lo dice. El resultado de una viga declara su alcance: sin sección, material y límite no hay veredicto de resistencia.
+16. El correo de confirmación de cuenta no llevaba dirección de regreso, así que Supabase usaba su dirección general. Es la causa más probable de acabar en V7; la configuración de Supabase no se pudo ver desde aquí.
+
+## Idiomas
+
+Un solo catálogo, `amonra/locale`, sirve a la página y al servicio. Se edita ahí y se regenera con `python deploy/texts.py write`. El modelo recibe la orden de contestar en el idioma elegido. Los encargos y precios escritos en inglés se leen igual que en español. Quedan sin traducir a propósito marcas, nombres de fuentes y libros, y lo que escribe el usuario.
+
 ## Arquitectura
 
 Navegador (Next.js 16, React 19, IndexedDB) → API FastAPI en una función de Vercel → motores de Python. `amonra/project` ejecuta los proyectos sin modelo de lenguaje. `amonra/chat.py` usa el modelo solo si hay clave, cuota y permiso; si no, responde con el motor y lo dice. Supabase es opcional.
 
 ## Despliegues
 
-- Preview: https://horus-ia-v8-5fxb270kc-dyann1984s-projects.vercel.app (pide sesión de Vercel; sin modelo).
-- Preview para probar el modelo: https://horus-ia-v7-w1wdibmcr-dyann1984s-projects.vercel.app (mismo código, en el proyecto `horus-ia-v7`, sin mover su alias).
+- Preview: https://horus-ia-v8-ewn259oq0-dyann1984s-projects.vercel.app (pide sesión de Vercel; sin modelo).
+- Preview para probar el modelo: https://horus-ia-v7-i22t8cfyy-dyann1984s-projects.vercel.app (mismo código, en el proyecto `horus-ia-v7`, sin mover su alias).
 - La integración de Vercel con GitHub falla al compilar esta rama porque la raíz del repositorio no contiene la web. El despliegue correcto sale de `deploy/stage.py`.
 
 ## Límites
@@ -86,5 +97,7 @@ Navegador (Next.js 16, React 19, IndexedDB) → API FastAPI en una función de V
 
 ## Para pasar a GO
 
-1. Entrar en HORUS con cuenta o código y hacer consultas reales dentro de la cuota gratuita.
-2. Autorizar el paso a producción.
+1. En Supabase, Authentication, URL Configuration: añadir la dirección de V8 a Redirect URLs.
+2. Entrar en HORUS en la Preview con modelo, para repetir con Groq real las consultas en ambos idiomas y probar la salida.
+3. Añadir `GROQ_API_KEY`, `SUPABASE_URL` y `SUPABASE_ANON_KEY` a Preview de `horus-ia-v8`.
+4. Autorizar el paso a producción.
