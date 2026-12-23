@@ -483,6 +483,9 @@ def tidy_apu(inputs: dict, given: str) -> dict:
             out["productivity"] = {"value": n.group(0), "per": m.group(1)}
     if isinstance(out.get("productivity"), dict) and "per" in out["productivity"]:
         out["productivity"] = {**out["productivity"], "per": per(out["productivity"]["per"])}
+        m = re.match(r"\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*[^\d\s]", str(out["productivity"].get("value")))
+        if m:  # "15 m²/day"
+            out["productivity"]["value"] = m.group(1).replace(",", "")
     for group in ("materials", "labor", "equipment"):
         rows = []
         for row in out.get(group) or []:
@@ -514,8 +517,10 @@ def split_job(raw, given: str = ""):
         inputs = _load(args["inputs"])
         if args.get("calc") != "apu_matrix":
             return raw, None
-        inputs = tidy_apu(inputs, given)
-        job = inputs.pop("job_quantity", None) or args.pop("job_quantity", None)
+        job = inputs.get("job_quantity")
+        inputs = reader.apu(given) or tidy_apu(inputs, given)  # a statement read whole is used as written, not as the model copied it
+        inputs.pop("job_quantity", None)
+        job = job or args.get("job_quantity", None)
         args.pop("job_quantity", None)
         return json.dumps({**args, "inputs": inputs}, ensure_ascii=False), job
     except (ValueError, TypeError, KeyError, AttributeError):

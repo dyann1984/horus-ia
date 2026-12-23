@@ -68,13 +68,19 @@ class UnitPrice(unittest.TestCase):
             row["rate_per"], row["description"] = "jornada", f"{row['quantity']} {row['description'].lower()}"
         for row in said["materials"]:
             row["description"] += f" {row['quantity']} {row.pop('unit').replace('3', '³').replace('2', '²')}"
-        raw, job = chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": said}), SLAB_TEXT)
+        raw, job = chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": said}), SLAB_TEXT + " Acabado pulido aparte.")
         got = json.loads(raw)["inputs"]
         self.assertEqual([m["unit"] for m in got["materials"]], ["m³", "kg", "m²", "L"])
         self.assertEqual([m["description"] for g in ("materials", "labor", "equipment") for m in got[g]],
                          [m["description"] for g in ("materials", "labor", "equipment") for m in SLAB[g]])
         self.assertEqual({m["rate_per"] for m in got["labor"]}, {"day"})
         self.assertIsNone(job)
+
+    def test_the_statement_wins_over_a_bad_copy(self):
+        copied = {**SLAB, "productivity": {"value": "15 m²/day", "per": "day"}, "equipment": [{"description": "Vibrador", "quantity": 1, "rate": 500}], "job_quantity": "120 m2"}
+        raw, job = chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": copied}), SLAB_TEXT)
+        self.assertEqual((json.loads(raw)["inputs"], job), (reader.apu(SLAB_TEXT), "120 m2"))
+        self.assertEqual(json.loads(chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": copied}), "otro texto")[0])["inputs"]["productivity"], {"value": "15", "per": "day"})
 
     def test_figures_with_their_units_are_read(self):
         said = json.loads(json.dumps(SLAB))
@@ -85,7 +91,7 @@ class UnitPrice(unittest.TestCase):
             row["rate"] = f"${row['rate']} MXN por jornada"
             del row["rate_per"]
         said["productivity"] = "15 m²/jornada"
-        got = json.loads(chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": said}), SLAB_TEXT)[0])["inputs"]
+        got = json.loads(chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": said}), SLAB_TEXT + " Acabado pulido aparte.")[0])["inputs"]
         self.assertEqual([m["unit"] for m in got["materials"]], ["m3", "kg", "m2", "L"])
         self.assertAlmostEqual(float(chat.engine.calculate("apu_matrix", got)["result"]["outputs"]["direct"]), 926.7325, 9)
         self.assertEqual(chat.not_given(got, SLAB_TEXT), [])
