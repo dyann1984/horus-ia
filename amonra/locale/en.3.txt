@@ -916,3 +916,6 @@ Firma un código de invitado con caducidad. Cambiar el token de operador los rev
 Navegador a servidor => Browser to server
 determinista => deterministic
 {0} de {1} ejecutados => {0} of {1} run
+Sección leída con base de {0} y canto de {1}, como la escribiste. => Section read with a base of {0} and a depth of {1}, as you wrote it.
+Pide el idioma elegido => Asks for the chosen language
+La respuesta llegó en otro idioma => The answer came in another language

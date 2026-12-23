@@ -24,7 +24,7 @@ export type PriceStudy = {
 /** What OSIRIS and AEGIS checked on the bytes of a report, and whether this browser received exactly those bytes. */
 export type Seal = { sha256: string; bytes: number; passed: number; of: number; checks: { check: string; by: string; status: string }[]; same: boolean };
 export type CalcResult = {
-  assumed?: string[]; job?: Job; study?: PriceStudy; scope?: string;
+  assumed?: string[]; job?: Job; study?: PriceStudy; scope?: string; read_as?: string;
   calc: string; title: string; agent: string; run_id?: string; request?: CalcRequest;
   result: {
     outputs: Record<string, unknown>; formula: string; references: string[];

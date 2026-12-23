@@ -520,7 +520,6 @@ Ningún especialista está trabajando. Este es el plan que siguen en un proyecto
 {0} de {1} cantidades coinciden con un cálculo o con tus datos. => {0} of {1} quantities match a calculation or your data.
 Rastreada: {0} => Traced: {0}
 Rastreada: => Traced:
-Rastreo parcial. {0}{1}{2} => Partly traced. {0}{1}{2}
 Rastreo parcial. => Partly traced.
 Sin respaldo: {0}. => Unsupported: {0}.
 Precios o cantidades que no aparecen en tu mensaje: {0}. => Prices or quantities that do not appear in your message: {0}.

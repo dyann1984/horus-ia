@@ -85,7 +85,9 @@ const FIRST: Record<string, string[]> = { beam: ["M_max", "V_abs_max", "deflecti
 /** The three figures somebody opens the result for. */
 function headline(calc: string, o: Record<string, unknown>): [string, Quantity][] {
   const all = Object.entries(o).filter((e): e is [string, Quantity] => isQuantity(e[1])), first = FIRST[calc];
-  return (first ? all.filter(([k]) => first.includes(k)) : all).slice(0, 3);
+  // a cantilever has its governing moment on the negative side: "Momento máximo 0" would hide it
+  const size = (k: string) => Math.abs(Number((o[k] as Quantity | undefined)?.value ?? 0)), swap = calc === "beam" && size("M_min") > size("M_max");
+  return (first ? first.map((k) => all.find(([x]) => x === (swap && k === "M_max" ? "M_min" : k))).filter((e) => e !== undefined) : all).slice(0, 3);
 }
 
 /** compact: inside a reply, where the drawing and the numbers lead and the checks open on demand. */
@@ -113,7 +115,7 @@ export function Result({ r, request, compact = false }: { r: CalcResult; request
         <GateBar gates={r.aegis.gates} />
       </div>
       {lead.length > 0 && <dl aria-label="Resultados principales" className="grid gap-px border border-seam bg-seam sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">{lead.map(([k, v]) => <div key={k} className="bg-slab px-4 py-3"><dt className="text-[0.95rem] text-ash">{label(k)}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums text-platinum">{quantity(v)}</dd></div>)}</dl>}
-      {r.scope && <p role="note" className="border-l-[3px] border-gold-mark bg-ledge px-4 py-3"><b className="font-semibold">Alcance</b>: <span>{r.scope}</span></p>}
+      {r.scope && <p role="note" className="border-l-[3px] border-gold-mark bg-ledge px-4 py-3"><b className="font-semibold">Alcance</b>: <span>{r.scope}</span>{r.read_as && <span className="mt-1 block">{r.read_as}</span>}</p>}
       {r.diagram?.kind === "beam" && <Beam d={r.diagram} />}
       {r.diagram?.kind === "truss" && <Truss d={r.diagram} />}
       {r.calc === "apu_matrix" ? <><Apu o={r.result.outputs} inputs={r.result.inputs} />{r.study && <Costs s={r.study} job={r.job ?? {}} unit={unit(String(r.result.outputs.output_unit))} />}</> : <div className="space-y-6">

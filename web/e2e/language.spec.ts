@@ -140,3 +140,12 @@ test("no text of a page is the same in both languages, other than names", async 
   const left = Object.entries(en.all).flatMap(([path, list]) => list.filter((x) => es.seen.has(x) && !SHARED.test(x)).map((x) => `${path}: ${x}`));
   expect(left).toEqual([]);
 });
+test("the headline of a cantilever is its governing moment, and the trace line is in one language", async ({ page }) => {
+  await speak(page, "en");
+  await page.goto("/consulta");
+  await page.getByLabel("Write to HORUS").fill("A 5 m cantilever beam carries a 12 kN/m uniform load. What is the maximum moment?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByLabel("Main results").getByText("-150 kN·m")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/quantities match a calculation/)).toBeVisible();
+  await expect(page.getByText("cantidades")).toHaveCount(0);
+});

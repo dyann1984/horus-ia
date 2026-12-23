@@ -51,6 +51,11 @@ class Catalogue(Case):
             self.assertEqual(i18n.tr(once, "en"), once)
             self.assertEqual(re.findall(r"\d[\d.]*", once), re.findall(r"\d[\d.]*", source))
 
+    def test_the_language_of_a_reply_is_recognised(self):
+        es, en = "La viga resiste el momento con la sección que diste, y no se comprobó el cortante de la pieza.", "The beam resists the moment with the section you gave, and the shear of the member was not checked."
+        self.assertEqual([i18n.other_language(t, to) for t in (es, en) for to in ("es", "en")], [False, True, True, False])
+        self.assertFalse(i18n.other_language("54 kN·m", "en"))
+
     def test_a_loose_pattern_does_not_eat_words(self):
         said = "un texto de alguien de fuera que nadie tradujo"
         self.assertEqual(i18n.tr(said, "en"), said)

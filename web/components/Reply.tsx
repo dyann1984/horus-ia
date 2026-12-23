@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { api, type Answer, type Calculator, type CalcResult, type Sheet } from "@/lib/api";
 import { addCard, type Turn } from "@/lib/talks";
 import { duration, num } from "@/lib/format";
+import { t } from "@/i18n/core";
 import { useApi } from "@/lib/useApi";
 import { openAccess } from "./Access";
 import { Problem } from "./Bits";
@@ -19,7 +20,7 @@ function checked(a: Answer): { tone: string; mark: string; text: string } {
   const g = a.grounding, some = g && g.quantities ? `${g.traced} de ${g.quantities} cantidades coinciden con un cálculo o con tus datos.` : "";
   switch (a.verdict) {
     case "TRACED": return { tone: "text-gold", mark: "✓", text: `Rastreada: ${some}` };
-    case "PARTIAL": return { tone: "text-platinum", mark: "!", text: `Rastreo parcial. ${some}${g?.untraced.length ? ` Sin respaldo: ${g.untraced.join("; ")}.` : ""}${a.assumed?.length ? ` Precios o cantidades que no aparecen en tu mensaje: ${a.assumed.join("; ")}.` : ""}` };
+    case "PARTIAL": return { tone: "text-platinum", mark: "!", text: ["Rastreo parcial.", some, g?.untraced.length ? `Sin respaldo: ${g.untraced.join("; ")}.` : "", a.assumed?.length ? `Precios o cantidades que no aparecen en tu mensaje: ${a.assumed.join("; ")}.` : ""].filter(Boolean).map((x) => t(x)).join(" ") };
     case "FAIL": return { tone: "text-fail", mark: "✕", text: "AEGIS rechazó un cálculo de esta respuesta. No la uses." };
     case "NUMERIC": return { tone: "text-gold", mark: "✓", text: `Los valores coinciden con el cálculo numérico${g?.quantities ? ` (${g.traced} de ${g.quantities})` : ""}. Es una aproximación, no una demostración.` };
     case "SOURCED": return { tone: "text-platinum", mark: "!", text: "Consultó tus documentos. Compara la respuesta con los pasajes citados." };

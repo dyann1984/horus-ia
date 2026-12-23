@@ -144,6 +144,17 @@ def tr(s, to: str | None = None):
     return _render(to or lang(), s) if isinstance(s, str) and not isinstance(s, Verbatim) else s
 
 
+_ES = re.compile(r"\b(?:el|la|los|las|del|de|con|por|para|una?|que|se|es|no|sin|según|y)\b", re.I)
+_EN = re.compile(r"\b(?:the|of|and|with|is|are|for|this|which|by|from|not|was|were|an?|to|in)\b", re.I)
+
+
+def other_language(text: str, to: str | None = None) -> bool:
+    """A reply written in the language that was not chosen. Short texts and quotations do not decide."""
+    es, en = len(_ES.findall(text)), len(_EN.findall(text))
+    mine, theirs = (en, es) if (to or lang()) == "en" else (es, en)
+    return theirs >= 8 and theirs > 2 * mine
+
+
 def day(d, to: str | None = None) -> str:
     """A date nobody reads the wrong way round."""
     return f"{d:%Y-%m-%d}" if (to or lang()) == "en" else f"{d:%d/%m/%Y}"

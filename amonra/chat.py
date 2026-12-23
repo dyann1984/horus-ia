@@ -20,7 +20,7 @@ import unicodedata
 import openai
 
 import harness
-from amonra import apu, claims, config, documents, engine, english, i18n, mathlab, reader, spaces, worksheet
+from amonra import apu, claims, config, documents, engine, english, i18n, mathlab, reader, section, spaces, worksheet
 from amonra.examples import TITLES
 from amonra.security import bound
 from amonra.trace import DONE, FAILED, RUNNING, WARN, Trace
@@ -278,6 +278,7 @@ class SafeTools(ToolBox):
         self.trace.end_turn()
         raw_arguments, job = split_job(raw_arguments, self.given) if name == "ptah_calc" else (raw_arguments, None)
         raw_arguments, factor = real_wages(raw_arguments, self.given) if name == "ptah_calc" else (raw_arguments, None)
+        raw_arguments, sides = section.upright(raw_arguments, self.given) if name == "ptah_calc" else (raw_arguments, None)
         self.job = None
         content, canonical = await super().run(name, fair_claims(raw_arguments) if name == "ptah_calc" else raw_arguments)
         ok = not content.startswith("error:")
@@ -300,6 +301,9 @@ class SafeTools(ToolBox):
         self.trace.emit("tool", {"name": name, "calc": args.get("calc"), "ok": ok, "inputs": args.get("inputs"),
                                  "query": args.get("query") or args.get("locate"), "result": shown, "error": why})
         self._record(name, args, ok, shown, why)
+        if ok and sides and self.cards:
+            self.cards[-1]["read_as"] = f"Sección leída con base de {sides['b']} y canto de {sides['h']}, como la escribiste."
+            content = json.dumps({**json.loads(content), "section_used": {"base_b": sides["b"], "depth_h": sides["h"]}}, ensure_ascii=False)
         if ok and whole:
             mark_given(whole, self.given, self.contents)
             if whole not in self.sheets:
@@ -973,6 +977,7 @@ async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str
     if idx.files:
         system += f"\nAttached documents: {', '.join(idx.files)}."
 
+    tongue = "English" if i18n.lang() == "en" else "Spanish"
     used: list[str] = []
     last_finish: list = [None]
 
@@ -1000,7 +1005,8 @@ async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str
     forced = _must.set(must)
     unfinished = ""
     try:
-        history = [{"role": "system", "content": system}, *messages]
+        # small models answer in the language of the question: the chosen one is repeated where they look last
+        history = [{"role": "system", "content": system}, *messages[:-1], {**messages[-1], "content": f"{problem}\n\n[Reply in {tongue}.]"}]
         text = await harness.agent(session, history, tools, until=15, final=True)
         if not (tools.cards or tools.sheets or tools.curves) and session.time_left() > 45:
             loose = grounding(text or "", tools.contents, "\n".join([tools.given, *(str(h.get("text") or "") for h in tools.sources)]))["untraced"]
@@ -1026,6 +1032,11 @@ async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str
                             "other arithmetic. Do not mention this correction request."})
             text = await harness.agent(session, history, tools, until=15, final=True) or text
         about_a_function = any(c["roots"] or c["extrema"] for c in tools.curves) and not tools.cards and not tools.sheets
+        if i18n.other_language(text or "") and session.time_left() > 25:
+            trace.end_turn()
+            trace.step("HORUS CORE", "verify", "Pide el idioma elegido", WARN, "La respuesta llegó en otro idioma")
+            history.append({"role": "user", "content": f"Write that complete answer again in {tongue}, with the same figures and units and no new calculation. Do not mention this request."})
+            text = await harness.agent(session, history, tools, until=15, final=True) or text
         doubts = math_grounding(text or "", tools.curves, problem)["untraced"] if about_a_function else []
         if doubts and session.time_left() > 45:  # one correction, with the study in hand
             trace.end_turn()

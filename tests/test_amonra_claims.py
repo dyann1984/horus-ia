@@ -8,7 +8,7 @@ try:
     from test_amonra import SID, Base, call, chunk, sse
 except ImportError:
     raise unittest.SkipTest("requirements-api.txt is not installed") from None
-from amonra import claims, engine
+from amonra import claims, engine, section
 
 BEAM = {"L": "6 m", "supports": [{"x": "0 m", "type": "pin"}, {"x": "6 m", "type": "roller"}], "loads": [{"type": "udl", "w": "12 kN/m"}]}
 ASK = "Viga simple de 6 m con carga uniforme de 12 kN/m. Dame el momento máximo y dime si resiste."
@@ -84,6 +84,12 @@ class Claims(unittest.TestCase):
                      "La solución satisface el equilibrio.", "Whether it is safe depends on the section."):
             self.assertEqual(self.kinds(text), [], text)
 
+    def test_a_list_of_missing_data_stays(self):
+        for text in ("Falta:\n\n1. Sección transversal.\n2. Material (resistencia o esfuerzo admisible).", "I need:\n- Material resistance and allowable stress\n- Flexural resistance of the section"):
+            self.assertEqual(claims.review(text, self.beam, ASK), (text, []))
+        for text in ("Las vigas resisten.", "Las piezas no resisten.", "It resists the load.", "The beams withstand it."):
+            self.assertEqual(self.kinds(text), ["strength"], text)
+
     def test_a_checked_limit_supports_the_conclusion(self):
         good, bad = cards(("member_stress", SECTION)), cards(("member_stress", {**SECTION, "allowable_sigma": "5 MPa"}))
         self.assertEqual(self.kinds("La sección resiste.", good), [])
@@ -106,7 +112,43 @@ class Claims(unittest.TestCase):
         self.assertEqual(cards(("ac_power", engine.EXAMPLES["ac_power"]))[0]["scope"], "")
 
 
+class Sides(unittest.TestCase):
+    """The first live check of a section came back turned: 20.25 MPa and "no resiste" where it is 10.125 MPa."""
+    def read(self, text, b="0.4 m", h="0.2 m"):
+        raw, sides = section.upright(json.dumps({"calc": "member_stress", "inputs": {"section": {"shape": "rectangle", "b": b, "h": h}, "M": "54 kN*m"}}), text)
+        s = json.loads(raw)["inputs"]["section"]
+        return s["b"], s["h"], sides is not None
+
+    def test_the_order_of_the_person_decides(self):
+        for text in ("Viga rectangular de 0.2 m por 0.4 m", "viga de 20 x 40 cm", "sección 200×400 mm", "0,2 m x 0,4 m", "a 0.2 m by 0.4 m beam", "0.2 m de base y 0.4 m de canto",
+                     "canto de 0.4 m y base de 0.2 m", "base = 20 cm, peralte = 40 cm", "0.4 m deep, 0.2 m wide"):
+            self.assertEqual(self.read(text), ("0.2 m", "0.4 m", True), text)
+            self.assertEqual(self.read(text, "0.2 m", "0.4 m"), ("0.2 m", "0.4 m", True), text)
+
+    def test_what_is_not_stated_or_is_ambiguous_is_left_alone(self):
+        for text in ("Viga de 6 m", "sección 0.4 x 0.2 m (canto x base)", "viga de 0.2 x 0.4 m colocada de plano", "viga de 30 x 60 cm", "vigas de 20 x 40 cm y de 40 x 20 cm"):
+            self.assertEqual(self.read(text), ("0.4 m", "0.2 m", False), text)
+
+
 class LiveChat(Base):
+    def test_a_turned_section_is_put_upright_and_said(self):
+        ask = "Viga rectangular de 0.2 m por 0.4 m con momento de 54 kN·m y esfuerzo admisible de 12 MPa. ¿Resiste?"
+        turned = {**SECTION, "section": {"shape": "rectangle", "b": "0.4 m", "h": "0.2 m"}}
+        fake = self.model([[chunk(calls=[call("ptah_calc", {"calc": "member_stress", "inputs": turned})]), chunk(finish="tool_calls")], [chunk("La sección resiste."), chunk(finish="stop")]])
+        final = dict(sse(self.http.post("/api/chat", json={"messages": [{"role": "user", "content": ask}]}, headers={**self.operator(), **SID}).text))["final"]
+        self.assertAlmostEqual(final["cards"][0]["result"]["outputs"]["sigma_max_abs"]["value"], 10.125, 3)
+        self.assertIn("base de 0.2 m y canto de 0.4 m", final["cards"][0]["read_as"])
+        self.assertEqual(final["withheld"], [])
+        self.assertIn('"depth_h": "0.4 m"', next(m["content"] for m in fake.requests[1]["messages"] if isinstance(m, dict) and m.get("role") == "tool"))
+
+    def test_a_reply_in_the_other_language_is_asked_for_again_once(self):
+        es = "La viga simplemente apoyada tiene un momento máximo de 54 kN·m en el centro del vano, y no se comprobó la resistencia de la sección."
+        en = "The simply supported beam has a maximum moment of 54 kN·m at the middle of the span, and the strength of the section was not checked."
+        fake = self.model([[chunk(calls=[call("ptah_calc", {"calc": "beam", "inputs": BEAM})]), chunk(finish="tool_calls")], [chunk(es), chunk(finish="stop")], [chunk(en), chunk(finish="stop")]])
+        final = dict(sse(self.http.post("/api/chat", json={"messages": [{"role": "user", "content": ASK}]}, headers={**self.operator(), **SID, "X-Horus-Lang": "en"}).text))["final"]
+        self.assertEqual((final["text"], len(fake.requests)), (en, 3))
+        self.assertIn("[Reply in English.]", next(m["content"] for m in fake.requests[0]["messages"] if m["role"] == "user"))
+
     def test_model_and_card_describe_the_same_calculation(self):
         head = {**self.operator(), **SID}
         fake = self.model([[chunk(calls=[call("ptah_calc", {"calc": "beam", "inputs": BEAM})]), chunk(finish="tool_calls")], [chunk(LIVE), chunk(finish="stop")]])

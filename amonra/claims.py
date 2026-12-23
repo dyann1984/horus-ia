@@ -23,8 +23,8 @@ LOOPS = re.compile(r"(?<![\w.,])\d+\s+(?:iteraciones|iterations)\b", re.I)
 SOUND = (r"(?:es|est[aá]|resulta|queda|ser[aá]|is|are|remains?)\s+(?:\w+mente\s+|structurally\s+|perfectly\s+)?(?:\*\*)?(?:segur[ao]s?|adecuad[ao]s?|aceptables?|suficientes?|apt[ao]s?|"
          r"estables?|resistentes?|safe|adequate|acceptable|sufficient|satisfactory|strong enough|within (?:the )?limits?|dentro de(?:l| los)? l[ií]mites?)\b")
 HOLDS = re.compile(rf"\b(?:resiste[n]?|resistir[aá]n?|soporta[n]?|soportar[aá]n?|aguanta[n]?|cumple[n]?|cumplir[aá]n?|satisface[n]?|verifica la resistencia|no (?:requiere|necesita) refuerzo|"
-                   rf"no (?:va a )?falla(?:r[aá])?|withstands?|resists?|can (?:safely )?(?:carry|support|withstand|resist)|compl(?:y|ies)|passes|satisf(?:y|ies)|meets? (?:the )?(?:code|standard|requirements?|limits?)|will not fail|{SOUND})", re.I)
-FAILS = re.compile(r"\bno (?:resiste|soporta|aguanta|cumple|satisface)|\b(?:does|do|will) not (?:resist|withstand|comply|meet|satisfy|pass)|\bes insegur[ao]|\bis unsafe", re.I)
+                   rf"no (?:va a )?falla(?:r[aá])?|withstands?|resists?|can (?:safely )?(?:carry|support|withstand|resist)|compl(?:y|ies)|passes|satisf(?:y|ies)|meets? (?:the )?(?:code|standard|requirements?|limits?)|will not fail|{SOUND})(?!\w)", re.I)  # "resistencia" is not "resiste"
+FAILS = re.compile(r"(?:\bno (?:resiste[n]?|soporta[n]?|aguanta[n]?|cumple[n]?|satisface[n]?)|\b(?:does|do|will) not (?:resist|withstand|comply|meet|satisfy|pass)|\bes insegur[ao]s?|\bis unsafe)(?!\w)", re.I)
 # a sentence that denies knowing, or says what is missing, concludes nothing
 OPEN = re.compile(r"\bno (?:se )?(?:puede|puedo|es posible|permite|implica|significa|certifica|comprueba|demuestra|garantiza|indica|afirma|hay)|\bsin (?:conocer|saber|la secci|el material|datos)|"
                   r"\bfaltan?\b|\bhace[n]? falta\b|\bpara (?:saber|comprobar|verificar|confirmar|determinar|certificar|evaluar)\b|\b(?:debe|deber[ií]a|debes|conviene|necesita|requiere|hay que)\b|\bsi (?:la|el|los|las|se)\b|\?|¿|"
