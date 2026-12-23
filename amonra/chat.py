@@ -268,7 +268,11 @@ class SafeTools(ToolBox):
         ok = not content.startswith("error:")
         if ok:
             self.contents.append(content)
-            whole = job_total(content, job, self.given) if job else None
+            whole = None
+            if name == "ptah_calc" and json.loads(canonical).get("calc") == "apu_matrix":  # the total never depends on the model asking for it
+                unit = str((_load(json.loads(canonical).get("inputs")) or {}).get("output_unit") or "")
+                job = job_in(self.given, unit) or job
+                whole = job_total(content, job, self.given) if job else None
         try:
             shown = json.loads(content) if ok else None
         except ValueError:
@@ -280,8 +284,9 @@ class SafeTools(ToolBox):
         self._record(name, args, ok, shown, why)
         if ok and whole:
             mark_given(whole, self.given, self.contents)
-            self.sheets.append(whole)
-            self._record("worksheet", {}, True, None, None)
+            if whole not in self.sheets:
+                self.sheets.append(whole)
+                self._record("worksheet", {}, True, None, None)
             self.contents.append(json.dumps(worksheet.content(whole), ensure_ascii=False))
             content = json.dumps({**json.loads(content), "job": worksheet.content(whole)["result"]["outputs"]}, ensure_ascii=False)
         return content, canonical
@@ -291,6 +296,8 @@ class SafeTools(ToolBox):
             owner = CALCS[args["calc"]].role if args.get("calc") in CALCS else "THOTH" if name == "thoth_search" else "HORUS CORE"
             self.trace.step(owner, "work", "Una herramienta rechazó la petición", FAILED, why or "", {"tool": name})
         elif name == "ptah_calc":
+            if any(c["request"]["calc"] == args["calc"] and c["request"]["inputs"] == _load(args.get("inputs")) and "claims" not in args for c in self.cards):
+                return  # the same calculation again: its card is already there
             try:
                 record_calculation(self.trace, args["calc"], _load(args.get("inputs")), self.cards,
                                    *(_load(args.get(k)) for k in ("claims", "limits", "rules")))
@@ -462,6 +469,23 @@ def split_job(raw, given: str = ""):
         return raw, None
 
 
+def job_in(text: str, u: str):
+    """The amount of work the visitor wrote, when only one quantity can be it: not a yield, a price or the quantity of one unit."""
+    try:
+        dims = tuple(Quantity(1.0, u.replace("²", "^2").replace("³", "^3")).dims)
+    except (UnitError, ValueError):
+        return None
+    plain, found = _plain(text), {}
+    for m in VALUE.finditer(plain):
+        after = plain[m.end():m.end() + 24]
+        if re.match(r"\s*(?:/|por\b|al\b|cada\b|per\b|(?:a|@|x|×)\s*\$?\s*\d)", after) or re.search(r"(?:rendimiento|yield)[^.;,]*$", plain[:m.start()], re.I):
+            continue
+        q = next(iter(_quantities(m.group(0))), None)
+        if q and q[2] == dims and q[1] != 1:
+            found[round(q[1], 9)] = m.group(0).strip()
+    return next(iter(found.values())) if len(found) == 1 else None
+
+
 def job_total(content: str, job, given: str) -> dict | None:
     """Unit price times amount of work, with units. None when they do not match: the model then has to ask or convert."""
     try:
@@ -469,8 +493,11 @@ def job_total(content: str, job, given: str) -> dict | None:
         codes = set(worksheet.MONEY.findall(given))
         money, u = codes.pop() if len(codes) == 1 else "", str(o["output_unit"])
         amount = f"{job} {u}" if isinstance(job, (int, float)) or re.fullmatch(r"[\d.,\s]+", str(job)) else str(job)
-        return worksheet.run({"precio_unitario": f"{float(o['unit_price_before_tax']):.12g} {money or 1}/{u}", "cantidad": amount},
-                             [{"name": "total_obra", "expr": "precio_unitario * cantidad", "unit": money or "1"}])
+        parts = (("directo", "direct"), ("indirectos", "indirect"), ("financiamiento", "financing"), ("utilidad", "profit"), ("precio_unitario", "unit_price_before_tax"))
+        rows = [(name, float(o[key])) for name, key in parts if float(o[key])]
+        return worksheet.run({**{name: f"{v:.12g} {money or 1}/{u}" for name, v in rows}, "cantidad": amount},
+                             [{"name": "total_obra" if name == "precio_unitario" else f"total_{name}", "expr": f"{name} * cantidad", "unit": money or "1"}
+                              for name, _ in rows])
     except (ValueError, TypeError, KeyError):  # UnitError and SheetError are ValueErrors
         return None
 
@@ -653,7 +680,7 @@ def grounding(text: str, contents: list, given: str, tol: float = 0.006) -> dict
             missing.append(shown)
     for m in AMOUNT.finditer(text):
         seen, v = seen + 1, float(re.sub(r"[,\s]", "", m.group(1)))
-        if not any(abs(abs(k) - v) <= tol * max(abs(k), v, 1e-12) for k in amounts):
+        if not any(abs(abs(k) - v) <= 1e-3 * max(abs(k), v, 1e-12) for k in amounts):  # money is copied, not measured
             missing.append(m.group(0))
     return {"quantities": seen, "traced": seen - len(missing), "untraced": missing[:12]}
 
@@ -865,6 +892,18 @@ async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str
                                 "complete answer with the results of the tool. Do not mention this request."})
                 must.append(True)
                 text = await harness.agent(session, history, tools, until=15, final=True) or text
+        priced_job = [c for c in tools.cards if c["calc"] == "apu_matrix"]
+        said = "\n".join([tools.given, *(str(h.get("text") or "") for h in tools.sources)])
+        wrong = [m for m in grounding(text or "", tools.contents, said)["untraced"] if worksheet.MONEY.search(m)] if priced_job else []
+        if wrong and session.time_left() > 25:  # one correction: a budget cannot carry a sum made in the head
+            trace.end_turn()
+            trace.step("AMUN", "verify", "Pide corregir importes", WARN, "No coinciden con el cálculo: " + ", ".join(wrong[:6]), {"untraced": wrong})
+            facts = {**{k: v for k, v in priced_job[-1]["result"]["outputs"].items() if k in ("direct", "indirect", "financing", "profit", "unit_price_before_tax")},
+                     **{r["name"]: round(r["value"], 2) for h in tools.sheets for r in h["steps"]}}
+            history.append({"role": "user", "content": f"These amounts of your answer do not agree with the tools: {', '.join(wrong[:8])}. "
+                            f"Calculated values: {json.dumps(facts, ensure_ascii=False)}. Write the complete corrected answer copying these values, with no "
+                            "other arithmetic. Do not mention this correction request."})
+            text = await harness.agent(session, history, tools, until=15, final=True) or text
         about_a_function = any(c["roots"] or c["extrema"] for c in tools.curves) and not tools.cards and not tools.sheets
         doubts = math_grounding(text or "", tools.curves, problem)["untraced"] if about_a_function else []
         if doubts and session.time_left() > 45:  # one correction, with the study in hand

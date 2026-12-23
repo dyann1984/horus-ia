@@ -74,10 +74,17 @@ class UnitPrice(unittest.TestCase):
         self.assertEqual((json.loads(raw)["inputs"], job), (SLAB, "120 m2"))
         content = json.dumps({"calc": "apu_matrix", "result": chat.engine.calculate("apu_matrix", SLAB)["result"]})
         for amount in ("120 m2", "120 m²", 120, "120"):
-            step = chat.job_total(content, amount, SLAB_TEXT)["steps"][0]
+            step = chat.job_total(content, amount, SLAB_TEXT)["steps"][-1]
             self.assertAlmostEqual(step["value"], 142084.773435, 4)
             self.assertEqual(step["unit"], "MXN")
         self.assertIsNone(chat.job_total(content, "120 m3", SLAB_TEXT))
+
+    def test_the_amount_of_work_is_read_only_when_it_is_clear(self):
+        self.assertEqual(chat.job_in(SLAB_TEXT, "m2"), "120 m²")
+        self.assertEqual(chat.job_in(SLAB_TEXT, "m²"), "120 m²")
+        self.assertIsNone(chat.job_in("Losa de 120 m² y muro de 40 m²", "m2"))
+        self.assertIsNone(chat.job_in("Rendimiento de 15 m² por jornada; cimbra 1 m² a 145 MXN/m²", "m2"))
+        self.assertIsNone(chat.job_in(SLAB_TEXT, "pza"))
 
     def test_the_total_rests_on_the_unit_price(self):
         content = [json.dumps(chat.engine.calculate("apu_matrix", SLAB)["result"])]
@@ -410,6 +417,16 @@ class Experience(Base):
                          ["HORUS CORE", "HORUS CORE", "ORACLE", "HORUS CORE", "ATLAS", "AEGIS", "AMUN", "HORUS CORE", "AMUN", "HORUS CORE"])
         self.assertIn("L: 6 m", final["cards"][0]["assumed"])  # the message only said "viga"
         self.assertTrue(all(s["state"] != "running" for s in final["steps"]))
+
+    def test_a_budget_added_in_the_head_is_corrected(self):
+        head = self.operator()
+        self.model([[chunk(calls=[call("ptah_calc", {"calc": "apu_matrix", "inputs": SLAB})]), chunk(finish="tool_calls")],
+                    [chunk("Total: 141,084.79 MXN."), chunk(finish="stop")],  # what a real run wrote
+                    [chunk("Total: 142,084.77 MXN."), chunk(finish="stop")]])
+        final = dict(self.say(SLAB_TEXT, head))["final"]
+        self.assertEqual((final["text"], final["verdict"]), ("Total: 142,084.77 MXN.", "TRACED"))
+        self.assertIn("Pide corregir importes", [s["title"] for s in final["steps"]])
+        self.assertAlmostEqual(final["sheets"][0]["steps"][-1]["value"], 142084.773435, 4)
 
     def test_the_model_can_study_a_function(self):
         head = self.operator()
