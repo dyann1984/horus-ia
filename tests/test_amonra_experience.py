@@ -12,7 +12,11 @@ import unittest
 import zipfile
 from unittest import mock
 
-import httpx
+try:
+    import fastapi  # noqa: F401
+    import httpx
+except ImportError:  # the PLE entry's environment has no web dependencies
+    raise unittest.SkipTest("requirements-api.txt is not installed") from None
 import openai
 
 from amonra import accounts, apu, chat, integrity, mathlab, reader, report, spaces, worksheet

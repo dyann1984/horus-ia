@@ -3,7 +3,14 @@ import json
 import random
 import unittest
 
-from amonra import engine
+try:
+    import docx  # noqa: F401
+    import reportlab  # noqa: F401
+    import xlsxwriter  # noqa: F401
+except ImportError:  # the PLE entry's environment has no web dependencies
+    raise unittest.SkipTest("requirements-api.txt is not installed") from None
+
+from amonra import engine  # noqa: E402
 from amonra.project import brief, costs, demo, disciplines, files, layout, prices, run, scenarios, schedule
 from ptah import CALCS
 
