@@ -91,8 +91,69 @@ def _blocks(text: str) -> list:
     return out
 
 
+CATEGORIES = (("materials", "Materiales"), ("labor", "Mano de obra"), ("equipment", "Equipo"), ("minor_tools", "Herramienta menor"))
+PERIODS = {"hour": "h", "day": "jornada", "lump": "global"}
+
+
+def apu(out: dict) -> dict:
+    """The unit-price matrix of an apu_matrix result: its rows by category and the closing lines, as numbers."""
+    o, given = out["result"]["outputs"], {k: v["value"] for k, v in out["result"]["inputs"].items()}
+    pct = lambda k: float(str(given.get(k) or 0).replace("%", "").strip())
+    groups = [(title, [(i["description"] if key != "minor_tools" else "Herramienta menor", PERIODS.get(i["unit"], i["unit"]), float(i["quantity"]),
+                        float(i["unit_price"]), float(i["cost"])) for i in o["items"] if i.get("category") == key]) for key, title in CATEGORIES]
+    return {"unit": o["output_unit"], "groups": [g for g in groups if g[1]], "direct": float(o["direct"]), "price": float(o["unit_price_before_tax"]),
+            "closing": [("Indirectos", pct("indirect_pct"), float(o["indirect"])), ("Financiamiento", pct("financing_pct"), float(o["financing"])),
+                        ("Utilidad", pct("profit_pct"), float(o["profit"]))]}
+
+
+def _money(v: float) -> str:
+    return f"{v:,.2f}"
+
+
+def _apu_table(m: dict) -> list:
+    rows = [["Concepto", "Unidad", f"Cantidad por {m['unit']}", "Precio unitario", "Importe"]]
+    for title, items in m["groups"]:
+        rows.append([title.upper(), "", "", "", ""])
+        rows += [[d, u, f"{q:.6g}", _money(p), _money(c)] for d, u, q, p, c in items]
+        rows.append([f"Subtotal {title.lower()}", "", "", "", _money(sum(i[4] for i in items))])
+    rows.append(["COSTO DIRECTO", "", "", "", _money(m["direct"])])
+    rows += [[f"{name} ({p:g} %)", "", "", "", _money(v)] for name, p, v in m["closing"] if v]
+    return [*rows, [f"PRECIO UNITARIO POR {m['unit']}, SIN IMPUESTOS", "", "", "", _money(m["price"])]]
+
+
+def _apu_sheet(m: dict) -> list:
+    """The same matrix with live formulas. The caller checks the total they give against PTAH."""
+    rows = [["Matriz de precio unitario", "", "", "", ""], [f"Unidad: {m['unit']}", "", "", "", ""],
+            ["Concepto", "Unidad", "Cantidad", "Precio unitario", "Importe"]]
+    subtotals = []
+    for title, items in m["groups"]:
+        rows.append([title.upper(), "", "", "", ""])
+        first = len(rows) + 1
+        for d, u, q, p, _ in items:
+            rows.append([_safe(d), _safe(u), q, p, f"=C{len(rows) + 1}*D{len(rows) + 1}"])
+        rows.append([f"Subtotal {title.lower()}", "", "", "", f"=SUM(E{first}:E{len(rows)})"])
+        subtotals.append(f"E{len(rows)}")
+    rows.append(["COSTO DIRECTO", "", "", "", "=" + "+".join(subtotals)])
+    base = f"E{len(rows)}"  # each percentage applies to everything above it
+    for name, p, _ in m["closing"]:
+        rows.append([name, "%", p, "", f"=({base})*C{len(rows) + 1}/100"])
+        base += f"+E{len(rows)}"
+    rows.append(["PRECIO UNITARIO SIN IMPUESTOS", "", "", "", "=" + base])
+    return rows
+
+
+def _assumed(out: dict) -> str:
+    return "Datos que no aparecen en la consulta (deducidos o supuestos del modelo): " + "; ".join(out["assumed"]) + "."
+
+
 def _calc_blocks(out: dict) -> list:
-    return [{"type": "heading", "level": 2, "text": f"Cálculo: {out['title']}"},
+    warn = [{"type": "paragraph", "text": _assumed(out)}] if out.get("assumed") else []
+    if out["calc"] == "apu_matrix":
+        return [{"type": "heading", "level": 2, "text": "Matriz de análisis de precio unitario"}, {"type": "table", "rows": _apu_table(apu(out))}, *warn,
+                {"type": "paragraph", "text": "Calculado con PTAH en aritmética decimal exacta y revisado por AEGIS. Los indirectos se aplican al costo directo; "
+                                              "el financiamiento, a la suma anterior; la utilidad, al total acumulado."},
+                {"type": "table", "rows": _gates(out)}]
+    return [*warn, {"type": "heading", "level": 2, "text": f"Cálculo: {out['title']}"},
             {"type": "table", "rows": [["Magnitud", "Valor", "Unidad"], *map(list, _rows(out["result"]["outputs"]))]},
             {"type": "paragraph", "text": f"Método: {out['result']['formula']}"},
             {"type": "table", "rows": _gates(out)}]
@@ -151,8 +212,8 @@ def _safe(value):
 
 def conversation(title: str, messages: list, fmt: str) -> bytes:
     """A conversation as a Word report or an Excel workbook. Every calculation is computed again here."""
-    done = [[engine.calculate(c["calc"], c["inputs"], c.get("claims"), c.get("limits"), c.get("rules"), c.get("claim_tol"))
-             for c in m.get("calcs", [])] for m in messages]
+    done = [[{**engine.calculate(c["calc"], c["inputs"], c.get("claims"), c.get("limits"), c.get("rules"), c.get("claim_tol")),
+              "assumed": c.get("assumed") or []} for c in m.get("calcs", [])] for m in messages]
     chains = [[{**worksheet.run(c["values"], c["steps"]), "assumed": c.get("assumed", []), "earlier": c.get("earlier", [])} for c in m.get("sheets", [])] for m in messages]
     messages = [{**m, "text": _readable(m["text"])} if m["role"] == "assistant" else m for m in messages]
     stamp = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
@@ -173,15 +234,18 @@ def conversation(title: str, messages: list, fmt: str) -> bytes:
         sheets = {"Conversación": [["Autor", "Texto"], *[["Consulta" if m["role"] == "user" else "HORUS", _safe(MARKS.sub("", m["text"])[:30_000])]
                                                           for m in messages], ["Generado", stamp]]}
         for n, out in enumerate((o for calcs in done for o in calcs), 1):
+            if out["calc"] == "apu_matrix":
+                sheets[f"{n} Matriz APU"] = [*_apu_sheet(apu(out)), [], *([[_safe(_assumed(out))], []] if out["assumed"] else []), *_gates(out)]
+                continue
             cell = lambda v: float(v) if re.fullmatch(r"-?\d+(\.\d+)?(e[-+]?\d+)?", v) else _safe(v)
             given = [[_safe(k), cell(val), _safe(unit)] for name, v in out["result"]["inputs"].items() for k, val, unit in _rows(v["value"], name)]
             sheets[f"{n} {out['calc']}"[:31]] = [
                 [out["title"]], ["Dato", "Valor", "Unidad"], *given, [], ["Resultado", "Valor", "Unidad"],
                 *[[_safe(k), cell(val), _safe(unit)] for k, val, unit in _rows(out["result"]["outputs"])], [],
-                *_gates(out)]
+                *([[], [_safe(_assumed(out))]] if out["assumed"] else []), *_gates(out)]
         for n, out in enumerate((o for worked in chains for o in worked), 1):
             sheets[f"Hoja {n}"] = [[_safe(c) for c in row] for row in _sheet_rows(out)]
-        data, _ = write_xlsx(sheets)
+        data, _ = write_xlsx(sheets, widths={k: [46, 16, 16, 18, 18] for k in sheets if k.endswith("Matriz APU")})
         problems = verify._xlsx(data)
     # OSIRIS opens the file again and AEGIS GATE 6 checks its container; words the visitor wrote are not our placeholders
     serious = [p for p in problems or [] if not p.startswith("placeholder")]

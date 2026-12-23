@@ -15,6 +15,7 @@ export type TrussDrawing = {
 };
 export type CalcRequest = { calc: string; inputs: unknown; claims?: unknown; limits?: unknown; rules?: unknown };
 export type CalcResult = {
+  assumed?: string[];
   calc: string; title: string; agent: string; run_id?: string; request?: CalcRequest;
   result: {
     outputs: Record<string, unknown>; formula: string; references: string[];
@@ -77,7 +78,7 @@ export type Plan = { tier: string; manual?: boolean; agents: string[]; calculato
 export type Hit = { path: string; lines: string; sha256_12: string; score: number; text: string };
 export type Answer = {
   text: string; mode: "model" | "deterministic"; model?: string; verdict: string; reason?: string; plan: Plan; tokens: number;
-  tools: string[]; note?: string; grounding?: { quantities: number; traced: number; untraced: string[] } | null; run_id?: string;
+  assumed?: string[]; tools: string[]; note?: string; grounding?: { quantities: number; traced: number; untraced: string[] } | null; run_id?: string;
   steps: Step[]; cards: CalcResult[]; curves: CurveStudy[]; sheets?: Sheet[]; sources: Hit[];
 };
 export type Doc = { name: string; data: string };

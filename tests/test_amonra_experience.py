@@ -18,6 +18,50 @@ from phoenix.providers import Budget, Provider
 from test_amonra import SID, Base, call, chunk, sse
 
 
+SLAB_TEXT = ("Elabora el análisis de precio unitario (APU) por m² y el presupuesto total de una losa maciza de concreto armado de 120 m² y 12 cm de "
+             "espesor. Por cada m²: concreto premezclado 0.12 m³ a 2450 MXN/m³ con 5 % de desperdicio; acero de refuerzo 9.5 kg a 24.5 MXN/kg con 3 % de "
+             "desperdicio; cimbra 1 m² a 145 MXN/m²; curado 0.2 L a 38 MXN/L. Cuadrilla: 1 oficial albañil a 850 MXN por jornada, 1 fierrero a 900 MXN "
+             "por jornada y 2 ayudantes a 550 MXN por jornada cada uno. Equipo: 1 vibrador a 450 MXN por jornada. Rendimiento: 15 m² por jornada. "
+             "Herramienta menor 3 % de la mano de obra. Indirectos 15 %, financiamiento 1 % y utilidad 10 %.")
+SLAB = {"output_unit": "m2", "productivity": {"value": 15, "per": "day"},
+        "materials": [{"description": "Concreto premezclado", "unit": "m3", "quantity": 0.12, "unit_price": 2450, "waste_pct": 5},
+                      {"description": "Acero de refuerzo", "unit": "kg", "quantity": 9.5, "unit_price": 24.5, "waste_pct": 3},
+                      {"description": "Cimbra", "unit": "m2", "quantity": 1, "unit_price": 145},
+                      {"description": "Curado", "unit": "L", "quantity": 0.2, "unit_price": 38}],
+        "labor": [{"description": "Oficial albañil", "quantity": 1, "rate": 850, "rate_per": "day"},
+                  {"description": "Fierrero", "quantity": 1, "rate": 900, "rate_per": "day"},
+                  {"description": "Ayudante", "quantity": 2, "rate": 550, "rate_per": "day"}],
+        "equipment": [{"description": "Vibrador", "quantity": 1, "rate": 450, "rate_per": "day"}],
+        "minor_tools_pct": 3, "indirect_pct": 15, "financing_pct": 1, "profit_pct": 10}
+
+
+class UnitPrice(unittest.TestCase):
+    """The slab problem, worked by hand: 701.0325 + 190 + 30 + 5.7 = 926.7325 direct; 1184.0398 MXN/m2; 142 084.77 MXN for 120 m2."""
+
+    def test_ptah_gives_the_hand_result(self):
+        out = chat.engine.calculate("apu_matrix", SLAB)
+        self.assertAlmostEqual(float(out["result"]["outputs"]["direct"]), 926.7325, 9)
+        self.assertAlmostEqual(float(out["result"]["outputs"]["unit_price_before_tax"]) * 120, 142084.77343, 4)
+
+    def test_invented_prices_are_named(self):
+        self.assertEqual(chat.not_given(SLAB, SLAB_TEXT), [])
+        wrong = json.loads(json.dumps(SLAB))
+        wrong["materials"][0]["unit_price"] = 2100
+        self.assertEqual(chat.not_given(wrong, SLAB_TEXT), ["Concreto premezclado unit_price: 2100"])
+        self.assertIn("Acero de refuerzo unit_price: 24.5", chat.not_given(SLAB, "APU de una losa de 120 m² de 12 cm"))
+
+    def test_matrix_in_word_and_excel(self):
+        messages = [{"role": "user", "text": SLAB_TEXT}, {"role": "assistant", "text": "Listo", "calcs": [{"calc": "apu_matrix", "inputs": SLAB, "assumed": ["x: 1"]}]}]
+        word = ooxml.read_docx(report.conversation("Losa", messages, "docx")) if hasattr(ooxml, "read_docx") else None
+        book = ooxml.read_xlsx(report.conversation("Losa", messages, "xlsx"))
+        text = json.dumps(book, ensure_ascii=False, default=str)
+        self.assertIn("1 Matriz APU", text)
+        self.assertIn("1184.0397", text)  # the value of the live formula, not a copied figure
+        self.assertIn("supuestos del modelo", text)
+        if word is not None:
+            self.assertIn("1,184.04", json.dumps(word, ensure_ascii=False, default=str))
+
+
 class Reader(unittest.TestCase):
     def test_reads_complete_problems(self):
         r = reader.read("Una viga simplemente apoyada de 6 m lleva 12 kN/m. ¿Cuál es el momento máximo?")
@@ -325,7 +369,8 @@ class Experience(Base):
         self.assertEqual(final["verdict"], "TRACED")
         self.assertEqual(final["cards"][0]["request"]["calc"], "beam")
         self.assertEqual([s["module"] for s in final["steps"]],
-                         ["HORUS CORE", "HORUS CORE", "ORACLE", "HORUS CORE", "ATLAS", "AEGIS", "HORUS CORE", "AMUN", "HORUS CORE"])
+                         ["HORUS CORE", "HORUS CORE", "ORACLE", "HORUS CORE", "ATLAS", "AEGIS", "AMUN", "HORUS CORE", "AMUN", "HORUS CORE"])
+        self.assertIn("L: 6 m", final["cards"][0]["assumed"])  # the message only said "viga"
         self.assertTrue(all(s["state"] != "running" for s in final["steps"]))
 
     def test_the_model_can_study_a_function(self):

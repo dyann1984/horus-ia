@@ -5,6 +5,22 @@ import { label } from "@/lib/format";
 
 export type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 
+/** The same form without its data: options keep their first value, figures and texts start empty. */
+export function blank(v: Json, name = "", path = ""): Json {
+  if (Array.isArray(v)) return v.every((x) => typeof x !== "object" || x === null) ? v.map(() => null) : [blank(v[0], "", path)];
+  if (typeof v === "object" && v !== null) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x, k, path ? `${path}.${k}` : k)]));
+  const options = CHOICES[path] ?? CHOICES[name];
+  if (options?.includes(String(v)) || FIXED_TEXT.has(name) && typeof v !== "number") return v;
+  return typeof v === "number" ? null : "";
+}
+
+/** What is still empty is not sent, so the engine names what is missing instead of reading a zero. */
+export function filled(v: Json): Json {
+  if (Array.isArray(v)) return v.map(filled);
+  if (typeof v === "object" && v !== null) return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null && x !== "").map(([k, x]) => [k, filled(x)]));
+  return v;
+}
+
 const CHOICES: Record<string, string[]> = {
   "supports.type": ["pin", "roller", "fixed"], "loads.type": ["point", "udl", "linear", "moment"], phase: ["A", "B", "C", "ABC"],
   flow: ["counterflow", "parallel"], per: ["hour", "day"], rate_per: ["hour", "day"], system: ["dc", "single_phase", "three_phase"],
@@ -22,12 +38,12 @@ const FIXED_TEXT = new Set(["shape", "kind", "mode", "geometry", "section"]);
 
 /** Keeps what is being typed ("1.", "-") while the parent gets a number as soon as the text is one. */
 function Entry({ id, value, onChange, unnamed, fixed }: { id: string; value: Json; onChange: (v: Json) => void; unnamed: boolean; fixed: boolean }) {
-  const [numeric] = useState(typeof value === "number");
+  const [numeric] = useState(typeof value === "number" || value === null);
   const [text, setText] = useState(String(value ?? ""));
   const parse = (t: string): Json => (numeric && t.trim() !== "" && Number.isFinite(Number(t)) ? Number(t) : t);
   const shown = parse(text) === value ? text : String(value ?? "");
   return <input id={id} className="field read-only:border-seam read-only:text-ash" aria-label={unnamed ? "Valor" : undefined} inputMode={numeric ? "decimal" : undefined} value={shown} readOnly={fixed}
-    autoComplete="off" onChange={(e) => { setText(e.target.value); onChange(parse(e.target.value)); }} />;
+    autoComplete="off" onChange={(e) => { setText(e.target.value); onChange(numeric && !e.target.value.trim() ? null : parse(e.target.value)); }} />;
 }
 
 type Props = { value: Json; onChange: (v: Json) => void; name: string; path: string };

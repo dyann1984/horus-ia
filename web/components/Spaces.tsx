@@ -13,7 +13,7 @@ import { Curve } from "./Curve";
 import { Documents } from "./Documents";
 import { Icon } from "./Icon";
 import { report, startIn } from "./Intelligence";
-import { JsonForm, type Json } from "./JsonForm";
+import { JsonForm, blank, filled, type Json } from "./JsonForm";
 import { Result } from "./Result";
 
 const said = (c: Capability) => (c.state === "pending" ? "Pendiente" : c.available ? "Disponible" : "Necesita un modelo");
@@ -68,17 +68,17 @@ function MathTool() {
 /** A value somebody already has, against the engine: AEGIS says whether they agree. */
 function Claims({ list }: { list: Calculator[] }) {
   const [id, setId] = useState("ac_power"), calc = list.find((c) => c.id === id) ?? list[0];
-  const [inputs, setInputs] = useState<Json>(calc.example as Json), [units, setUnits] = useState<Record<string, string> | null>(null), [claims, setClaims] = useState<Record<string, string>>({});
+  const [inputs, setInputs] = useState<Json>(() => blank(calc.example as Json)), [units, setUnits] = useState<Record<string, string> | null>(null), [claims, setClaims] = useState<Record<string, string>>({});
   const [out, setOut] = useState<CalcResult | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const reset = () => { setUnits(null); setClaims({}); setOut(null); setError(""); };
-  const pick = (v: string) => { setId(v); setInputs(list.find((c) => c.id === v)!.example as Json); reset(); };
+  const pick = (v: string) => { setId(v); setInputs(blank(list.find((c) => c.id === v)!.example as Json)); reset(); };
   const go = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError("");
     try {
       if (!units) {
-        const r = await api<CalcResult>("solve", { calc: calc.id, inputs });
+        const r = await api<CalcResult>("solve", { calc: calc.id, inputs: filled(inputs) });
         setUnits(Object.fromEntries(Object.entries(r.result.outputs).flatMap(([k, v]) => (isQuantity(v) ? [[k, v.unit]] : []))));
-      } else setOut(await api<CalcResult>("solve", { calc: calc.id, inputs, claims: Object.fromEntries(Object.entries(claims).filter(([, v]) => v.trim())) }));
+      } else setOut(await api<CalcResult>("solve", { calc: calc.id, inputs: filled(inputs), claims: Object.fromEntries(Object.entries(claims).filter(([, v]) => v.trim())) }));
     } catch (err) { setOut(null); setError((err as Error).message); } finally { setBusy(false); }
   };
   return (
@@ -96,7 +96,7 @@ function Claims({ list }: { list: Calculator[] }) {
         {error && <Problem>{error}</Problem>}
         <button className="btn btn-main" disabled={busy || (!!units && !Object.values(claims).some((v) => v.trim()))}>{busy ? "Calculando…" : units ? "Contrastar" : "Continuar"}</button>
       </form>
-      <div className="min-w-0" aria-live="polite">{out ? <Result r={out} request={{ calc: calc.id, inputs, claims }} /> : <p className="border border-dashed border-seam px-6 py-14 text-center text-ash">Aquí verás si el valor declarado coincide con el cálculo.</p>}</div>
+      <div className="min-w-0" aria-live="polite">{out ? <Result r={out} request={{ calc: calc.id, inputs: filled(inputs), claims }} /> : <p className="border border-dashed border-seam px-6 py-14 text-center text-ash">Aquí verás si el valor declarado coincide con el cálculo.</p>}</div>
     </div>
   );
 }

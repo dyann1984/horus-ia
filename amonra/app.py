@@ -186,10 +186,14 @@ class SheetRequest(Strict):
     earlier: list[str] = Field(default_factory=list, max_length=40)
 
 
+class ReportCalc(CalcRequest):
+    assumed: list[str] = Field(default_factory=list, max_length=80)
+
+
 class ReportMessage(Strict):
     role: Literal["user", "assistant"]
     text: str = Field(max_length=20_000)
-    calcs: list[CalcRequest] = Field(default_factory=list, max_length=12)
+    calcs: list[ReportCalc] = Field(default_factory=list, max_length=12)
     sheets: list[SheetRequest] = Field(default_factory=list, max_length=6)
 
 

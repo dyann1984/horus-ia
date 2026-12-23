@@ -10,7 +10,7 @@ import { openAccess } from "./Access";
 import { Problem } from "./Bits";
 import { Curve } from "./Curve";
 import { Icon } from "./Icon";
-import { JsonForm, type Json } from "./JsonForm";
+import { JsonForm, blank, filled, type Json } from "./JsonForm";
 import { Markdown } from "./Markdown";
 import { Result } from "./Result";
 import { Timeline } from "./Timeline";
@@ -19,7 +19,7 @@ function checked(a: Answer): { tone: string; mark: string; text: string } {
   const g = a.grounding, some = g && g.quantities ? `${g.traced} de ${g.quantities} cantidades coinciden con un cálculo o con tus datos.` : "";
   switch (a.verdict) {
     case "TRACED": return { tone: "text-gold", mark: "✓", text: `Rastreada: ${some}` };
-    case "PARTIAL": return { tone: "text-platinum", mark: "!", text: `Rastreo parcial. ${some}${g?.untraced.length ? ` Sin respaldo: ${g.untraced.join("; ")}.` : ""}` };
+    case "PARTIAL": return { tone: "text-platinum", mark: "!", text: `Rastreo parcial. ${some}${g?.untraced.length ? ` Sin respaldo: ${g.untraced.join("; ")}.` : ""}${a.assumed?.length ? ` Precios o cantidades que no aparecen en tu mensaje: ${a.assumed.join("; ")}.` : ""}` };
     case "FAIL": return { tone: "text-fail", mark: "✕", text: "AEGIS rechazó un cálculo de esta respuesta. No la uses." };
     case "NUMERIC": return { tone: "text-gold", mark: "✓", text: `Los valores coinciden con el cálculo numérico${g?.quantities ? ` (${g.traced} de ${g.quantities})` : ""}. Es una aproximación, no una demostración.` };
     case "SOURCED": return { tone: "text-platinum", mark: "!", text: "Consultó tus documentos. Compara la respuesta con los pasajes citados." };
@@ -32,10 +32,10 @@ function checked(a: Answer): { tone: string; mark: string; text: string } {
 function Fill({ talk, turn, offers }: { talk: string; turn: number; offers: Answer["plan"]["calculators"] }) {
   const tools = useApi<{ calculators: Calculator[] }>("tools").data;
   const [id, setId] = useState<string | null>(null), [inputs, setInputs] = useState<Json>({}), [error, setError] = useState(""), [busy, setBusy] = useState(false);
-  const open = (cid: string) => { const c = tools?.calculators.find((x) => x.id === cid); if (c) { setId(cid); setInputs(c.example as Json); setError(""); } };
+  const open = (cid: string) => { const c = tools?.calculators.find((x) => x.id === cid); if (c) { setId(cid); setInputs(blank(c.example as Json)); setError(""); } };
   const run = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError("");
-    const request = { calc: id!, inputs };
+    const request = { calc: id!, inputs: filled(inputs) };
     try { const r = await api<CalcResult>("solve", request); setId(null); addCard(talk, turn, { ...r, request }); }
     catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   };
@@ -44,7 +44,7 @@ function Fill({ talk, turn, offers }: { talk: string; turn: number; offers: Answ
       <div className="flex flex-wrap gap-2">{offers.map((c) => <button key={c.id} className="btn btn-small !min-h-11 aria-pressed:border-gold" aria-pressed={id === c.id} disabled={!tools} onClick={() => open(c.id)}><Icon name="lab" className="size-4 text-gold" />{c.title}</button>)}</div>
       {id && (
         <form key={id} onSubmit={run} className="panel space-y-4 p-4 sm:p-5">
-          <div><h3>{offers.find((o) => o.id === id)!.title}</h3><p className="text-ash">Los datos son un ejemplo. Cámbialos por los tuyos, con su unidad.</p></div>
+          <div><h3>{offers.find((o) => o.id === id)!.title}</h3><p className="text-ash">Escribe los datos de tu problema, cada uno con su unidad. No hay valores de ejemplo.</p></div>
           <JsonForm value={inputs} onChange={setInputs} name="" path="" />
           {error && <Problem>{error}</Problem>}
           <button className="btn btn-main" disabled={busy}>{busy ? "Calculando…" : "Calcular"}</button>

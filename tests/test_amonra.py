@@ -321,7 +321,7 @@ class ChatApi(Base):
         final = dict(ev)["final"]
         self.assertEqual((final["verdict"], final["grounding"]["untraced"]), ("TRACED", []))
         offered = {t["function"]["name"] for t in fake.requests[0]["tools"]}
-        self.assertEqual(offered, {"ptah_calc", "calculate_apu", "math_study", "worksheet"})
+        self.assertEqual(offered, {"ptah_calc", "math_study", "worksheet"})
         run = self.http.get(f"/api/jobs/{final['run_id']}", headers=SID).json()
         self.assertEqual((run["state"], run["tokens"]), ("done", 30))
 

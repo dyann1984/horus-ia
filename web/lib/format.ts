@@ -45,6 +45,9 @@ const WORDS: Record<string, string> = {
   present_value: "Valor presente", equivalent_annual_cost: "Costo anual equivalente", pv_initial: "Valor presente inicial",
   pv_annual: "Valor presente de los costos anuales", pv_replacements: "Valor presente de los reemplazos", pv_salvage: "Valor presente del rescate",
   S: "Potencia aparente S", Q: "Potencia reactiva Q", salvage: "Valor de rescate", escalation_pct: "Escalación (%)",
+  direct: "Costo directo", indirect: "Indirectos", financing: "Financiamiento", profit: "Utilidad", unit_price_before_tax: "Precio unitario sin impuestos",
+  by_category: "Por categoría", items: "Matriz de conceptos", minor_tools: "Herramienta menor", minor_tools_pct: "Herramienta menor (%)", financing_pct: "Financiamiento (%)",
+  hours_per_day: "Horas por jornada", category: "Categoría", rounded: "Redondeado", unit: "Unidad",
   allowable_bearing: "Capacidad admisible", ultimate_bearing: "Capacidad última", settlement: "Asentamiento",
 };
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { download, type CalcResult } from "@/lib/api";
-import { csv, decimal, duration, isQuantity, label, num, quantity, reading, save } from "@/lib/format";
+import { csv, decimal, duration, isQuantity, label, num, quantity, reading, save, unit } from "@/lib/format";
 import { Problem } from "./Bits";
 import { Beam, Truss } from "./Diagram";
 import { GateBar, GateList } from "./Gates";
@@ -39,6 +39,40 @@ function Table({ rows }: { rows: Record<string, unknown>[] }) {
 
 const isTable = (v: unknown) => typeof v === "object" && v !== null && !isQuantity(v);
 
+type ApuItem = { description: string; unit: string; quantity: string; unit_price: string; cost: string; category?: string };
+const GROUPS = [["materials", "Materiales"], ["labor", "Mano de obra"], ["equipment", "Equipo"], ["minor_tools", "Herramienta menor"]] as const;
+const PERIOD: Record<string, string> = { hour: "h", day: "jornada", lump: "global" };
+const money = (v: unknown) => Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** The unit-price matrix: what each concept costs per unit of work, its subtotals and the closing percentages. */
+function Apu({ o, inputs }: { o: Record<string, unknown>; inputs: CalcResult["result"]["inputs"] }) {
+  const items = o.items as ApuItem[], subtotal = o.by_category as Record<string, string>;
+  const pct = (k: string) => String(inputs[k]?.value ?? 0).replace("%", "").trim();
+  const closing = [["Costo directo", o.direct], [`Indirectos (${pct("indirect_pct")} %)`, o.indirect], [`Financiamiento (${pct("financing_pct")} %)`, o.financing], [`Utilidad (${pct("profit_pct")} %)`, o.profit]] as const;
+  return (
+    <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Matriz de precio unitario">
+      <table className="w-full min-w-[34rem] tabular-nums">
+        <thead><tr className="border-b border-seam text-left text-ash">
+          <th scope="col" className="py-2 pr-3 font-normal">Concepto</th><th scope="col" className="pr-3 font-normal">Unidad</th>
+          <th scope="col" className="pr-3 text-right font-normal">Cantidad por {unit(String(o.output_unit))}</th><th scope="col" className="pr-3 text-right font-normal">Precio</th><th scope="col" className="text-right font-normal">Importe</th></tr></thead>
+        {GROUPS.filter(([k]) => items.some((i) => i.category === k)).map(([k, name]) => (
+          <tbody key={k} className="border-b border-seam">
+            <tr><th scope="rowgroup" colSpan={4} className="pt-3 text-left">{name}</th><td className="pt-3 text-right font-semibold">{money(subtotal[k])}</td></tr>
+            {items.filter((i) => i.category === k).map((i, n) => (
+              <tr key={n} className="text-ash"><td className="py-1 pr-3">{k === "minor_tools" ? `${pct("minor_tools_pct")} % de la mano de obra` : i.description}</td><td className="pr-3">{PERIOD[i.unit] ?? unit(i.unit)}</td>
+                <td className="pr-3 text-right">{Number(Number(i.quantity).toPrecision(6))}</td><td className="pr-3 text-right">{money(i.unit_price)}</td><td className="text-right">{money(i.cost)}</td></tr>
+            ))}
+          </tbody>
+        ))}
+        <tbody>
+          {closing.map(([name, v]) => <tr key={name}><th scope="row" colSpan={4} className="py-1 text-left font-normal text-ash">{name}</th><td className="text-right">{money(v)}</td></tr>)}
+          <tr className="border-t border-gold text-lg"><th scope="row" colSpan={4} className="py-2 text-left">Precio unitario por {unit(String(o.output_unit))}, sin impuestos</th><td className="text-right font-semibold text-gold">{money(o.unit_price_before_tax)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** compact: inside a reply, where the drawing and the numbers lead and the checks open on demand. */
 export function Result({ r, request, compact = false }: { r: CalcResult; request: unknown; compact?: boolean }) {
   const [error, setError] = useState("");
@@ -65,7 +99,7 @@ export function Result({ r, request, compact = false }: { r: CalcResult; request
       </div>
       {r.diagram?.kind === "beam" && <Beam d={r.diagram} />}
       {r.diagram?.kind === "truss" && <Truss d={r.diagram} />}
-      <div className="space-y-6">
+      {r.calc === "apu_matrix" ? <Apu o={r.result.outputs} inputs={r.result.inputs} /> : <div className="space-y-6">
         <dl className="divide-y divide-seam">
           {entries.filter(([, v]) => !isTable(v)).map(([k, v]) => (
             <div key={k} className="flex flex-wrap justify-between gap-x-6 py-2">
@@ -74,7 +108,7 @@ export function Result({ r, request, compact = false }: { r: CalcResult; request
           ))}
         </dl>
         {entries.filter(([, v]) => isTable(v)).map(([k, v]) => <div key={k}><h3 className="mb-2">{label(k)}</h3><Value v={v} /></div>)}
-      </div>
+      </div>}
       <div className="flex flex-wrap gap-2">
         <button className="btn btn-small" onClick={word} disabled={busy}>{busy ? "Preparando…" : "Descargar Word"}</button>
         <button className="btn btn-small" onClick={() => save(`horus-${r.calc}.csv`, csv(r), "text/csv")}>Descargar CSV</button>

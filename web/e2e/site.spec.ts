@@ -63,6 +63,14 @@ test("a problem HORUS cannot read gets the calculator that fits, inside the repl
   await page.goto("/");
   await ask(page, "Caída de tensión de un alimentador trifásico de 400 V");
   await page.getByRole("button", { name: "Caída de tensión", exact: true }).click();
+  // the form is empty: HORUS never answers a real problem with example data
+  await expect(page.getByLabel("Tensión V", { exact: true })).toHaveValue("");
+  await page.getByRole("button", { name: "Calcular", exact: true }).click();
+  await expect(page.getByRole("article", { name: "Resultado: Caída de tensión" })).toHaveCount(0);
+  const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Calcular", exact: true }) });
+  const values = ["400 V", "80 m", "150 A", "0.8", "0.32 ohm/km", "0.08 ohm/km", "3"];
+  await expect(form.locator("input")).toHaveCount(values.length);
+  for (const [i, v] of values.entries()) await form.locator("input").nth(i).fill(v);
   await page.getByRole("button", { name: "Calcular", exact: true }).click();
   await expect(page.getByRole("article", { name: "Resultado: Caída de tensión" })).toBeVisible();
 });
@@ -104,6 +112,10 @@ test("the network runs a problem and repeats its recorded events", async ({ page
 
 test("a declared value is checked against the engine", async ({ page }) => {
   await page.goto("/spaces/evaluation");
+  await page.getByLabel("Fases").fill("3");
+  await page.getByLabel("Tensión V", { exact: true }).fill("400 V");
+  await page.getByLabel("Corriente I", { exact: true }).fill("50 A");
+  await page.getByLabel("Factor de potencia").fill("0.9");
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.locator("#c-P").fill("1 kW");
   await page.getByRole("button", { name: "Contrastar" }).click();
@@ -126,6 +138,9 @@ test("the command center shows measured figures", async ({ page }) => {
 
 test("a calculation from the form, its checks and its downloads", async ({ page }) => {
   await page.goto("/lab?calc=beam");
+  await expect(page.getByLabel("Longitud L")).toHaveValue(""); // nothing is filled in until somebody asks for the example
+  await page.getByRole("button", { name: "Cargar un ejemplo" }).click();
+  await expect(page.getByText("Datos de ejemplo.")).toBeVisible();
   await page.getByLabel("Fuerza P").fill("36 kN");
   await page.getByRole("button", { name: "Calcular", exact: true }).click();
   const result = page.getByRole("article", { name: "Resultado: Viga" });
@@ -149,6 +164,7 @@ test("every calculator solves its example", async ({ page }, info) => {
   for (const id of ids) {
     await page.getByLabel("Calculadora").selectOption(id);
     await expect(page).toHaveURL(new RegExp(`calc=${id}$`));
+    await page.getByRole("button", { name: "Cargar un ejemplo" }).click();
     await page.getByRole("button", { name: "Calcular", exact: true }).click();
     await expect(page.getByRole("article"), id).toBeVisible();
     await expect(page.getByRole("article").getByText("AEGIS rechaza"), id).toHaveCount(0);
@@ -157,6 +173,7 @@ test("every calculator solves its example", async ({ page }, info) => {
 
 test("a wrong unit is explained and leaves no old result", async ({ page }) => {
   await page.goto("/lab?calc=beam");
+  await page.getByRole("button", { name: "Cargar un ejemplo" }).click();
   await page.getByLabel("Longitud L").fill("8 kg");
   await page.getByRole("button", { name: "Calcular", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "L" })).toBeVisible();
