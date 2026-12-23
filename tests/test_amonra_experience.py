@@ -5,6 +5,7 @@ import json
 import math
 import os
 import time
+import types
 import unittest
 from unittest import mock
 
@@ -13,6 +14,7 @@ import openai
 
 from amonra import accounts, chat, mathlab, reader, report, spaces, worksheet
 from anubis import ooxml
+from phoenix.providers import Budget, Provider
 from test_amonra import SID, Base, call, chunk, sse
 
 
@@ -170,6 +172,55 @@ class Worksheet(unittest.TestCase):
             worksheet.run({"Q": 0.05, "H": 30, "eta": 0.75, "rho": "1000 kg/m^3"}, [{"name": "P", "expr": "rho*Q*H/eta", "unit": "W"}])
         self.assertEqual(worksheet.run({"pf": "0.86 {-}"}, [{"name": "r", "expr": "pf*2", "unit": "-"}])["steps"][0]["unit"], "")
 
+    def test_an_earlier_result_is_not_an_assumption(self):
+        first = worksheet.run({"V": "480 V", "I": "30 A"}, [{"name": "S", "expr": "V*I", "unit": "kW"}])
+        second = worksheet.run({"S": "14.4 kW", "t": "7 h"}, [{"name": "E", "expr": "S*t", "unit": "kWh"}])
+        chat.mark_given(second, "480 V y 30 A", [json.dumps(worksheet.content(first))])
+        self.assertEqual([(v["given"], v.get("earlier", False)) for v in second["values"]], [(True, True), (False, False)])
+
+    def test_a_refused_demand_for_a_tool_is_dropped(self):
+        seen = []
+
+        class Refuses:
+            def __init__(self):
+                self.chat = types.SimpleNamespace(completions=self)
+
+            async def create(self, **request):
+                seen.append(request["tool_choice"])
+                if request["tool_choice"] == "required":
+                    raise type("Glitch", (openai.APIError,), {"status_code": 503})("Tool choice is required, but model did not call a tool",
+                                                                                  request=None, body=None)
+                return "ok"
+        with mock.patch.dict(os.environ, {"TEST_MODEL_KEY": "x"}):
+            r = chat.Router([Provider("groq", "http://unused", "TEST_MODEL_KEY", "m")], budget=Budget(max_usd=0),
+                            factory=lambda p: Refuses(), sleep=lambda s: asyncio.sleep(0), max_pace=40)
+            out = asyncio.run(r.create(messages=[{"role": "user", "content": "x"}], tools=[], tool_choice="required"))
+        self.assertEqual((out, seen), ("ok", ["required", "auto"]))
+
+    def test_the_output_limit_of_the_relief_model_rests_it(self):
+        with mock.patch.dict(os.environ, {"TEST_MODEL_KEY": "x"}):
+            r = chat.Router([Provider("groq-relief", "http://unused", "TEST_MODEL_KEY", "m", tpm=8000)], budget=Budget(max_usd=0), clock=lambda: 100.0)
+            r._learn(r.providers[0], Exception("Request too large on output tokens per minute (OTPM): Limit 1000, Requested 1257"))
+        self.assertEqual((r.providers[0].tpm, r.health["groq-relief"].open_until), (8000, 125.0))
+
+    def test_real_rejected_inputs_are_read(self):
+        out = chat.tidy_inputs({"annual": "319890 MXN", "discount_pct": "8 %", "initial": "0 MXN", "years": "10 años", "note": "?", "pf": "0.86"})
+        self.assertEqual(out, {"annual": 319890, "discount_pct": 8, "initial": 0, "years": 10, "pf": "0.86"})
+        self.assertIsNotNone(chat.engine.calculate("lifecycle_cost", {k: v for k, v in out.items() if k != "pf"}))
+        raw = json.dumps({"calc": "ac_power", "inputs": json.dumps({"I": "0", "P": "21.3 kW", "V": "480 V", "pf": "0.86", "pf_type": "?", "phases": "3"})})
+        self.assertNotIn("pf_type", json.loads(chat.fair_claims(raw))["inputs"])
+        sheet = worksheet.run({"P": "20 kW", "t": "6000 h/año", "n": "10 años", "c": "2.5 MXN/kWh"},
+                              [{"name": "E", "expr": "P*t", "unit": "kWh/año"}, {"name": "C", "expr": "E*c*n", "unit": "MXN"}])
+        self.assertEqual([round(x["value"]) for x in sheet["steps"]], [120000, 3000000])
+
+    def test_units_are_completed_only_when_it_is_not_a_guess(self):
+        real = {"EI": "0", "L": "7 m", "loads": [{"a": "0", "b": 7, "type": "udl", "w": "15 kN/m"}],
+                "supports": [{"type": "pin", "x": "0"}, {"type": "roller", "x": "7"}]}  # as the model sent it
+        self.assertEqual(chat.complete_units("beam", real), {"L": "7 m", "loads": [{"a": "0 m", "b": "7 m", "type": "udl", "w": "15 kN/m"}],
+                                                             "supports": [{"type": "pin", "x": "0 m"}, {"type": "roller", "x": "7 m"}]})
+        unknown = {"L": "7 m", "loads": [{"type": "point", "P": "4 kN", "x": "3"}]}
+        self.assertEqual(chat.complete_units("beam", unknown)["loads"][0]["x"], "3")  # 3 what? it stays, and PTAH refuses it
+
     def test_an_empty_optional_input_is_dropped(self):
         self.assertEqual(json.loads(chat.fair_claims('{"calc": "beam", "inputs": {"L": "8 m", "EI": null}}'))["inputs"], {"L": "8 m"})
 
@@ -191,6 +242,20 @@ class Grounding(unittest.TestCase):
         out = chat.grounding(text, [], given)
         self.assertEqual((out["quantities"], out["untraced"]), (7, []))  # 29.93 is within 0.6 % of 29.83
         self.assertEqual(chat.grounding("35,2 A", [], given)["untraced"], ["35.2 A"])
+
+    def test_units_in_si_style_are_read(self):
+        given = "15 kN/m, 91.875 kN*m, 9.81 m/s^2"
+        for text in ("15 kN m⁻¹ y 91.875 kN m", r"\(15\,\text{kN}\,\text{m}^{-1}\) y \(91.875\ \text{kN m}\)", "9.81 m s⁻² y 92 kN⋅m"):
+            out = chat.grounding(text, [], given)
+            self.assertEqual((out["quantities"], out["untraced"]), (2, []), text)
+        self.assertEqual(chat.grounding("15 kN m", [], given)["traced"], 0)  # a moment is not a load per metre
+
+    def test_scientific_notation_is_read(self):
+        given = "14715 W, 1000 kg/m^3, 0.002 m"
+        text = r"\(\mathbf{1.4715\times10^4\;W}\), \(1000\;\frac{\text{kg}}{\text{m}^3}\), 1.47 × 10⁴ W y 2×10^-3 m"
+        out = chat.grounding(text, [], given)
+        self.assertEqual((out["quantities"], out["untraced"]), (4, []))
+        self.assertEqual(chat.grounding("1.9 × 10⁴ W", [], given)["traced"], 0)
 
     def test_wrong_extremes_of_a_real_reply_are_caught(self):
         """The model gave 1.099 and 3.901 for this cubic on 2026-12-22 and called them verified."""

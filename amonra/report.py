@@ -118,10 +118,12 @@ def _formula(tex: str) -> str:
     """A LaTeX formula as a line of plain text a person can read."""
     group = r"\{((?:[^{}]|\{[^{}]*\})*)\}"
     simple = lambda a: a if re.fullmatch(r"[\w.,]+", a) else f"({a})"
-    for _ in range(6):
+    for _ in range(8):
         before = tex
+        tex = re.sub(r"([_^])\{([\w.,+-]+)\}", r"\1\2", tex)
         tex = re.sub(r"\\(?:text|mathrm|mathbf|operatorname|boxed|dot|bar)\s*" + group, r"\1", tex)
         tex = re.sub(r"\\[dt]?frac\s*" + group + r"\s*" + group, lambda m: f"{simple(m.group(1).strip())}/{simple(m.group(2).strip())}", tex)
+        tex = re.sub(r"\\(?:under|over)brace\s*" + group + r"(?:[_^](?:\{[^{}]*\}|\w+))?", r"\1", tex)
         tex = re.sub(r"\\sqrt\s*" + group, lambda m: f"√{simple(m.group(1).strip())}", tex)
         if tex == before:
             break
@@ -138,7 +140,7 @@ def _readable(text: str) -> str:
 
 
 def _sheet_rows(out: dict) -> list:
-    return [["Dato", "Fórmula", "Valor", "Unidad"], *[[v["name"], "supuesto por el modelo" if v["name"] in out["assumed"] else "dato", v["value"], ""] for v in out["values"]],
+    return [["Dato", "Fórmula", "Valor", "Unidad"], *[[v["name"], "supuesto por el modelo" if v["name"] in out["assumed"] else "resultado anterior" if v["name"] in out["earlier"] else "dato", v["value"], ""] for v in out["values"]],
             *[[r["name"], r["expr"], f"{r['value']:.9g}", r["unit"]] for r in out["steps"]]]
 
 
@@ -151,7 +153,7 @@ def conversation(title: str, messages: list, fmt: str) -> bytes:
     """A conversation as a Word report or an Excel workbook. Every calculation is computed again here."""
     done = [[engine.calculate(c["calc"], c["inputs"], c.get("claims"), c.get("limits"), c.get("rules"), c.get("claim_tol"))
              for c in m.get("calcs", [])] for m in messages]
-    chains = [[{**worksheet.run(c["values"], c["steps"]), "assumed": c.get("assumed", [])} for c in m.get("sheets", [])] for m in messages]
+    chains = [[{**worksheet.run(c["values"], c["steps"]), "assumed": c.get("assumed", []), "earlier": c.get("earlier", [])} for c in m.get("sheets", [])] for m in messages]
     messages = [{**m, "text": _readable(m["text"])} if m["role"] == "assistant" else m for m in messages]
     stamp = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
     if fmt == "docx":

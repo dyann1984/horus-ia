@@ -332,6 +332,18 @@ class ChatApi(Base):
         self.assertEqual(final["verdict"], "PARTIAL")
         self.assertEqual(final["grounding"]["untraced"], ["12.7 mm"])
 
+    def test_figures_without_a_tool_are_asked_for_again(self):
+        sheet = {"values": {"w": "10 kN/m", "L": "6 m"}, "steps": [{"name": "M", "expr": "w*L^2/8", "unit": "kN*m"}]}
+        fake = self.model([[chunk("Son 45 kN·m."), chunk(finish="stop")],
+                           [chunk(calls=[call("worksheet", sheet)]), chunk(finish="tool_calls")],
+                           [chunk("El momento es 45 kN·m."), chunk(finish="stop")]])
+        r = self.http.post("/api/chat", json={"messages": [{"role": "user", "content": "Momento con 10 kN/m y 6 m"}]},
+                           headers={**SID, **self.operator()})
+        final = dict(sse(r.text))["final"]
+        self.assertEqual((final["verdict"], final["text"], len(final["sheets"])), ("TRACED", "El momento es 45 kN·m.", 1))
+        self.assertIn("Pide calcular con herramientas", [s["title"] for s in final["steps"]])
+        self.assertEqual([q["tool_choice"] for q in fake.requests], ["required", "required", "auto"])
+
     def test_forbidden_tools_are_refused(self):
         head = self.operator()
         self.model([[chunk(calls=[call("bash", {"command": "id"})]), chunk(finish="tool_calls")],

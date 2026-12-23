@@ -39,7 +39,7 @@ export type Step = {
   data: Record<string, unknown> | null;
 };
 export type Sheet = {
-  values: { name: string; value: string; given?: boolean }[]; steps: { name: string; expr: string; value: number; unit: string }[];
+  values: { name: string; value: string; given?: boolean; earlier?: boolean }[]; steps: { name: string; expr: string; value: number; unit: string }[];
 };
 export type CurveStudy = {
   kind: "curve"; expression: string; a: number; b: number; x: number[]; y: (number | null)[]; roots: number[]; more_roots: boolean;

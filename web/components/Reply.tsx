@@ -63,7 +63,7 @@ function Worksheet({ h }: { h: Sheet }) {
         <table className="data">
           <thead><tr><th scope="col">Nombre</th><th scope="col">Dato o fórmula</th><th scope="col">Valor</th></tr></thead>
           <tbody>
-            {h.values.map((v) => <tr key={v.name}><td className="font-mono">{v.name}</td><td className={v.given === false ? "text-gold" : "text-ash"}>{v.given === false ? "Supuesto por el modelo" : "Dato"}</td><td className="tabular-nums">{v.value}</td></tr>)}
+            {h.values.map((v) => <tr key={v.name}><td className="font-mono">{v.name}</td><td className={v.given === false ? "text-gold" : "text-ash"}>{v.given === false ? "Supuesto por el modelo" : v.earlier ? "Resultado anterior" : "Dato"}</td><td className="tabular-nums">{v.value}</td></tr>)}
             {h.steps.map((r) => <tr key={r.name}><td className="font-mono">{r.name}</td><td className="font-mono">{r.expr}</td><td className="tabular-nums font-semibold">{num(r.value)} {r.unit}</td></tr>)}
           </tbody>
         </table>
@@ -98,7 +98,7 @@ export function Reply({ t, talk, turn, again }: { t: Turn; talk: string; turn: n
         </section>
       )}
       {t.error && <Problem retry={again}>{t.error}</Problem>}
-      {a?.note && <p className="text-ash">{a.note} {a.reason !== "no_model" && <button className="underline hover:text-platinum" onClick={openAccess}>Abrir acceso</button>}</p>}
+      {a?.note && <p className="text-ash">{a.note} {a.reason && a.reason !== "no_model" && <button className="underline hover:text-platinum" onClick={openAccess}>Abrir acceso</button>}</p>}
       {a && check && (
         <div className="space-y-3 border-t border-seam pt-3 text-[0.95rem]">
           <p><span aria-hidden className={`mr-2 font-bold ${check.tone}`}>{check.mark}</span>{check.text}</p>

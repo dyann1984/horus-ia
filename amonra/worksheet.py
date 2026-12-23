@@ -16,6 +16,9 @@ MAX_ITEMS, MAX_EXPR = 40, 240
 NAME = re.compile(r"^[A-Za-z_]\w{0,30}$")
 VALUE = re.compile(r"^\s*([-+]?(?:\d[\d,]*\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*?)\s*$")
 MONEY = re.compile(r"\b(MXN|USD|EUR|COP|CLP|PEN|ARS|BRL|GBP|CAD)\b")
+# A year is a count of periods here ("10 años", "6000 h/año"); converting it to hours would be a different question
+PERIOD = re.compile(r"\b(?:años?|anos?|years?|yrs?)\b", re.I)
+HOURS = re.compile(r"\b(?:horas?|hours?|hrs?)\b", re.I)
 FUNCS = {"exp": math.exp, "ln": math.log, "log10": math.log10, "sin": math.sin, "cos": math.cos, "tan": math.tan}
 _ONE = Quantity(1.0)
 
@@ -27,6 +30,7 @@ class SheetError(ValueError):
 def _unit(text: str) -> tuple[str, str]:
     """(unit without currency, currency code)."""
     text = "" if re.fullmatch(r"[\s{}()\-\u2013\u2014]*|adim\w*\.?", text) else text  # the ways a model writes "no unit"
+    text = HOURS.sub("h", PERIOD.sub("1", text))
     codes = set(MONEY.findall(text))
     if len(codes) > 1:
         raise SheetError(f"two currencies in {text!r}")
