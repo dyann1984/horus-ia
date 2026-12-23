@@ -11,7 +11,7 @@ import { Icon } from "./Icon";
 import { Orbit } from "./Orbit";
 import { PHASE, Timeline } from "./Timeline";
 
-const STATE = { ready: "Listo", needs_model: "Necesita un modelo", degraded: "Con fallos" };
+const STATE = { ready: "Listo", needs_model: "Funciona en proyectos; en consultas necesita un modelo", degraded: "Con fallos" };
 const PHASES = Object.keys(PHASE);
 
 export function NetworkView() {
@@ -47,7 +47,7 @@ export function NetworkView() {
                 {runs.map((r) => <option key={r.key} value={r.key}>{r.question.slice(0, 90)}</option>)}
               </select>
               <button className="btn" disabled={run.turn.live || upto !== null || !all.length} onClick={() => setUpto(0)}><Icon name="play" />{upto === null ? "Repetir" : "Repitiendo…"}</button>
-              <button className="btn" onClick={() => { void openTalk(run.talk); router.push("/"); }}>Abrir conversación</button>
+              <button className="btn" onClick={() => { void openTalk(run.talk); router.push("/consulta"); }}>Abrir conversación</button>
             </div>
           ) : <p className="px-1 text-ash">Sin ejecuciones en este navegador. Elige un módulo para ver qué hace y en qué estado está.</p>}
           <Orbit steps={steps} agents={agents.data?.agents} chosen={module} choose={(m) => setModule(m === module ? null : m)} />
@@ -73,7 +73,7 @@ export function NetworkView() {
             <h2 className="mb-4">{upto !== null ? "Repetición" : run?.turn.live ? "En curso" : "Registro de la ejecución"}</h2>
             {upto !== null && <p className="mb-4 text-ash">Son los eventos guardados, mostrados más despacio. No se ejecuta nada nuevo.</p>}
             {run?.turn.error && <div className="mb-4"><Problem>{run.turn.error}</Problem></div>}
-            {steps.length ? <Timeline steps={steps} answer={run?.turn.answer} open /> : <p className="text-ash">Cada paso del servidor aparecerá aquí al ocurrir. <Link href="/" className="underline">Empezar una conversación</Link></p>}
+            {steps.length ? <Timeline steps={steps} answer={run?.turn.answer} open /> : <p className="text-ash">Cada paso del servidor aparecerá aquí al ocurrir. <Link href="/consulta" className="underline">Empezar una conversación</Link></p>}
           </section>
         </div>
       </div>

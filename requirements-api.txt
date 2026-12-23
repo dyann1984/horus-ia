@@ -6,3 +6,5 @@ websockets==15.0.1
 httpx==0.29.0
 XlsxWriter==3.3.7
 python-docx==1.2.0
+reportlab==5.2.0
+pillow==13.0.0

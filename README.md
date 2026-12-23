@@ -2,6 +2,8 @@
 
 **Status: development (KHEPRI-1) / NO-GO for submission.** Not a verified entry and not a professional engineering design tool. No engineering score has been measured yet: that requires the official evaluator and a real model run.
 
+**HORUS V8 (web):** projects from one sentence to a preliminary house design, budget, programme and files. See `docs/v8/INFORME.md`. The sections below describe the PLE entry.
+
 ## Architecture
 
 | Module | Role |

@@ -9,7 +9,7 @@ import { useApi } from "@/lib/useApi";
 import { Facts, Problem, Waiting } from "./Bits";
 import { useWidth } from "./Diagram";
 
-const KIND: Record<string, string> = { calc: "Cálculo", chat: "Conversación", solve: "Problema", benchmark: "Benchmark", documents: "Documentos" };
+const KIND: Record<string, string> = { project: "Proyecto", calc: "Cálculo", chat: "Conversación", solve: "Problema", benchmark: "Benchmark", documents: "Documentos" };
 const RUN: Record<string, string> = { running: "En curso", done: "Terminada", failed: "Falló", cancelled: "Cancelada" };
 const VERDICT: Record<string, string> = { UNKNOWN: "Sin fuente de datos", PASS: "Correcto", FAIL: "Rechazado", NO_MODEL: "Sin modelo", TRACED: "Rastreado", PARTIAL: "Rastreo parcial", UNVERIFIED: "Sin comprobar", FOUND: "Encontrado", "NOT FOUND": "No encontrado", NUMERIC: "Numérico", SOURCED: "Con fuentes" };
 const EVERY = 10_000;
@@ -30,7 +30,7 @@ export function Providers({ list }: { list: Provider[] }) {
 }
 
 export function Runs({ runs, cancel }: { runs: Run[]; cancel?: (id: string) => void }) {
-  if (!runs.length) return <p className="py-3 text-ash">Todavía no hay ejecuciones en esta instancia. <Link href="/" className="underline">Empieza una conversación</Link>.</p>;
+  if (!runs.length) return <p className="py-3 text-ash">Todavía no hay ejecuciones en esta instancia. <Link href="/consulta" className="underline">Empieza una conversación</Link>.</p>;
   return (
     <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Ejecuciones">
       <table className="data min-w-[40rem]">
@@ -141,8 +141,8 @@ export function Center() {
         {agents.error ? <Problem retry={agents.reload}>{agents.error}</Problem> : !list.length ? <Waiting /> : (
           <ul className="grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">{list.map((a) => (
             <li key={a.id} className="border-b border-seam py-3">
-              <div className="flex items-baseline justify-between gap-3"><h3>{a.id}</h3><span className={`text-[0.92rem] ${a.state === "ready" ? "text-gold" : a.state === "degraded" ? "text-fail" : "text-volt"}`}>{a.state === "ready" ? (a.tools.length ? `Listo, ${a.checks_passed}/${a.tools.length}` : "Listo") : a.state === "needs_model" ? "Necesita un modelo" : "Con fallos"}</span></div>
-              <p className="text-[0.95rem] text-ash">{a.area}, {a.kind === "model" ? "con modelo" : "determinista"}</p>
+              <div className="flex items-baseline justify-between gap-3"><h3>{a.id}</h3><span className={`text-[0.92rem] ${a.state === "ready" ? "text-gold" : a.state === "degraded" ? "text-fail" : "text-volt"}`}>{a.state === "ready" ? (a.tools.length ? `Listo, ${a.checks_passed}/${a.tools.length}` : "Listo") : a.state === "needs_model" ? "Listo en proyectos" : "Con fallos"}</span></div>
+              <p className="text-[0.95rem] text-ash">{a.area}, {a.state === "needs_model" ? "en consultas necesita un modelo" : a.kind === "model" ? "con modelo" : "determinista"}</p>
             </li>
           ))}</ul>
         )}

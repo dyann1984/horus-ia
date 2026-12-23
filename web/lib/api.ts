@@ -141,13 +141,14 @@ async function call(path: string, body?: unknown, signal?: AbortSignal, method =
 export const api = async <T,>(path: string, body?: unknown, signal?: AbortSignal, method?: string): Promise<T> =>
   (await call(path, body, signal, method)).json() as Promise<T>;
 
-export async function download(path: string, body: unknown): Promise<{ blob: Blob; seal: Seal | null }> {
+export async function download(path: string, body: unknown): Promise<{ blob: Blob; seal: Seal | null; name: string | null }> {
   const res = await call(path, body), said = res.headers.get("X-Horus-Integrity"), blob = await res.blob();
-  if (!said) return { blob, seal: null };
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? null;
+  if (!said) return { blob, seal: null, name };
   const seal = JSON.parse(said) as Seal, hash = new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()));
   seal.same = Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("") === seal.sha256;
   if (!seal.same) throw new ApiError("El archivo llegó distinto del que se verificó. Descárgalo otra vez.", 0);
-  return { blob, seal };
+  return { blob, seal, name };
 }
 
 export type ChatEvent = { event: string; data: Record<string, unknown> };
