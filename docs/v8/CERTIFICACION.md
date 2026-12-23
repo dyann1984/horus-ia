@@ -85,6 +85,7 @@ Navegador (Next.js 16, React 19, IndexedDB) → API FastAPI en una función de V
 
 ## Despliegues
 
+- **Dirección única: https://horus-ia-v8.vercel.app** (pide sesión de Vercel). Hoy apunta a la Preview con modelo y cuentas del proyecto `horus-ia-v7`. Cuando `horus-ia-v8` tenga sus variables se publica ahí y se mueve la dirección con `vercel alias set`. Las claves de V7 son de tipo sensible: Vercel no permite volver a leerlas, así que no se pueden copiar.
 - Preview: https://horus-ia-v8-ewn259oq0-dyann1984s-projects.vercel.app (pide sesión de Vercel; sin modelo).
 - Preview para probar el modelo: https://horus-ia-v7-i22t8cfyy-dyann1984s-projects.vercel.app (mismo código, en el proyecto `horus-ia-v7`, sin mover su alias).
 - La integración de Vercel con GitHub falla al compilar esta rama porque la raíz del repositorio no contiene la web. El despliegue correcto sale de `deploy/stage.py`.
