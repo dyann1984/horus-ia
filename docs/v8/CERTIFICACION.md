@@ -5,7 +5,7 @@ Fecha: 23 de diciembre de 2026. Rama: `v8-certification`. Código certificado y 
 ## Dictamen
 
 - **GO** para revisar la versión en Preview.
-- **NO-GO** para producción. Falta probar la URL de Preview desde el navegador y hacer inferencia real con el modelo de lenguaje. Las dos cosas necesitan el acceso del propietario.
+- **NO-GO** para producción. Falta la inferencia real con el modelo de lenguaje, que necesita la cuenta o el código de HORUS del propietario. Todo lo que no usa modelo ya está comprobado en la nube.
 
 Producción no se tocó.
 
@@ -24,8 +24,11 @@ PASS: comprobado aquí. PARTIAL: funciona con un límite que se indica. BLOCKED:
 | Entregables | PASS | Los 9 formatos descargados y abiertos con lectores ajenos a HORUS; el total coincide en PDF, DOCX, XLSX, CSV y JSON |
 | Peticiones hostiles a la API | PASS | Encontraron dos errores 500, ya corregidos |
 | Dependencias | PARTIAL | npm: 0 vulnerabilidades. Python: Pillow, CVE-2026-137940, sin corrección publicada. HORUS no abre imágenes |
-| Despliegue en Preview | PARTIAL | Vercel lo da por listo; la página no se abrió porque pide sesión |
-| Modelo de lenguaje real (Groq) | BLOCKED | `horus-ia-v8` no tiene clave. En `horus-ia-v7` la hay, pero pide sesión de Vercel y cuenta o código de HORUS |
+| Preview, proyecto por la interfaz | PASS | Vivienda de 160 m²: $1,266,561, igual que en local; las nueve pestañas con contenido y sin desbordes |
+| Preview, cálculos | PASS | 27 de 27 ejemplos sin puertas en falla; viga de 6 m con 12 kN/m: 54 kN·m; PHARAOH 135 de 135 en 1.2 s |
+| Preview, entregables | PASS | Los 9 formatos con su huella SHA-256 correcta; el ZIP, además, con el botón real |
+| Preview, escenarios y documentos | PASS | Comparación, búsqueda de alternativas y búsqueda en un documento |
+| Modelo de lenguaje real (Groq) | BLOCKED | `horus-ia-v8` no tiene clave. La Preview en `horus-ia-v7` tiene el modelo configurado y disponible, pero HORUS pide cuenta o código |
 | Cuentas y sincronización con Supabase | BLOCKED | Mismo motivo |
 
 ## Componentes
@@ -83,6 +86,5 @@ Navegador (Next.js 16, React 19, IndexedDB) → API FastAPI en una función de V
 
 ## Para pasar a GO
 
-1. Iniciar sesión en Vercel y recorrer la Preview: proyecto, escenarios, API y descargas.
-2. Entrar en HORUS con cuenta o código y hacer consultas reales dentro de la cuota gratuita.
-3. Autorizar el paso a producción.
+1. Entrar en HORUS con cuenta o código y hacer consultas reales dentro de la cuota gratuita.
+2. Autorizar el paso a producción.
