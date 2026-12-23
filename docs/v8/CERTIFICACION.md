@@ -1,11 +1,11 @@
 # HORUS IA 8.0.0: auditoría y certificación
 
-Fecha: 23 de diciembre de 2026. Rama: `v8-certification`. Código certificado y desplegado en Preview: `a835fc5`.
+Fecha: 23 de diciembre de 2026. Rama: `v8-certification`. Motor y web certificados: `a835fc5`; `43a45de` solo añade la construcción automática desde GitHub.
 
 ## Dictamen
 
 - **GO** para usar la versión en Preview, con cuentas y modelo reales.
-- **NO-GO** para producción por tres pendientes que no son del motor: `horus-ia-v8` no tiene sus variables, no se ha probado un registro nuevo con su correo de confirmación, y falta la autorización del propietario. Las inconsistencias halladas con Groq están corregidas y repetidas con Groq real.
+- **NO-GO** para producción por tres pendientes que no son del motor: a `horus-ia-v8` le faltan dos claves, no se ha probado un registro nuevo con su correo de confirmación, y falta la autorización del propietario. Las inconsistencias halladas con Groq están corregidas y repetidas con Groq real.
 
 Producción no se tocó.
 
@@ -15,10 +15,10 @@ PASS: comprobado aquí. PARTIAL: funciona con un límite que se indica. BLOCKED:
 
 | Área | Estado | Evidencia |
 |---|---|---|
-| Suite de Python | PASS | 546 de 546, 32 archivos |
+| Suite de Python | PASS | 551 de 551, 33 archivos |
 | Tipos, pruebas unitarias web y compilación | PASS | `tsc` sin errores, 21 de 21, `next build` correcto |
 | Navegador, escritorio y 360 px, compilación local | PASS | 123 correctas y 3 omitidas a propósito |
-| Integración continua en GitHub | PASS | Las tres ejecuciones correctas en `a835fc5`. El control «Vercel» falla siempre (ver Despliegues) |
+| Integración continua en GitHub | PASS | Las tres ejecuciones correctas en `a835fc5`. El control «Vercel» pasa desde `43a45de` |
 | Aspecto: 10 páginas y 5 pestañas, claro, oscuro y móvil | PASS | Sin errores de consola, respuestas fallidas, desbordes ni controles sin nombre |
 | PTAH contra valores calculados a mano | PASS | 9 de 9; los 27 ejemplos se ejecutan sin puertas en falla |
 | Entregables | PASS | Los 9 formatos descargados y abiertos con lectores ajenos a HORUS; el total coincide en PDF, DOCX, XLSX, CSV y JSON |
@@ -112,10 +112,10 @@ Navegador (Next.js 16, React 19, IndexedDB) → API FastAPI en una función de V
 
 ## Despliegues
 
-- **Dirección única: https://horus-ia-v8.vercel.app** (pide sesión de Vercel). Hoy apunta a la Preview con modelo y cuentas del proyecto `horus-ia-v7`. Cuando `horus-ia-v8` tenga sus variables se publica ahí y se mueve la dirección con `vercel alias set`. Las claves de V7 son de tipo sensible: Vercel no permite volver a leerlas, así que no se pueden copiar.
+- **Dirección única: https://horus-ia-v8.vercel.app** (pide sesión de Vercel). Hoy apunta a la Preview con modelo y cuentas del proyecto `horus-ia-v7`. Cuando `horus-ia-v8` tenga sus dos claves se publica ahí y se mueve la dirección con `vercel alias set`. Las claves de V7 son de tipo sensible: Vercel no permite volver a leerlas, así que no se pueden copiar.
 - La dirección única sirve hoy https://horus-ia-v7-9mf7cttv6-dyann1984s-projects.vercel.app. El alias de producción de V7 no se movió.
 - https://horus-ia-v8-ewn259oq0-dyann1984s-projects.vercel.app es una versión anterior y sin modelo: no usarla.
-- La integración de Vercel con GitHub falla al compilar esta rama porque la raíz del repositorio no contiene la web. El despliegue correcto sale de `deploy/stage.py`.
+- Cada push a la rama construye la Preview en `horus-ia-v8` (`vercel.json`, `.vercelignore` y `deploy/on_vercel.py` colocan la web en la raíz). Comprobado en `43a45de`: página y API responden, 27 calculadoras con sus comprobaciones. Un push a `main` no construye nada, para que nadie publique en producción sin querer. `deploy/stage.py` sigue sirviendo para una subida manual; `tests/test_deploy.py` vigila que ambas vías envíen lo mismo.
 
 ## Límites
 
@@ -127,6 +127,6 @@ Navegador (Next.js 16, React 19, IndexedDB) → API FastAPI en una función de V
 
 ## Para pasar a GO
 
-1. Añadir `GROQ_API_KEY`, `SUPABASE_URL` y `SUPABASE_ANON_KEY` a Preview en https://vercel.com/dyann1984s-projects/horus-ia-v8/settings/environment-variables. Después se publica ahí y se mueve la dirección única.
+1. Añadir `GROQ_API_KEY` y `SUPABASE_ANON_KEY` a Preview en https://vercel.com/dyann1984s-projects/horus-ia-v8/settings/environment-variables (`SUPABASE_URL` ya está). Para Supabase, usar la clave «publishable»: el panel avisa de que las antiguas se retiran a principios de 2027. Después se publica ahí y se mueve la dirección única.
 2. Registrar una cuenta nueva y abrir el enlace del correo: debe volver a https://horus-ia-v8.vercel.app.
 3. Autorizar el paso a producción.
