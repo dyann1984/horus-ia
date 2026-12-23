@@ -1,18 +1,21 @@
 """V7 RA experience: problem reading, numerical maths, trace of events, workspaces, reports and accounts."""
 import asyncio
 import base64
+import hashlib
+import io
 import json
 import math
 import os
 import time
 import types
 import unittest
+import zipfile
 from unittest import mock
 
 import httpx
 import openai
 
-from amonra import accounts, chat, mathlab, reader, report, spaces, worksheet
+from amonra import accounts, apu, chat, integrity, mathlab, reader, report, spaces, worksheet
 from anubis import ooxml
 from phoenix.providers import Budget, Provider
 from test_amonra import SID, Base, call, chunk, sse
@@ -95,16 +98,85 @@ class UnitPrice(unittest.TestCase):
         g = chat.grounding("0.1260 m³/m² de concreto y 9.785 kg de acero: 926.73 MXN; otros 5 MXN y 7.7 kg.", content, "")
         self.assertEqual((g["quantities"], g["untraced"]), (5, ["7.7 kg", "5 MXN"]))
 
+    def test_the_terms_of_the_job_are_read_and_never_guessed(self):
+        said = lambda t: {k: v for k, v in apu.terms(t).items() if v is not None}
+        self.assertEqual(said(SLAB_TEXT + " Factor de salario real (FSR) de 1.65. IVA del 16 %."), {"currency": "MXN", "wage_factor": 1.65, "vat_pct": 16.0})
+        self.assertEqual(said("FSR: 1.72; más 8 % de IVA"), {"wage_factor": 1.72, "vat_pct": 8.0})
+        for text in ("Precio sin IVA, indirectos 15 %", "utilidad 10 % IVA aparte", "salarios con FSR 1.65 ya incluido", "Los salarios incluyen el FSR 1.65", "FSR y rendimiento 1.5"):
+            self.assertEqual(said(text), {}, text)
+
+    def test_the_wage_factor_is_applied_once_and_only_to_given_wages(self):
+        raw = json.dumps({"calc": "apu_matrix", "inputs": SLAB})
+        self.assertEqual(chat.real_wages(raw, SLAB_TEXT), (raw, None))
+        got, factor = chat.real_wages(raw, SLAB_TEXT + " FSR 1.65")
+        inputs = json.loads(got)["inputs"]
+        self.assertEqual((factor, [r["rate"] for r in inputs["labor"]], inputs["equipment"]), (1.65, [1402.5, 1485.0, 907.5], SLAB["equipment"]))
+        self.assertEqual(chat.not_given(apu.base_wages(inputs, factor), SLAB_TEXT), [])
+        self.assertEqual(chat.real_wages(got, SLAB_TEXT + " FSR 1.65"), (got, None))  # the model had already applied it
+
+    def test_vat_enters_the_total_only_when_given(self):
+        content = json.dumps({"calc": "apu_matrix", "result": chat.engine.calculate("apu_matrix", SLAB)["result"]})
+        self.assertEqual(chat.job_total(content, "120 m2", SLAB_TEXT)["steps"][-1]["name"], "total_obra")
+        last = chat.job_total(content, "120 m2", SLAB_TEXT, 16.0)["steps"][-1]
+        self.assertEqual(last["name"], "total_con_iva")
+        self.assertAlmostEqual(last["value"], 142084.773435 * 1.16, 4)
+
+    def test_each_variation_is_a_new_calculation(self):
+        study = chat.engine.calculate("apu_matrix", SLAB)["study"]
+        self.assertAlmostEqual(sum(d["cost"] for d in study["distribution"]), 1184.039778625, 8)
+        self.assertAlmostEqual(sum(d["share"] for d in study["distribution"]), 1, 6)
+        rows = {r["name"]: r["prices"] for r in study["sensitivity"]}
+        self.assertEqual(study["steps"], [-0.2, -0.1, 0.1, 0.2])
+        self.assertAlmostEqual(rows["Concreto premezclado"][2], (926.7325 + 30.87) * 1.15 * 1.01 * 1.10, 8)
+        self.assertAlmostEqual(rows["Salarios"][2], (926.7325 + 19.57) * 1.15 * 1.01 * 1.10, 8)
+        self.assertAlmostEqual(rows["Rendimiento"][3], (701.0325 + 225.7 / 1.2) * 1.15 * 1.01 * 1.10, 8)
+
+    def reports(self, text=SLAB_TEXT, **calc):
+        messages = [{"role": "user", "text": text}, {"role": "assistant", "text": "Listo", "calcs": [{"calc": "apu_matrix", "inputs": SLAB, **calc}]}]
+        return {f: report.checked("Losa", messages, f) for f in ("docx", "xlsx")}
+
     def test_matrix_in_word_and_excel(self):
-        messages = [{"role": "user", "text": SLAB_TEXT}, {"role": "assistant", "text": "Listo", "calcs": [{"calc": "apu_matrix", "inputs": SLAB, "assumed": ["x: 1"]}]}]
-        word = ooxml.read_docx(report.conversation("Losa", messages, "docx")) if hasattr(ooxml, "read_docx") else None
-        book = ooxml.read_xlsx(report.conversation("Losa", messages, "xlsx"))
-        text = json.dumps(book, ensure_ascii=False, default=str)
-        self.assertIn("1 Matriz APU", text)
-        self.assertIn("1184.0397", text)  # the value of the live formula, not a copied figure
-        self.assertIn("supuestos del modelo", text)
-        if word is not None:
-            self.assertIn("1,184.04", json.dumps(word, ensure_ascii=False, default=str))
+        files = self.reports(assumed=["Curado unit_price: 38"])
+        word, book = ooxml.read_docx(files["docx"][0])["text"], ooxml.read_xlsx(files["xlsx"][0], max_rows=500)
+        self.assertEqual([s["name"] for s in book["sheets"]], ["Presupuesto", "Datos", "Matriz APU", "Sensibilidad", "Gráficas", "Verificación", "Consulta"])
+        audit = book["formula_audit"]
+        self.assertGreater(audit["checked"], 200)
+        self.assertFalse(audit["mismatch"] or audit["errors"] or audit["uncached"] or audit["unsupported"] or audit["risky"])
+        self.assertIn("Supuesto del modelo: confírmalo", json.dumps(book, ensure_ascii=False, default=str))
+        for shown in ("$926.73 MXN", "$1,184.04 MXN", "$142,084.77 MXN", "Sensibilidad de precios", "ANURYX SYSTEMS", "supuestos del modelo", "La consulta no indica la tasa de IVA"):
+            self.assertIn(shown, word)
+        self.assertNotIn("con IVA (", word)
+        for data, seal in files.values():
+            self.assertEqual((seal["sha256"], seal["passed"]), (hashlib.sha256(data).hexdigest(), seal["of"]))
+
+    def test_vat_and_wage_factor_reach_the_documents(self):
+        inputs = apu.with_wage_factor(SLAB, 1.65, [850, 900, 550])[0]
+        price = float(chat.engine.calculate("apu_matrix", inputs)["result"]["outputs"]["unit_price_before_tax"])
+        files = self.reports(inputs=inputs, job={"quantity": 120, "currency": "MXN", "wage_factor": 1.65, "vat_pct": 16})
+        net = round(price * 120, 2)
+        self.assertIn(f"${net + round(net * 0.16, 2):,.2f} MXN", ooxml.read_docx(files["docx"][0])["text"])
+        cells = integrity.Cells(files["xlsx"][0])
+        self.assertEqual((cells.value("Datos", "B12"), cells.value("Datos", "E29")), (1.65, 850))  # the wage as the visitor wrote it
+        self.assertAlmostEqual(cells.value("Presupuesto", "B9"), price, 8)
+        self.assertAlmostEqual(cells.value("Presupuesto", "B9", {("Datos", "B12"): 1.0}), 1184.039778625, 8)  # and the book answers to a change
+
+    def test_a_damaged_workbook_is_refused(self):
+        data = self.reports()["xlsx"][0]
+        src, out = zipfile.ZipFile(io.BytesIO(data)), io.BytesIO()
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            for n in src.namelist():
+                z.writestr(n, src.read(n).replace(b"<v>2450</v>", b"<v>2400</v>") if n == "xl/worksheets/sheet2.xml" else src.read(n))
+        found = integrity.workbook(out.getvalue(), [("precio", ("Presupuesto", "B9"), 1184.039778625)], [], 3)
+        self.assertEqual({c["check"] for c in found if c["status"] == integrity.FAIL}, {"Fórmulas recalculadas al abrir el archivo", "Importes iguales a los de PTAH"})
+
+    def test_other_shapes_of_a_price(self):
+        hourly = {"output_unit": "m3", "productivity": {"value": "2.5", "per": "hour"}, "hours_per_day": 8, "labor": [{"description": "Peón", "quantity": 3, "rate": "500", "rate_per": "day"}],
+                  "equipment": [{"description": "Retroexcavadora", "quantity": 1, "rate": 700, "rate_per": "hour"}], "indirect_pct": "12%"}
+        materials = {"output_unit": "pza", "productivity": {"value": 1, "per": "day"}, "materials": [{"description": "=1+1", "unit": "kg", "quantity": 2, "unit_price": 10}]}
+        for inputs in (hourly, materials):
+            for fmt in ("docx", "xlsx"):
+                data, seal = report.single({"calc": "apu_matrix", "inputs": inputs, "format": fmt})
+                self.assertEqual(seal["passed"], seal["of"])
 
 
 class Reader(unittest.TestCase):
@@ -455,7 +527,8 @@ class Experience(Base):
         self.assertIn("Potencia CA", ooxml.read_docx(word.content)["text"])
         book = self.http.post("/api/report/conversation", json={**body, "format": "xlsx"})
         self.assertEqual(book.status_code, 200, book.text[:200])
-        self.assertEqual(len(ooxml.read_xlsx(book.content)["sheets"]), 2)
+        self.assertEqual([s["name"] for s in ooxml.read_xlsx(book.content)["sheets"]], ["1 ac_power", "Consulta", "Verificación"])
+        self.assertEqual(json.loads(book.headers["x-horus-integrity"])["sha256"], hashlib.sha256(book.content).hexdigest())
         self.assertEqual(self.http.post("/api/report/conversation", json={"title": "x", "messages": []}).status_code, 422)
 
     def test_traffic_is_counted_without_unknown_paths(self):

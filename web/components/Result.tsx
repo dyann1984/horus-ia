@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { download, type CalcResult } from "@/lib/api";
+import { download, type CalcResult, type Seal } from "@/lib/api";
 import { csv, decimal, duration, isQuantity, label, num, quantity, reading, save, unit } from "@/lib/format";
-import { Problem } from "./Bits";
+import { Problem, Sealed } from "./Bits";
+import { Costs } from "./Costs";
 import { Beam, Truss } from "./Diagram";
 import { GateBar, GateList } from "./Gates";
 
@@ -51,7 +52,7 @@ function Apu({ o, inputs }: { o: Record<string, unknown>; inputs: CalcResult["re
   const closing = [["Costo directo", o.direct], [`Indirectos (${pct("indirect_pct")} %)`, o.indirect], [`Financiamiento (${pct("financing_pct")} %)`, o.financing], [`Utilidad (${pct("profit_pct")} %)`, o.profit]] as const;
   return (
     <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Matriz de precio unitario">
-      <table className="w-full min-w-[34rem] tabular-nums">
+      <table className="w-full min-w-[28rem] text-[0.95rem] tabular-nums">
         <thead><tr className="border-b border-seam text-left text-ash">
           <th scope="col" className="py-2 pr-3 font-normal">Concepto</th><th scope="col" className="pr-3 font-normal">Unidad</th>
           <th scope="col" className="pr-3 text-right font-normal">Cantidad por {unit(String(o.output_unit))}</th><th scope="col" className="pr-3 text-right font-normal">Precio</th><th scope="col" className="text-right font-normal">Importe</th></tr></thead>
@@ -76,13 +77,13 @@ function Apu({ o, inputs }: { o: Record<string, unknown>; inputs: CalcResult["re
 /** compact: inside a reply, where the drawing and the numbers lead and the checks open on demand. */
 export function Result({ r, request, compact = false }: { r: CalcResult; request: unknown; compact?: boolean }) {
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(""), [seal, setSeal] = useState<Seal | null>(null);
   const said = reading(r.aegis.gates), entries = Object.entries(r.result.outputs);
-  const word = async () => {
-    setBusy(true); setError("");
-    try { save(`horus-${r.calc}.docx`, await download("report", request)); }
+  const file = async (format: "docx" | "xlsx") => {
+    setBusy(format); setError(""); setSeal(null);
+    try { const f = await download("report", { ...(request as object), assumed: r.assumed ?? [], job: r.job, format }); save(`horus-${r.calc}.${format}`, f.blob); setSeal(f.seal); }
     catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+    finally { setBusy(""); }
   };
   const checks = (
     <>
@@ -99,7 +100,7 @@ export function Result({ r, request, compact = false }: { r: CalcResult; request
       </div>
       {r.diagram?.kind === "beam" && <Beam d={r.diagram} />}
       {r.diagram?.kind === "truss" && <Truss d={r.diagram} />}
-      {r.calc === "apu_matrix" ? <Apu o={r.result.outputs} inputs={r.result.inputs} /> : <div className="space-y-6">
+      {r.calc === "apu_matrix" ? <><Apu o={r.result.outputs} inputs={r.result.inputs} />{r.study && <Costs s={r.study} job={r.job ?? {}} unit={unit(String(r.result.outputs.output_unit))} />}</> : <div className="space-y-6">
         <dl className="divide-y divide-seam">
           {entries.filter(([, v]) => !isTable(v)).map(([k, v]) => (
             <div key={k} className="flex flex-wrap justify-between gap-x-6 py-2">
@@ -110,10 +111,12 @@ export function Result({ r, request, compact = false }: { r: CalcResult; request
         {entries.filter(([, v]) => isTable(v)).map(([k, v]) => <div key={k}><h3 className="mb-2">{label(k)}</h3><Value v={v} /></div>)}
       </div>}
       <div className="flex flex-wrap gap-2">
-        <button className="btn btn-small" onClick={word} disabled={busy}>{busy ? "Preparando…" : "Descargar Word"}</button>
+        <button className="btn btn-small" onClick={() => file("docx")} disabled={!!busy}>{busy === "docx" ? "Preparando…" : "Descargar Word"}</button>
+        <button className="btn btn-small" onClick={() => file("xlsx")} disabled={!!busy}>{busy === "xlsx" ? "Preparando…" : "Descargar Excel"}</button>
         <button className="btn btn-small" onClick={() => save(`horus-${r.calc}.csv`, csv(r), "text/csv")}>Descargar CSV</button>
         <button className="btn btn-small" onClick={() => save(`horus-${r.calc}.json`, JSON.stringify(r, null, 2))}>Descargar JSON</button>
       </div>
+      {seal && <Sealed s={seal} />}
       {error && <Problem>{error}</Problem>}
       {compact ? <details><summary className="min-h-11 py-2 font-semibold">Detalle de las comprobaciones</summary>{checks}</details> : <section><h3>Comprobaciones de AEGIS</h3>{checks}</section>}
       <details className={compact ? "!mt-0" : ""}>

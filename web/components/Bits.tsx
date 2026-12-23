@@ -1,4 +1,16 @@
 import type { ReactNode } from "react";
+import type { Seal } from "@/lib/api";
+
+/** The checks of a report just downloaded: done by the server on its bytes, and the copy compared here by its SHA-256. */
+export function Sealed({ s }: { s: Seal }) {
+  return (
+    <details role="status" className="border border-seam px-4 py-1 text-[0.95rem]">
+      <summary className="min-h-10 py-2">Documento verificado por OSIRIS y AEGIS: {s.passed} de {s.of} comprobaciones correctas</summary>
+      <ul className="list-disc pl-5 text-ash">{s.checks.map((c) => <li key={c.check}>{c.check}: {c.status.toLowerCase()} ({c.by})</li>)}</ul>
+      <p className="py-2 text-ash [overflow-wrap:anywhere]">El archivo que recibiste es idéntico al verificado. SHA-256: {s.sha256}</p>
+    </details>
+  );
+}
 
 export function Problem({ children, retry }: { children: ReactNode; retry?: () => void }) {
   return (

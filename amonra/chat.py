@@ -20,7 +20,7 @@ import unicodedata
 import openai
 
 import harness
-from amonra import config, documents, engine, mathlab, reader, spaces, worksheet
+from amonra import apu, config, documents, engine, mathlab, reader, spaces, worksheet
 from amonra.examples import TITLES
 from amonra.security import bound
 from amonra.trace import DONE, FAILED, RUNNING, WARN, Trace
@@ -41,7 +41,7 @@ message. Think the problem through: say what is asked, what is known and what is
 Use ptah_calc for every engineering or cost calculation it covers, giving each input as text with its unit, distances and loads \
 included ({{"L": "8 m", "loads": [{{"type": "udl", "w": "15 kN/m", "a": "0 m", "b": "8 m"}}]}}), money and percentages as plain numbers, and no claims unless the user states a result to check, ptah_calc with apu_matrix for \
 every unit price (APU): each material, crew member and equipment with the quantity, price and yield the user gave, described in the user's own words without added grades or brands, plus "job_quantity" with the amount of work, such as "120 m2", \
-which returns the total of the job; if a price, wage or yield \
+which returns the total of the job (with VAT when the user gave its rate); give the wages exactly as the user wrote them, because the service applies the real wage factor (FSR) the user states; the tool also returns the price sensitivity; if a price, wage or yield \
 is missing, calculate what the data allow, list exactly what is missing and ask for it. Use worksheet for every other chain of arithmetic (all steps in one call; inputs of ptah_calc that need arithmetic come from it), and math_study for the roots, extremes or integral of a function; \
 give the numeric value next to every exact result, and say that something was verified only if a tool returned it. Never compute by hand what a tool can compute, and \
 never invent data or sources: if a value is missing, ask for it. When documents are attached, use thoth_search and cite \
@@ -256,6 +256,7 @@ class SafeTools(ToolBox):
     def __init__(self, session, ptah: Engine, library, trace: Trace):
         super().__init__(session, Evidence(), None, writable=False, apu=True, engine=ptah, thoth=library)
         self.trace, self.contents, self.cards, self.sources, self.curves, self.sheets = trace, [], [], [], [], []
+        self.job = None  # what the visitor said of the job of the last unit price: amount, currency, wage factor, VAT
         self.given = ""  # the visitor's words and the passages read, to tell given data from assumed data
 
     def specs(self) -> list:
@@ -264,6 +265,8 @@ class SafeTools(ToolBox):
     async def run(self, name, raw_arguments):
         self.trace.end_turn()
         raw_arguments, job = split_job(raw_arguments, self.given) if name == "ptah_calc" else (raw_arguments, None)
+        raw_arguments, factor = real_wages(raw_arguments, self.given) if name == "ptah_calc" else (raw_arguments, None)
+        self.job = None
         content, canonical = await super().run(name, fair_claims(raw_arguments) if name == "ptah_calc" else raw_arguments)
         ok = not content.startswith("error:")
         if ok:
@@ -272,7 +275,9 @@ class SafeTools(ToolBox):
             if name == "ptah_calc" and json.loads(canonical).get("calc") == "apu_matrix":  # the total never depends on the model asking for it
                 unit = str((_load(json.loads(canonical).get("inputs")) or {}).get("output_unit") or "")
                 job = job_in(self.given, unit) or job
-                whole = job_total(content, job, self.given) if job else None
+                said = apu.terms(self.given)
+                self.job = {k: v for k, v in {**said, "wage_factor": factor, "quantity": apu.amount(job, unit)}.items() if v is not None}
+                whole = job_total(content, job, self.given, said["vat_pct"]) if job else None
         try:
             shown = json.loads(content) if ok else None
         except ValueError:
@@ -289,6 +294,13 @@ class SafeTools(ToolBox):
                 self._record("worksheet", {}, True, None, None)
             self.contents.append(json.dumps(worksheet.content(whole), ensure_ascii=False))
             content = json.dumps({**json.loads(content), "job": worksheet.content(whole)["result"]["outputs"]}, ensure_ascii=False)
+        if ok and self.job is not None and self.cards and self.cards[-1].get("study"):
+            study = self.cards[-1]["study"]
+            facts = {"wage_factor_applied": self.job.get("wage_factor"), "sensitivity_of_unit_price": {
+                r["name"]: {f"{s * 100:+.0f}%": round(p, 2) for s, p in zip(study["steps"], r["prices"])} for r in study["sensitivity"]}}
+            self.contents.append(json.dumps({"calc": "apu_sensitivity", "result": {"outputs": {
+                f"p{n}_{k}": round(p, 6) for n, r in enumerate(study["sensitivity"]) for k, p in enumerate(r["prices"])}}}))
+            content = json.dumps({**json.loads(content), **facts}, ensure_ascii=False)
         return content, canonical
 
     def _record(self, name, args, ok, shown, why):
@@ -301,7 +313,11 @@ class SafeTools(ToolBox):
             try:
                 record_calculation(self.trace, args["calc"], _load(args.get("inputs")), self.cards,
                                    *(_load(args.get(k)) for k in ("claims", "limits", "rules")))
-                missing = not_given(_load(args.get("inputs")), "\n".join([self.given, *(str(h.get("text") or "") for h in self.sources)]), self.contents[:-1])
+                inputs = _load(args.get("inputs"))
+                if self.job is not None:
+                    self.cards[-1]["job"] = self.job
+                    inputs = apu.base_wages(inputs, self.job.get("wage_factor") or 1)
+                missing = not_given(inputs, "\n".join([self.given, *(str(h.get("text") or "") for h in self.sources)]), self.contents[:-1])
                 self.cards[-1]["assumed"] = missing
                 if missing:
                     self.trace.step("AMUN", "verify", "Señala datos supuestos", WARN, "No vienen de tu mensaje: " + "; ".join(missing[:8]), {"assumed": missing})
@@ -486,7 +502,21 @@ def job_in(text: str, u: str):
     return next(iter(found.values())) if len(found) == 1 else None
 
 
-def job_total(content: str, job, given: str) -> dict | None:
+def real_wages(raw, given: str):
+    """(arguments with the real wage factor the visitor stated applied to their base wages, that factor or None)."""
+    try:
+        args = json.loads(raw)
+        factor = apu.terms(given)["wage_factor"]
+        if args.get("calc") != "apu_matrix" or not factor or factor == 1:
+            return raw, None
+        said = [float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*(?:\.\d+)?", _plain(given))]
+        inputs, done = apu.with_wage_factor(_load(args["inputs"]), factor, said)
+        return (json.dumps({**args, "inputs": inputs}, ensure_ascii=False), factor) if done else (raw, None)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return raw, None
+
+
+def job_total(content: str, job, given: str, vat: float | None = None) -> dict | None:
     """Unit price times amount of work, with units. None when they do not match: the model then has to ask or convert."""
     try:
         o = json.loads(content)["result"]["outputs"]
@@ -495,9 +525,10 @@ def job_total(content: str, job, given: str) -> dict | None:
         amount = f"{job} {u}" if isinstance(job, (int, float)) or re.fullmatch(r"[\d.,\s]+", str(job)) else str(job)
         parts = (("directo", "direct"), ("indirectos", "indirect"), ("financiamiento", "financing"), ("utilidad", "profit"), ("precio_unitario", "unit_price_before_tax"))
         rows = [(name, float(o[key])) for name, key in parts if float(o[key])]
-        return worksheet.run({**{name: f"{v:.12g} {money or 1}/{u}" for name, v in rows}, "cantidad": amount},
+        taxed = [{"name": "iva_obra", "expr": "total_obra * iva", "unit": money or "1"}, {"name": "total_con_iva", "expr": "total_obra + iva_obra", "unit": money or "1"}] if vat else []
+        return worksheet.run({**{name: f"{v:.12g} {money or 1}/{u}" for name, v in rows}, "cantidad": amount, **({"iva": f"{vat:g} %"} if vat else {})},
                              [{"name": "total_obra" if name == "precio_unitario" else f"total_{name}", "expr": f"{name} * cantidad", "unit": money or "1"}
-                              for name, _ in rows])
+                              for name, _ in rows] + taxed)
     except (ValueError, TypeError, KeyError):  # UnitError and SheetError are ValueErrors
         return None
 

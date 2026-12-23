@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { download, type Agent, type Status } from "@/lib/api";
+import { download, type Agent, type Seal, type Status } from "@/lib/api";
 import { save } from "@/lib/format";
 import { choose, create, send, useTalks, type Talk } from "@/lib/talks";
 import { useApi } from "@/lib/useApi";
 import { useMe } from "./Access";
-import { Problem, Waiting } from "./Bits";
+import { Problem, Sealed, Waiting } from "./Bits";
 import { Composer } from "./Composer";
 import { Icon } from "./Icon";
 import { Orbit } from "./Orbit";
@@ -24,9 +24,9 @@ const TRY: [string, string][] = [
 
 export function report(talk: Talk, format: "docx" | "xlsx") {
   const messages = talk.turns.filter((t) => t.text).slice(-60).map((t) => ({ role: t.who === "user" ? "user" : "assistant", text: t.text.slice(0, 20000),
-    calcs: (t.answer?.cards ?? []).flatMap((c) => (c.request ? [{ ...c.request, assumed: c.assumed ?? [] }] : [])),
+    calcs: (t.answer?.cards ?? []).flatMap((c) => (c.request ? [{ ...c.request, assumed: c.assumed ?? [], job: c.job }] : [])),
       sheets: (t.answer?.sheets ?? []).map((h) => ({ values: Object.fromEntries(h.values.map((v) => [v.name, v.value])), steps: h.steps.map(({ name, expr, unit }) => ({ name, expr, unit })), assumed: h.values.filter((v) => v.given === false).map((v) => v.name), earlier: h.values.filter((v) => v.earlier).map((v) => v.name) })) }));
-  return download("report/conversation", { title: talk.title, format, messages }).then((b) => save(`horus-informe.${format}`, b));
+  return download("report/conversation", { title: talk.title, format, messages }).then(({ blob, seal }) => { save(`horus-informe.${format}`, blob); return seal; });
 }
 
 function Opening({ pick }: { pick: (t: string) => void }) {
@@ -56,7 +56,7 @@ function Opening({ pick }: { pick: (t: string) => void }) {
 
 export function Intelligence() {
   const s = useTalks(), talk = s.talks.find((t) => t.id === s.current), me = useMe();
-  const [text, setText] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState("");
+  const [text, setText] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(""), [seal, setSeal] = useState<Seal | null>(null);
   const agents = useApi<{ agents: Agent[] }>("agents").data?.agents, status = useApi<Status>("status").data;
   const end = useRef<HTMLDivElement>(null), asked = useRef<HTMLDivElement>(null), turns = talk?.turns ?? [], last = turns.at(-1), count = turns.length;
   const latest = turns.findLast((t) => t.who === "horus");
@@ -64,7 +64,7 @@ export function Intelligence() {
   useEffect(() => { // follow the text only if the reader is already at the end
     if (last?.live && document.documentElement.scrollHeight - window.innerHeight - window.scrollY < 260) end.current?.scrollIntoView({ block: "end" });
   }, [last]);
-  const file = async (f: "docx" | "xlsx") => { setBusy(f); setError(""); try { await report(talk!, f); } catch (e) { setError((e as Error).message); } finally { setBusy(""); } };
+  const file = async (f: "docx" | "xlsx") => { setBusy(f); setError(""); setSeal(null); try { setSeal(await report(talk!, f)); } catch (e) { setError((e as Error).message); } finally { setBusy(""); } };
   return (
     <div className="wide:grid wide:grid-cols-[minmax(0,1fr)_23.5rem]">
       <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[56rem] flex-col px-4 sm:px-8 lg:min-h-dvh">
@@ -78,6 +78,7 @@ export function Intelligence() {
           </header>
         )}
         {error && <div className="mt-4"><Problem>{error}</Problem></div>}
+          {seal && <div className="mt-4"><Sealed s={seal} /></div>}
         <div className="flex-1">
           {talk?.remote ? <Waiting>Abriendo la conversación…</Waiting> : !count ? <Opening pick={(t) => { setText(t); document.getElementById("ask")?.focus(); }} /> : (
             <div className="space-y-9 py-7" aria-live="polite" aria-busy={!!last?.live}>

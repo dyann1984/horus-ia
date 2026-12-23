@@ -156,6 +156,23 @@ test("a calculation from the form, its checks and its downloads", async ({ page 
   await expect(result.getByText("-72 kN·m", { exact: true }).first()).toBeVisible();
 });
 
+test("a unit price shows where the money goes, how it moves and a verified workbook", async ({ page }, info) => {
+  await page.goto("/lab?calc=apu_matrix");
+  await page.getByRole("button", { name: "Cargar un ejemplo" }).click();
+  await page.getByRole("button", { name: "Calcular", exact: true }).click();
+  const result = page.getByRole("article", { name: /^Resultado/ });
+  await expect(result.getByRole("region", { name: "Distribución de costos" }).getByRole("listitem").first()).toBeVisible();
+  await expect(result.getByRole("region", { name: "Sensibilidad de precios" }).getByRole("row")).not.toHaveCount(1);
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: info.outputPath("apu.png"), fullPage: true });
+  for (const [name, file] of [["Descargar Excel", "horus-apu_matrix.xlsx"], ["Descargar Word", "horus-apu_matrix.docx"]]) {
+    const wait = page.waitForEvent("download");
+    await result.getByRole("button", { name }).click();
+    expect((await wait).suggestedFilename()).toBe(file);
+    await expect(result.getByText(/verificado por OSIRIS y AEGIS: (\d) de \1 /)).toBeVisible();
+  }
+});
+
 test("every calculator solves its example", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "same code on every width");
   await page.goto("/lab");

@@ -14,8 +14,16 @@ export type TrussDrawing = {
   supports: Record<string, string>; units: { force: string; length: string };
 };
 export type CalcRequest = { calc: string; inputs: unknown; claims?: unknown; limits?: unknown; rules?: unknown };
+/** What the consultation says of the job besides the price. Absent terms were not given. */
+export type Job = { quantity?: number; currency?: string; wage_factor?: number; vat_pct?: number };
+export type PriceStudy = {
+  steps: number[]; price: number; distribution: { name: string; cost: number; share: number }[];
+  sensitivity: { kind: string; name: string; prices: number[] }[];
+};
+/** What OSIRIS and AEGIS checked on the bytes of a report, and whether this browser received exactly those bytes. */
+export type Seal = { sha256: string; bytes: number; passed: number; of: number; checks: { check: string; by: string; status: string }[]; same: boolean };
 export type CalcResult = {
-  assumed?: string[];
+  assumed?: string[]; job?: Job; study?: PriceStudy;
   calc: string; title: string; agent: string; run_id?: string; request?: CalcRequest;
   result: {
     outputs: Record<string, unknown>; formula: string; references: string[];
@@ -133,7 +141,14 @@ async function call(path: string, body?: unknown, signal?: AbortSignal, method =
 export const api = async <T,>(path: string, body?: unknown, signal?: AbortSignal, method?: string): Promise<T> =>
   (await call(path, body, signal, method)).json() as Promise<T>;
 
-export const download = async (path: string, body: unknown): Promise<Blob> => (await call(path, body)).blob();
+export async function download(path: string, body: unknown): Promise<{ blob: Blob; seal: Seal | null }> {
+  const res = await call(path, body), said = res.headers.get("X-Horus-Integrity"), blob = await res.blob();
+  if (!said) return { blob, seal: null };
+  const seal = JSON.parse(said) as Seal, hash = new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()));
+  seal.same = Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("") === seal.sha256;
+  if (!seal.same) throw new ApiError("El archivo llegó distinto del que se verificó. Descárgalo otra vez.", 0);
+  return { blob, seal };
+}
 
 export type ChatEvent = { event: string; data: Record<string, unknown> };
 

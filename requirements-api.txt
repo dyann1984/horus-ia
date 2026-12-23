@@ -4,3 +4,5 @@ openai==3.26.1
 pypdf==7.4.2
 websockets==15.0.1
 httpx==0.29.0
+XlsxWriter==3.3.7
+python-docx==1.2.0

@@ -186,8 +186,21 @@ class SheetRequest(Strict):
     earlier: list[str] = Field(default_factory=list, max_length=40)
 
 
+class ReportJob(Strict):
+    """Lo que la consulta dice de la obra además del precio. Lo que no dice queda vacío."""
+    quantity: float | None = Field(None, gt=0, le=1e12)
+    currency: str | None = Field(None, pattern="^[A-Z]{3}$")
+    wage_factor: float | None = Field(None, ge=1, le=3)
+    vat_pct: float | None = Field(None, ge=0, le=100)
+
+
 class ReportCalc(CalcRequest):
     assumed: list[str] = Field(default_factory=list, max_length=80)
+    job: ReportJob | None = None
+
+
+class SingleReport(ReportCalc):
+    format: Literal["docx", "xlsx"] = "docx"
 
 
 class ReportMessage(Strict):
@@ -586,17 +599,22 @@ async def search_documents(body: SearchRequest, request: Request, x_horus_sessio
     return {"run_id": rid, "documents": docs, "mode": body.mode, "result": out}
 
 
+def office_file(data: bytes, seal: dict, name: str, fmt: str) -> Response:
+    """The file and, in a header, what OSIRIS and AEGIS checked on exactly those bytes, with their SHA-256."""
+    kind = "wordprocessingml.document" if fmt == "docx" else "spreadsheetml.sheet"
+    return Response(data, media_type=f"application/vnd.openxmlformats-officedocument.{kind}",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.{fmt}"', "X-Horus-Integrity": json.dumps(seal, separators=(",", ":"))})
+
+
 @app.post("/api/report", tags=["motor"], response_class=Response)
-async def word_report(body: CalcRequest, request: Request):
-    """Recalcula y devuelve la memoria en Word."""
+async def word_report(body: SingleReport, request: Request):
+    """Recalcula y devuelve la memoria en Word o Excel."""
     limit(request, "compute", config.COMPUTE_PER_MIN)
     try:
-        out = await compute(engine.calculate, body.calc, body.inputs, body.claims, body.limits, body.rules, body.claim_tol)
-        data = await compute(report.docx, out)
+        data, seal = await compute(report.single, body.model_dump(exclude_none=True))
     except ValueError as exc:
         raise HTTPException(413 if isinstance(exc, TooMuch) else 422, str(exc)) from exc
-    return Response(data, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    headers={"Content-Disposition": f'attachment; filename="horus-{out["calc"]}.docx"'})
+    return office_file(data, seal, f"horus-{body.calc}", body.format)
 
 
 @app.post("/api/report/conversation", tags=["motor"], response_class=Response)
@@ -606,12 +624,10 @@ async def conversation_report(body: ReportRequest, request: Request):
     if sum(len(m.calcs) for m in body.messages) > 40:
         raise HTTPException(413, "La conversación tiene más de 40 cálculos. Divídela en dos informes.")
     try:
-        data = await compute(report.conversation, body.title, [m.model_dump(exclude_none=True) for m in body.messages], body.format)
+        data, seal = await compute(report.checked, body.title, [m.model_dump(exclude_none=True) for m in body.messages], body.format)
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(413 if isinstance(exc, TooMuch) else 422, str(exc)[:300] or "No se pudo crear el informe.") from exc
-    kind = "wordprocessingml.document" if body.format == "docx" else "spreadsheetml.sheet"
-    return Response(data, media_type=f"application/vnd.openxmlformats-officedocument.{kind}",
-                    headers={"Content-Disposition": f'attachment; filename="horus-informe.{body.format}"'})
+    return office_file(data, seal, "horus-informe", body.format)
 
 
 @app.post("/api/math", tags=["motor"])
