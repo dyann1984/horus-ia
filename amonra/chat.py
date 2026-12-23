@@ -13,6 +13,7 @@ import asyncio
 import contextvars
 import dataclasses
 import json
+import math
 import re
 import time
 import unicodedata
@@ -269,6 +270,7 @@ class SafeTools(ToolBox):
         super().__init__(session, Evidence(), None, writable=False, apu=True, engine=ptah, thoth=library)
         self.trace, self.contents, self.cards, self.sources, self.curves, self.sheets = trace, [], [], [], [], []
         self.job = None  # what the visitor said of the job of the last unit price: amount, currency, wage factor, VAT
+        self.warned: set[tuple] = set()  # power-of-ten slips already pointed out: a value sent twice is meant
         self.given = ""  # the visitor's words and the passages read, to tell given data from assumed data
 
     def specs(self) -> list:
@@ -377,6 +379,10 @@ class SafeTools(ToolBox):
             mark_given(sheet, "\n".join([self.given, *(str(h.get("text") or "") for h in self.sources)]), self.contents)
             self.sheets.append(sheet)
             return json.dumps(worksheet.content(sheet), ensure_ascii=False)
+        wrong = [s for s in slips(_load(args.get("inputs")), self.given) if s not in self.warned]
+        if wrong:
+            self.warned.update(wrong)
+            return "error: " + "; ".join(f"{k}: the user wrote {said}, not {sent}" for k, sent, said in wrong[:4]) + ". Send the values and units exactly as the user wrote them"
         try:
             return await super()._dispatch(name, args)
         except UnitError as exc:
@@ -742,6 +748,29 @@ def not_given(inputs, text: str, contents: list = ()) -> list[str]:
             added = [w for w in re.findall(r"[a-z]{4,}|\d+(?:\.\d+)?", fold(name)) if w[:5] not in said]
             if added:
                 out.append(f"{name}: texto añadido ({', '.join(added)})")
+    return out
+
+
+def slips(inputs, given: str) -> list[tuple[str, str, str]]:
+    """(input, as sent, as the person wrote it) of the quantities that differ from a given one of the same kind only by a power of ten:
+    54000 kN·m, or 54 N·m, where the message says 54 kN·m."""
+    known, out = [(shown, abs(si), d) for shown, si, d in _quantities(_plain(given)) if si], []
+
+    def walk(node, path):
+        if isinstance(node, (dict, list)):
+            for k, v in node.items() if isinstance(node, dict) else enumerate(node):
+                walk(v, path if isinstance(node, list) else str(k))
+        elif isinstance(node, str):
+            for _, si, dims in list(_quantities(_plain(node)))[:1]:
+                if dims == worksheet.ZERO or not si:
+                    continue
+                alike = [(shown, abs(si) / k) for shown, k, d in known if d == dims]
+                if any(abs(r - 1) <= 1e-3 for _, r in alike):
+                    continue
+                off = [shown for shown, r in alike if 1 <= abs(round(math.log10(r))) <= 6 and abs(r / 10 ** round(math.log10(r)) - 1) <= 1e-6]
+                if off:
+                    out.append((path, node, off[0]))
+    walk(inputs, "")
     return out
 
 

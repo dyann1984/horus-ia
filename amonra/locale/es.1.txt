@@ -458,3 +458,4 @@ R per km => R por km
 X per km => X por km
 Bearing capacity factors differ by method (N_gamma most); the spread is given at the end of this note => Los factores de capacidad cambian según el método (sobre todo N_gamma); la dispersión va al final de esta nota
 Soil-parameter uncertainty usually dominates => Suele pesar más la incertidumbre de los parámetros del suelo
+{0}: the user wrote {1}, not {2}. Send the values and units exactly as the user wrote them => {0}: escribiste {1}, no {2}. Se pide otra vez con tus valores y unidades

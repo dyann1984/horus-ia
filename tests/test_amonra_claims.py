@@ -8,7 +8,7 @@ try:
     from test_amonra import SID, Base, call, chunk, sse
 except ImportError:
     raise unittest.SkipTest("requirements-api.txt is not installed") from None
-from amonra import claims, engine, section
+from amonra import chat, claims, engine, section
 
 BEAM = {"L": "6 m", "supports": [{"x": "0 m", "type": "pin"}, {"x": "6 m", "type": "roller"}], "loads": [{"type": "udl", "w": "12 kN/m"}]}
 ASK = "Viga simple de 6 m con carga uniforme de 12 kN/m. Dame el momento máximo y dime si resiste."
@@ -130,7 +130,24 @@ class Sides(unittest.TestCase):
             self.assertEqual(self.read(text), ("0.4 m", "0.2 m", False), text)
 
 
+class Slips(unittest.TestCase):
+    def test_a_value_changed_by_a_power_of_ten_is_seen(self):
+        ask = "Momento de 54 kN·m, luz de 6 m y esfuerzo admisible de 12 MPa"
+        for sent in ("54000 kN*m", "54 N*m", "5.4 kN*m"):
+            self.assertEqual([s[0] for s in chat.slips({"M": sent}, ask)], ["M"], sent)
+        for sent in ({"M": "54 kN*m"}, {"M": "54000 N*m"}, {"L": "600 cm"}, {"allowable_sigma": "12 N/mm^2"}, {"E": "200 GPa"}, {"M": "27 kN*m"}, {"x": "0 m"}, {"n": 3}):
+            self.assertEqual(chat.slips(sent, ask), [], sent)
+
+
 class LiveChat(Base):
+    def test_a_moment_a_thousand_times_larger_never_reaches_the_engine_unseen(self):
+        ask = "Viga rectangular de 0.2 m por 0.4 m con momento de 54 kN·m y esfuerzo admisible de 12 MPa. ¿Resiste?"
+        send = lambda m: [chunk(calls=[call("ptah_calc", {"calc": "member_stress", "inputs": {**SECTION, "M": m}})]), chunk(finish="tool_calls")]
+        fake = self.model([send("54000 kN*m"), send("54 kN*m"), [chunk("La sección resiste."), chunk(finish="stop")]])
+        final = dict(sse(self.http.post("/api/chat", json={"messages": [{"role": "user", "content": ask}]}, headers={**self.operator(), **SID}).text))["final"]
+        self.assertEqual([round(c["result"]["outputs"]["sigma_max_abs"]["value"], 3) for c in final["cards"]], [10.125])
+        self.assertIn("the user wrote 54 kN·m, not 54000 kN*m", str(fake.requests[1]["messages"]))
+
     def test_a_turned_section_is_put_upright_and_said(self):
         ask = "Viga rectangular de 0.2 m por 0.4 m con momento de 54 kN·m y esfuerzo admisible de 12 MPa. ¿Resiste?"
         turned = {**SECTION, "section": {"shape": "rectangle", "b": "0.4 m", "h": "0.2 m"}}
