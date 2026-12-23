@@ -924,3 +924,5 @@ Contradice al motor: {0} => It contradicts the engine: {0}
 La redacción del modelo contradecía el cálculo, así que se muestra el resultado del motor. => The model's wording contradicted the calculation, so the result of the engine is shown.
 Comparado con el límite indicado: cumple => Compared with the limit given: it complies
 Comparado con el límite indicado: no cumple => Compared with the limit given: it does not comply
+Pide el cálculo del motor => Asks for the engine's calculation
+La conclusión sobre resistencia no tiene un cálculo del motor que la respalde => The conclusion on strength has no engine calculation behind it

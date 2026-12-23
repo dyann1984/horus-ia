@@ -644,6 +644,14 @@ def _point(m) -> str:
     return "".join(parts) if len(parts[1]) == 3 and parts[0] != "0" else ".".join(parts)
 
 
+def decimal_points(text: str) -> str:
+    """LaTeX decimal commas as points: 10{,}125 beside 0{,}2 is 10.125, not ten thousand. In English a comma before three digits groups them."""
+    groups = re.findall(r"(\d+)\s*\{,\}\s*(\d+)", text)
+    if not groups or (i18n.lang() == "en" and all(len(b) == 3 and a != "0" for a, b in groups)):
+        return text
+    return re.sub(r"(\d)\s*\{,\}\s*(\d)", r"\1.\2", text)
+
+
 def _plain(source: str) -> str:
     if "\\" in source:
         source = re.sub(r"\\[dt]?frac\s*\{\\(?:text|mathrm)\{([^{}]+)\}\}\s*\{\\(?:text|mathrm)\{([^{}]+)\}((?:\^\{?\d\}?)?)\}", r"\1/\2\3", source)
@@ -806,6 +814,7 @@ def contradicted(text: str, cards: list, contents: list, given: str) -> list[str
     return [shown for shown, _, d in _quantities(_plain(text)) if shown in loose and d in kinds]
 
 
+LIMIT = re.compile(r"admisible|permisible|fluencia|allowable|permissible|yield|\bf[yc]\b", re.I)
 DECIMAL = re.compile(r"(?<![\w.])-?\d+\.(\d+)(?![\w.]*\d)")
 
 
@@ -1074,8 +1083,18 @@ async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str
                             f"Calculated values: {json.dumps(facts, ensure_ascii=False)}. Write the complete corrected answer copying these values, with no "
                             "other arithmetic. Do not mention this correction request."})
             text = await harness.agent(session, history, tools, until=15, final=True) or text
+        verdicts = [w["text"] for w in claims.review(text or "", [], said, tools.sources)[1] if w["kind"] == "strength"] if not tools.cards and LIMIT.search(tools.given) else []
+        if verdicts and session.time_left() > 25:  # a verdict on strength with a limit given, and the engine was never asked
+            trace.end_turn()
+            trace.step("AEGIS", "verify", "Pide el cálculo del motor", WARN, "La conclusión sobre resistencia no tiene un cálculo del motor que la respalde")
+            history.append({"role": "user", "content": "Your conclusion on strength needs a calculation of the engine that compares the result with the limit the user gave. Call ptah_calc now "
+                            "(member_stress for a section, with allowable_sigma), with the values and units as the user wrote them, and then write the complete answer "
+                            f"in {tongue} with its results. Do not mention this request."})
+            must.append(True)
+            text = await harness.agent(session, history, tools, until=15, final=True) or text
+        text = decimal_points(text or "")
         about_a_function = any(c["roots"] or c["extrema"] for c in tools.curves) and not tools.cards and not tools.sheets
-        loose = [] if priced_job or not tools.cards else grounding(text or "", tools.contents, said)["untraced"]
+        loose = [] if priced_job or not (tools.cards or tools.sheets) else grounding(text or "", tools.contents, said)["untraced"]
         if loose and session.time_left() > 25:  # a sum made in the head beside a real calculation: one correction, with its values
             trace.end_turn()
             trace.step("AMUN", "verify", "Pide corregir valores", WARN, "No coinciden con el cálculo: " + ", ".join(loose[:6]), {"untraced": loose})
@@ -1105,7 +1124,7 @@ async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str
         _sink.reset(token)
         _must.reset(forced)
     trace.end_turn()
-    text = text or session.final_message
+    text = decimal_points(text or session.final_message or "")
     if not (text or "").strip() and (tools.cards or tools.sheets):
         text, unfinished = i18n.tr_lines(facts_of(tools.cards, tools.sheets)), "empty"
     said = "\n".join([m["content"] for m in messages if m["role"] == "user"] + [str(h.get("text") or "") for h in tools.sources])

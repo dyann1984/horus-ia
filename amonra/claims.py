@@ -30,6 +30,12 @@ OPEN = re.compile(r"\bno (?:se )?(?:puede|puedo|es posible|permite|implica|signi
                   r"\bfaltan?\b|\bhace[n]? falta\b|\bpara (?:saber|comprobar|verificar|confirmar|determinar|certificar|evaluar)\b|\b(?:debe|deber[ií]a|debes|conviene|necesita|requiere|hay que)\b|\bsi (?:la|el|los|las|se)\b|\?|¿|"
                   r"\bcannot\b|\bcan't\b|\bnot (?:possible|enough|been|checked|verified|assessed)\b|\bmissing\b|\bto (?:check|verify|confirm|know|assess|determine)\b|\b(?:must|should|needs?|requires?|if|whether|unless|does not (?:mean|prove|imply|show))\b", re.I)
 FIRM = re.compile(r"\bno (?:requiere|necesita) refuerzo", re.I)
+# a rule said to come from a code that nobody names: "the standard sets no shear limit"
+_CODE = (r"(?:la\s+(?:norma(?:tiva)?|reglamentaci[oó]n)|las\s+normas|el\s+(?:reglamento|c[oó]digo)|the\s+(?:applicable\s+|relevant\s+)?(?:(?:design|building|structural)\s+)?(?:codes?|standards?|regulations?))"
+         r"(?:\s+(?:aplicables?|vigentes?|t[eé]cnicas?|de\s+(?:dise[nñ]o|construcci[oó]n)))?")
+RULED = re.compile(rf"(?<!que )(?<!si )(?<!that )(?<!if )(?<!what )\b{_CODE}\s+(?:no\s+|does\s+not\s+|do\s+not\s+)?(?:establece|exige|permite|requiere|pide|fija|impone|limita|define|especifica|indica|admite|proh[ií]be|"
+                   r"sets?|requires?|allows?|permits?|specif(?:y|ies)|states?|limits?|defines?|imposes?|prescribes?|demands?)n?\b", re.I)
+BYCODE = re.compile(rf"\b(?:seg[uú]n|conforme\s+a|de\s+acuerdo\s+(?:con|a)|cumplen?\s+(?:con\s+)?|according\s+to|as\s+per|in\s+accordance\s+with|compl(?:y|ies)\s+with|meets?|satisf(?:y|ies))\s*{_CODE}(?!\w)", re.I)
 STATICS = re.compile(r"equilibri|condici[oó]n(?:es)? de (?:contorno|borde|apoyo)|boundary condition|dimensional", re.I)  # "the solution satisfies equilibrium" is a checked fact
 
 STRENGTH = {"beam", "truss2d", "equilibrium", "section_properties", "member_stress"}
@@ -91,6 +97,8 @@ def _problem(piece: str, known: set[str], names: str, limits: dict, quoted: bool
     for m in NAMED.finditer(piece):
         if m.group(0).lower() not in names:
             return "norm"
+    if not known and not quoted and RULED.search(piece):
+        return "norm"
     if LOOPS.search(piece):
         return "method"
     if quoted or OPEN.search(piece) and not FIRM.search(piece) or STATICS.search(piece):
@@ -99,8 +107,9 @@ def _problem(piece: str, known: set[str], names: str, limits: dict, quoted: bool
         return None if "FAIL" in limits.values() else "strength"
     if HOLDS.search(piece):
         strong = {k: v for k, v in limits.items() if "deflection" not in k or re.search(r"flecha|deflexi|deflection|servicio|serviceab", piece, re.I)}
-        return None if strong and set(strong.values()) == {"PASS"} else "strength"
-    return None
+        if not strong or set(strong.values()) != {"PASS"}:
+            return "strength"
+    return "norm" if not known and BYCODE.search(piece) else None
 
 
 def review(text: str, cards: list, given: str, sources: list = ()) -> tuple[str, list[dict]]:

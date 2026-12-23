@@ -3,12 +3,13 @@ and a beam declared safe without section or material."""
 import json
 import re
 import unittest
+import unittest.mock
 
 try:
     from test_amonra import SID, Base, call, chunk, sse
 except ImportError:
     raise unittest.SkipTest("requirements-api.txt is not installed") from None
-from amonra import chat, claims, engine, section
+from amonra import chat, claims, engine, i18n, section
 
 BEAM = {"L": "6 m", "supports": [{"x": "0 m", "type": "pin"}, {"x": "6 m", "type": "roller"}], "loads": [{"type": "udl", "w": "12 kN/m"}]}
 ASK = "Viga simple de 6 m con carga uniforme de 12 kN/m. Dame el momento máximo y dime si resiste."
@@ -139,7 +140,40 @@ class Slips(unittest.TestCase):
             self.assertEqual(chat.slips(sent, ask), [], sent)
 
 
+class UnnamedCodes(unittest.TestCase):
+    def test_a_rule_of_a_code_that_nobody_names_is_withheld(self):
+        cards = [{"calc": "member_stress", **engine.calculate("member_stress", SECTION), "request": {}}]
+        for said in ("La norma no establece un límite de corte para esta carga, por lo que la viga pasa.", "El reglamento exige un factor de 1.5.", "The building code requires a larger section.",
+                     "La viga cumple con la norma.", "The design complies with the applicable code.", "According to the standard, this is a safe value."):
+            text, found = claims.review(said, cards, "Viga de 0.2 m por 0.4 m")
+            self.assertEqual((text, [f["kind"] for f in found]), ("", ["norm"]), said)
+        for said in ("La revisión completa debe hacerse según la norma aplicable.", "No se usó ninguna norma.", "Comprueba el límite que la norma exige en tu país.",
+                     "A full check must be done according to the applicable code.", "Indica la norma que quieres usar."):
+            self.assertEqual(claims.review(said, cards, "Viga de 0.2 m por 0.4 m"), (said, []), said)
+        self.assertEqual(claims.review("La norma exige ese recubrimiento.", cards, "Usa ACI 318-19")[1], [])
+
+
+class Commas(unittest.TestCase):
+    def test_a_latex_decimal_comma_is_a_point(self):
+        self.assertEqual(chat.decimal_points(r"$h = 0{,}4$ y $\sigma = 10{,}125\ \text{MPa}$"), r"$h = 0.4$ y $\sigma = 10.125\ \text{MPa}$")
+        self.assertEqual(chat.decimal_points("10{,}125 N"), "10.125 N")
+        with unittest.mock.patch.object(i18n, "lang", return_value="en"):
+            self.assertEqual(chat.decimal_points("10{,}125 N"), "10{,}125 N")  # thousands
+            self.assertEqual(chat.decimal_points("0{,}4 m, 10{,}125 MPa"), "0.4 m, 10.125 MPa")
+
+
 class LiveChat(Base):
+    def test_a_verdict_on_strength_is_calculated_by_the_engine(self):
+        """Live reply: "resiste", right but worked out in a sheet, so it was withheld from the reader."""
+        ask = "Viga rectangular de 0.2 m por 0.4 m con momento de 54 kN·m y esfuerzo admisible de 12 MPa. ¿Resiste?"
+        sheet = {"values": {"M": "54 kN*m", "b": "0.2 m", "h": "0.4 m"}, "steps": [{"name": "sigma", "expr": "6*M/(b*h^2)", "unit": "MPa"}]}
+        said = "El esfuerzo es 10.125 MPa. La viga resiste."
+        fake = self.model([[chunk(calls=[call("worksheet", sheet)]), chunk(finish="tool_calls")], [chunk(said), chunk(finish="stop")],
+                           [chunk(calls=[call("ptah_calc", {"calc": "member_stress", "inputs": SECTION})]), chunk(finish="tool_calls")], [chunk(said), chunk(finish="stop")]])
+        final = dict(sse(self.http.post("/api/chat", json={"messages": [{"role": "user", "content": ask}]}, headers={**self.operator(), **SID}).text))["final"]
+        self.assertEqual((len(fake.requests), final["withheld"], [c["calc"] for c in final["cards"]]), (4, [], ["member_stress"]))
+        self.assertIn("La viga resiste", final["text"])
+
     def test_a_sum_made_in_the_head_never_replaces_the_engine(self):
         """Live reply: 12.7 MPa worked out in the prose beside an engine result of 10.125 MPa."""
         ask = "A 0.2 m by 0.4 m rectangular beam has a moment of 54 kN*m and an allowable stress of 12 MPa. Does it resist?"
