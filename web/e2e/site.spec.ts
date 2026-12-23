@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /** Everything here talks to the real API and the real engine: no response is mocked, except where a test cuts the network. */
-const PAGES = ["/", "/spaces", "/spaces/engineering", "/spaces/math", "/spaces/evaluation", "/spaces/reports", "/network", "/command-center", "/lab", "/arena", "/admin"];
+const PAGES = ["/", "/consulta", "/projects", "/projects/new", "/scenarios", "/spaces", "/spaces/engineering", "/spaces/math", "/spaces/evaluation", "/spaces/reports", "/network", "/command-center", "/lab", "/arena", "/admin"];
 const shots = process.env.SHOTS;
 const BEAM = "Una viga simplemente apoyada de 6 m lleva 12 kN/m. ¿Cuál es el momento máximo?";
 
@@ -26,7 +26,7 @@ for (const path of PAGES)
   });
 
 test("a beam written in words is solved, checked, kept and exported", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/consulta");
   await ask(page, BEAM);
   const reply = page.getByRole("article", { name: "Respuesta de HORUS" });
   await expect(reply.getByText("54 kN·m").first()).toBeVisible({ timeout: 30_000 });
@@ -52,7 +52,7 @@ test("a beam written in words is solved, checked, kept and exported", async ({ p
 });
 
 test("a function is drawn in the conversation", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/consulta");
   await ask(page, "Grafica x^2 - 4 entre -5 y 5");
   await expect(page.getByRole("img", { name: /Gráfica de x\^2 - 4/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("-2; 2")).toBeVisible();
@@ -60,7 +60,7 @@ test("a function is drawn in the conversation", async ({ page }, info) => {
 });
 
 test("a problem HORUS cannot read gets the calculator that fits, inside the reply", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/consulta");
   await ask(page, "Caída de tensión de un alimentador trifásico de 400 V");
   await page.getByRole("button", { name: "Caída de tensión", exact: true }).click();
   // the form is empty: HORUS never answers a real problem with example data
@@ -76,7 +76,7 @@ test("a problem HORUS cannot read gets the calculator that fits, inside the repl
 });
 
 test("specialists can be chosen by hand", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/consulta");
   await page.getByRole("button", { name: /Automático/ }).click();
   await page.getByText("MIDAS", { exact: true }).last().click();
   await expect(page.getByRole("button", { name: /1 elegido/ })).toBeVisible();
@@ -84,11 +84,12 @@ test("specialists can be chosen by hand", async ({ page }, info) => {
   await ask(page, "Analiza el costo de una viga");
   await expect(page.getByText("Sin cálculo que comprobar todavía.")).toBeVisible({ timeout: 30_000 });
   await page.goto("/network");
+  await page.getByRole("tab", { name: "Trabajo en consultas" }).click();
   await expect(page.getByText("Toma tu selección")).toBeVisible({ timeout: 30_000 });
 });
 
 test("an attached document is searched and cited", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/consulta");
   await page.locator("#chat-files").setInputFiles({ name: "memoria.txt", mimeType: "text/plain", buffer: Buffer.from("La viga V-1 tiene una luz de 6 m.\nSe aplica ASTM A992.") });
   await ask(page, "¿Cuál es la luz de la viga V-1?");
   await expect(page.getByText(/memoria\.txt, líneas/).first()).toBeVisible({ timeout: 30_000 });
@@ -97,6 +98,7 @@ test("an attached document is searched and cited", async ({ page }, info) => {
 
 test("the network runs a problem and repeats its recorded events", async ({ page }, info) => {
   await page.goto("/network");
+  await page.getByRole("tab", { name: "Trabajo en consultas" }).click();
   await page.getByLabel("Problema para la red").fill(BEAM);
   await page.getByRole("button", { name: "Ejecutar", exact: true }).click();
   await expect(page.getByText("Rastrea las cantidades")).toBeVisible({ timeout: 30_000 });
@@ -234,7 +236,7 @@ test("admin stays closed without the operator token", async ({ page }) => {
 });
 
 test("a lost connection is explained in the conversation and can be retried", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/consulta");
   await page.route("**/api/chat", (r) => r.abort());
   await ask(page, BEAM);
   await expect(page.getByText("No hay conexión con el motor")).toBeVisible();
