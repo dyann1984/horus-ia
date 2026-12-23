@@ -11,8 +11,11 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("HORUS_RA_DATA", tempfile.mkdtemp())
+try:
+    from fastapi.testclient import TestClient
+except ImportError:  # the PLE entry's environment has no web dependencies
+    raise unittest.SkipTest("requirements-api.txt is not installed") from None
 import api.index  # noqa: E402,F401  # pylint: disable=wrong-import-position,unused-import
-from fastapi.testclient import TestClient  # noqa: E402  # pylint: disable=wrong-import-position
 
 from amonra import app as service, chat, i18n, reader, report  # noqa: E402  # pylint: disable=wrong-import-position
 from amonra.project import brief, files  # noqa: E402  # pylint: disable=wrong-import-position
