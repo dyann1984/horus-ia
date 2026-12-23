@@ -1,5 +1,6 @@
 "use client";
 
+import { locale } from "@/i18n/core";
 import { useEffect, useState } from "react";
 import { getOptions, mxn, type Options, type Origin, type Spec } from "@/lib/projects";
 
@@ -47,7 +48,7 @@ function Num({ id, f, value, put, tag, hot }: { id: string; f: Options["fields"]
       <label htmlFor={`f-${id}`} className="mb-1 block">{f.label}{f.unit && `, ${f.unit}`}{tag}</label>
       <input id={`f-${id}`} className={`field ${hot && value === null ? "!border-gold-mark" : ""}`} inputMode="decimal" value={text} placeholder={f.default === null ? "Opcional" : String(f.default)} aria-invalid={bad} aria-describedby={bad ? `e-${id}` : undefined}
         onChange={(e) => { setText(e.target.value); const v = Number(e.target.value.replace(/,(?=\d{3}\b)/g, "").replace(",", ".")); put(e.target.value.trim() === "" ? f.default : Number.isFinite(v) ? v : f.default); }} />
-      {bad && <p id={`e-${id}`} className="mt-1 text-[0.92rem] text-fail">De {f.min.toLocaleString("es-MX")} a {f.max.toLocaleString("es-MX")}{f.whole ? ", entero" : ""}.</p>}
+      {bad && <p id={`e-${id}`} className="mt-1 text-[0.92rem] text-fail">De {f.min.toLocaleString(locale())} a {f.max.toLocaleString(locale())}{f.whole ? ", entero" : ""}.</p>}
     </div>
   );
 }

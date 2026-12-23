@@ -73,6 +73,19 @@ function Worksheet({ h }: { h: Sheet }) {
   );
 }
 
+const WHY = { norm: "Norma sin respaldo", method: "Dato del método", strength: "Conclusión sin comprobar" };
+
+/** What HORUS took out of the model's text because nothing supports it. It stays readable, apart from the answer. */
+function Withheld({ list }: { list: NonNullable<Answer["withheld"]> }) {
+  return (
+    <details className="border-l-2 border-gold-mark pl-3">
+      <summary className="min-h-9 py-1 font-semibold">Corregido y retirado por HORUS ({list.length})</summary>
+      <p className="py-1 text-ash">HORUS quitó de esta respuesta lo que ningún cálculo ni documento respalda.</p>
+      <ul className="space-y-1.5 pb-2 text-[0.95rem]">{list.map((w, i) => <li key={i}><b className="font-semibold">{WHY[w.kind]}</b>: <s translate="no" className="text-ash">{w.text}</s>{w.value && <> <span>{`Corregido a ${w.value}`}</span></>}</li>)}</ul>
+    </details>
+  );
+}
+
 export function Reply({ t, talk, turn, again }: { t: Turn; talk: string; turn: number; again: () => void }) {
   const a = t.answer, [copied, setCopied] = useState(false), now = t.steps.at(-1);
   const total = t.steps.reduce((n, s) => n + (s.ms ?? 0), 0), check = a && checked(a);
@@ -92,11 +105,12 @@ export function Reply({ t, talk, turn, again }: { t: Turn; talk: string; turn: n
         <section>
           <h3 className="mb-2">Fuentes</h3>
           <ul className="space-y-1">{a.sources.map((h, i) => (
-            <li key={i}><details className="border-l-2 border-gold-mark pl-3"><summary className="min-h-9 py-1 [overflow-wrap:anywhere]">{h.path}, líneas {h.lines}</summary>
-              <p className="whitespace-pre-wrap py-2 text-ash [overflow-wrap:anywhere]">{h.text}</p><p className="pb-2 text-[0.9rem] text-ash">Huella SHA-256: {h.sha256_12}</p></details></li>
+            <li key={i}><details className="border-l-2 border-gold-mark pl-3"><summary className="min-h-9 py-1 [overflow-wrap:anywhere]"><span translate="no">{h.path}</span>, líneas {h.lines}</summary>
+              <p translate="no" className="whitespace-pre-wrap py-2 text-ash [overflow-wrap:anywhere]">{h.text}</p><p className="pb-2 text-[0.9rem] text-ash">Huella SHA-256: {h.sha256_12}</p></details></li>
           ))}</ul>
         </section>
       )}
+      {!!a?.withheld?.length && <Withheld list={a.withheld} />}
       {t.error && <Problem retry={again}>{t.error}</Problem>}
       {a?.note && <p className="text-ash">{a.note} {(a.reason === "needs_access" || a.reason === "allowance") && <button className="underline hover:text-platinum" onClick={openAccess}>Abrir acceso</button>}</p>}
       {a && check && (

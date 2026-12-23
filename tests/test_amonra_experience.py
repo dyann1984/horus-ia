@@ -702,6 +702,14 @@ class Accounts(Base):
         self.assertTrue(new.json()["confirm"])
         self.assertEqual(self.http.post("/api/account/admin", json={"email": "a@b.co", "password": "x" * 12}).status_code, 422)
 
+    def test_the_confirmation_link_comes_back_to_this_site(self):
+        fake, seen = self.turn_on(), []
+        real = fake.__call__
+        with mock.patch.object(accounts, "client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(lambda r: (seen.append(r.url), real(r))[1]))):
+            for origin in ("https://horus-ia-v8.example.app", "http://localhost:3000", "https://evil.example/path?x=1", "javascript:alert(1)", None):
+                self.http.post("/api/account/signup", json={"email": "ana@example.com", "password": "correct-horse"}, headers={"origin": origin} if origin else {})
+        self.assertEqual([u.params.get("redirect_to") for u in seen], ["https://horus-ia-v8.example.app/consulta", "http://localhost:3000/consulta", None, None, None])
+
     def test_an_expired_session_is_renewed(self):
         fake = self.turn_on()
         self.http.cookies.set("horus_at", jwt(sub="u1", exp=1), path="/api")

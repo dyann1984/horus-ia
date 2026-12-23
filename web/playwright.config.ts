@@ -7,7 +7,7 @@ export default defineConfig({
   retries: 0,
   workers: 2,
   reporter: "list",
-  use: { baseURL: process.env.BASE_URL ?? "http://localhost:3000", channel: process.env.PW_CHANNEL, screenshot: "only-on-failure" },
+  use: { locale: "es-MX", baseURL: process.env.BASE_URL ?? "http://localhost:3000", channel: process.env.PW_CHANNEL, screenshot: "only-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL } },
     { name: "phone", use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL, viewport: { width: 360, height: 740 }, hasTouch: true } },

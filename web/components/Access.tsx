@@ -17,6 +17,13 @@ export function useMe() {
   return me.data;
 }
 
+/** The confirmation link of the e-mail comes back here with its result in the address. Its tokens are erased and never used: a link
+ *  somebody else prepared could otherwise sign a person in to an account that is not theirs. */
+export function returning(hash: string): "confirmed" | "expired" | null {
+  const p = new URLSearchParams(hash.replace(/^#/, ""));
+  return p.get("error") || p.get("error_code") ? "expired" : p.get("access_token") ? "confirmed" : null;
+}
+
 function Account() {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState(""), [password, setPassword] = useState(""), [error, setError] = useState(""), [sent, setSent] = useState(false), [busy, setBusy] = useState(false);
@@ -46,6 +53,13 @@ export function AccessDialog() {
   const ref = useRef<HTMLDialogElement>(null), s = useTalks(), me = useMe();
   const status = useApi<Status>("status");
   const [code, setCode] = useState(""), [error, setError] = useState("");
+  const [back, setBack] = useState<"confirmed" | "expired" | null>(null);
+  useEffect(() => {
+    const r = returning(location.hash);
+    if (!r) return;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    setBack(r); ref.current?.showModal();
+  }, []);
   useEffect(() => { const show = () => { if (!ref.current?.open) ref.current?.showModal(); }; window.addEventListener(OPEN, show); return () => window.removeEventListener(OPEN, show); }, []);
   const use = async (e: FormEvent) => {
     e.preventDefault(); setError(""); setToken(code.trim());
@@ -67,6 +81,7 @@ export function AccessDialog() {
       </p>
       <section className="space-y-3">
         <h3>Cuenta</h3>
+        {back && !s.user && <p role="status" className={back === "confirmed" ? "text-gold" : "text-fail"}>{back === "confirmed" ? "Tu correo está confirmado. Entra con tu contraseña." : "El enlace no es válido o ya caducó. Entra con tu cuenta o crea una para recibir otro."}</p>}
         {!s.accounts ? <p className="text-ash">Las cuentas aún no están activas en este servidor. Tus conversaciones se guardan en este navegador.</p>
           : s.user ? <div className="flex flex-wrap items-center justify-between gap-3"><p>{s.user}</p><button className="btn" onClick={() => leave().then(() => window.dispatchEvent(new Event(CHANGED)), (e: Error) => setError(e.message))}>Salir</button></div>
           : <Account />}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Areas } from "@/components/Areas";
+import { Heading, Section } from "@/components/Language";
 import { SpaceList } from "@/components/Spaces";
 
 export const metadata: Metadata = { title: "Especialidades" };
@@ -7,11 +8,9 @@ export const metadata: Metadata = { title: "Especialidades" };
 export default function Page() {
   return (
     <div className="page">
-      <h1>Especialidades</h1>
-      <p className="mt-2 max-w-[62ch] text-ash">Lo que cada área resuelve hoy y lo que sigue en desarrollo.</p>
+      <Heading note="Lo que cada área resuelve hoy y lo que sigue en desarrollo.">Especialidades</Heading>
       <Areas />
-      <h2 className="mt-14 !text-2xl">Módulos de consulta</h2>
-      <p className="mt-2 max-w-[62ch] text-ash">Para problemas puntuales, fuera de un proyecto.</p>
+      <Section className="mt-14" note="Para problemas puntuales, fuera de un proyecto.">Módulos de consulta</Section>
       <SpaceList />
     </div>
   );

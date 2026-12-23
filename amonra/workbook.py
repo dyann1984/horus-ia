@@ -12,6 +12,7 @@ import xlsxwriter
 from xlsxwriter.utility import xl_rowcol_to_cell
 
 from amonra import apu
+from amonra.i18n import lang, tr
 from anubis import formula as fx
 
 BANNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand", "banner.png")
@@ -34,6 +35,7 @@ class Book:
         self.money = money_format(currency)
 
     def sheet(self, name: str, title: str, widths, subtitle: str = "", landscape: bool = False) -> str:
+        name = tr(name)[:31]
         self.cells[name] = {}
         self.setup[name] = {"widths": widths, "landscape": landscape, "checks": [], "area": None}
         self.put(name, 5, 0, title, "title")
@@ -44,7 +46,7 @@ class Book:
     def put(self, name: str, row: int, col: int, value, style: str = "text") -> str:
         """row counts from 1, col from 0. Text that starts with '=' is a formula only when it comes as Formula."""
         ref = f"{fx.col_letters(col + 1)}{row}"
-        self.cells[name][ref] = {"v": None if isinstance(value, Formula) else value, "f": str(value) if isinstance(value, Formula) else None, "s": style, "at": (row - 1, col)}
+        self.cells[name][ref] = {"v": None if isinstance(value, Formula) else tr(value), "f": str(value) if isinstance(value, Formula) else None, "s": style, "at": (row - 1, col)}
         return ref
 
     def line(self, name: str, row: int, values, styles) -> None:
@@ -73,7 +75,7 @@ class Book:
         self.evaluate()
         buf = io.BytesIO()
         wb = xlsxwriter.Workbook(buf, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False, "nan_inf_to_errors": False})
-        wb.set_properties({"title": title[:200], "author": "HORUS IA", "company": "ANURYX SYSTEMS", "comments": "Generado y verificado por HORUS IA"})
+        wb.set_properties({"title": tr(title)[:200], "author": "HORUS IA", "company": "ANURYX SYSTEMS", "comments": tr("Generado y verificado por HORUS IA")})
         wb.set_calc_mode("auto")
         base = {"font_name": "Calibri", "font_size": 11, "valign": "vcenter"}
         edit = {"bg_color": PALE, "font_color": BLUE, "border": 1, "border_color": LINE}
@@ -102,9 +104,9 @@ class Book:
             if conf["area"]:
                 ws.print_area(0, 0, *conf["area"])
             ws.set_margins(0.5, 0.5, 0.6, 0.7)
-            ws.set_footer("&L&9HORUS IA · ANURYX SYSTEMS&C&9&A&R&9Página &P de &N")
+            ws.set_footer("&L&9HORUS IA · ANURYX SYSTEMS&C&9&A&R&9" + ("Page &P of &N" if lang() == "en" else "Página &P de &N"))
             ws.insert_image(0, 0, BANNER, {"x_scale": 0.30, "y_scale": 0.30, "description": "HORUS IA, ANURYX SYSTEMS", "object_position": 3})
-            ws.set_tab_color(GOLD if name.startswith("Datos") else NAVY)
+            ws.set_tab_color(GOLD if name.startswith(tr("Datos")) else NAVY)
             for (r1, c1, r2, c2), rule_ in conf["checks"]:
                 ws.data_validation(r1, c1, r2, c2, rule_)
             for cell in cells.values():
@@ -131,10 +133,10 @@ def bar_chart(wb, title: str, series: list, number: str, size=(760, 330), legend
     """Horizontal bars, one colour per series: the length carries the amount and the label its value."""
     chart = wb.add_chart({"type": "bar"})
     for s in series:
-        chart.add_series({"name": s["name"], "categories": s["categories"], "values": s["values"], "fill": {"color": s.get("color", NAVY)}, "border": {"none": True},
+        chart.add_series({"name": tr(s["name"]), "categories": s["categories"], "values": s["values"], "fill": {"color": s.get("color", NAVY)}, "border": {"none": True},
                           "gap": 55, "overlap": 100 if len(series) > 1 else 0,
                           **({"data_labels": {"value": True, "num_format": number, "font": {"name": "Calibri", "size": 9, "color": "#333333"}}} if len(series) == 1 else {})})
-    chart.set_title({"name": title, "overlay": False, "name_font": {"name": "Calibri", "size": 13, "bold": True, "color": NAVY}})
+    chart.set_title({"name": tr(title), "overlay": False, "name_font": {"name": "Calibri", "size": 13, "bold": True, "color": NAVY}})
     chart.set_y_axis({"reverse": True, "num_font": {"name": "Calibri", "size": 10}, "line": {"color": LINE}, "major_tick_mark": "none", "label_position": "low"})
     chart.set_x_axis({"num_format": number, "num_font": {"name": "Calibri", "size": 9, "color": GREY}, "major_gridlines": {"visible": True, "line": {"color": "#E6E9EF", "width": 0.75}},
                       "line": {"none": True}, "label_position": "high"})
@@ -146,8 +148,8 @@ def bar_chart(wb, title: str, series: list, number: str, size=(760, 330), legend
 
 def add_apu(book: Book, m: dict, study: dict, checks: list, origin, tag: str = "", gates=()) -> dict:
     """The six sheets of a unit price. Returns where each figure is, so the caller can compare it with PTAH."""
-    u, cur = m["unit"], m["currency"] or "la moneda de la consulta"
-    names = {k: f"{k}{tag}" for k in ("Presupuesto", "Datos", "Matriz APU", "Sensibilidad", "Gráficas", "Verificación")}
+    u, cur = m["unit"], m["currency"] or tr("la moneda de la consulta")
+    names = {k: f"{tr(k)}{tag}" for k in ("Presupuesto", "Datos", "Matriz APU", "Sensibilidad", "Gráficas", "Verificación")}
     P, D, M, S, G, V = names.values()
     at = lambda sheet, ref: f"'{sheet}'!{ref}"
     F = Formula
@@ -178,7 +180,7 @@ def add_apu(book: Book, m: dict, study: dict, checks: list, origin, tag: str = "
         book.line(D, n, [label, value, unit, "", "", source], ["text", style, "text", "text", "text", "text"])
         ref[key] = at(D, f"$B${n}")
         rule = {"validate": "list", "source": [0, 1]} if key == "round" else {"validate": "decimal", "criteria": ">" if key in ("yield", "quantity", "wage", "hours") else ">=", "value": 0,
-                "error_title": "Dato no válido", "error_message": "Escribe un número " + ("mayor que cero." if key in ("yield", "quantity", "wage", "hours") else "de cero en adelante.")}
+                "error_title": tr("Dato no válido"), "error_message": tr("Escribe un número " + ("mayor que cero." if key in ("yield", "quantity", "wage", "hours") else "de cero en adelante."))}
         book.setup[D]["checks"].append(((n - 1, 1, n - 1, 1), rule))
     row += len(params) + 3
     where: dict[str, list] = {}
@@ -251,7 +253,7 @@ def add_apu(book: Book, m: dict, study: dict, checks: list, origin, tag: str = "
     last = n - 1
     book.line(P, n, ["Subtotal sin IVA", F("=B9"), F("=ROUND(B9*B10,2)"), F(f"=SUM(D{first}:D{last})")], ["total", "totalm", "totalm", "totalp"])
     book.line(P, n + 1, ["IVA", F(f"={ref['vat']}"), F(f"=ROUND(C{n}*B{n + 1},2)"), ""], ["text", "pct", "money", "text"])
-    book.line(P, n + 2, [F(f'=IF({ref["vat"]}=0,"PRESUPUESTO TOTAL SIN IVA (tasa no indicada o cero)","PRESUPUESTO TOTAL CON IVA")'), "", F(f"=C{n}+C{n + 1}"), ""], ["grand", "grand", "grandm", "grand"])
+    book.line(P, n + 2, [F(f'=IF({ref["vat"]}=0,"{tr("PRESUPUESTO TOTAL SIN IVA (tasa no indicada o cero)")}","{tr("PRESUPUESTO TOTAL CON IVA")}")'), "", F(f"=C{n}+C{n + 1}"), ""], ["grand", "grand", "grandm", "grand"])
     out = {"sheets": {k: v for k, v in names.items()}, "direct": (M, f"E{direct}"), "unit_price": (M, unit_price), "subtotal": (P, f"C{n}"), "vat": (P, f"C{n + 1}"), "total": (P, f"C{n + 2}"), "rubros": (first, last), "ref": ref, "rows": where}
     book.put(P, n + 3, 0, "Los rubros se muestran a centavos y el subtotal se redondea una sola vez, por eso su suma puede diferir en un centavo.", "note")
     n += 5
@@ -306,7 +308,7 @@ def add_apu(book: Book, m: dict, study: dict, checks: list, origin, tag: str = "
     q = m["quantity"] or 1
     for n, (label, key, value) in enumerate((("Costo directo", "direct", m["cost"]["direct"]), ("Precio unitario sin IVA", "unit_price", m["cost"]["unit_price_before_tax"]),
                                              ("Presupuesto sin IVA", "subtotal", round(m["cost"]["unit_price_before_tax"] * q + 1e-9, 2))), 9):
-        book.line(V, n, [label, F(f"={at(*out[key])}"), value, F(f"=B{n}-C{n}"), F(f'=IF(ABS(D{n})<0.005,"Coincide","Datos modificados")')], ["text", "money", "money", "dmoney", "ok"])
+        book.line(V, n, [label, F(f"={at(*out[key])}"), value, F(f"=B{n}-C{n}"), F(f'=IF(ABS(D{n})<0.005,"{tr("Coincide")}","{tr("Datos modificados")}")')], ["text", "money", "money", "dmoney", "ok"])
     n = 13
     if checks:
         book.line(V, n, ["Integridad del documento", "Módulo", "Resultado", "", ""], "head")

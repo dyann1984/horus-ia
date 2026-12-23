@@ -44,7 +44,7 @@ export function NetworkView() {
             <div className="flex flex-wrap items-center gap-2 px-1">
               <label htmlFor="run" className="sr-only">Ejecución</label>
               <select id="run" className="field !w-auto min-w-0 flex-1 basis-56" value={run.key} onChange={(e) => { setPicked(e.target.value); setUpto(null); }}>
-                {runs.map((r) => <option key={r.key} value={r.key}>{r.question.slice(0, 90)}</option>)}
+                {runs.map((r) => <option key={r.key} value={r.key} translate="no">{r.question.slice(0, 90)}</option>)}
               </select>
               <button className="btn" disabled={run.turn.live || upto !== null || !all.length} onClick={() => setUpto(0)}><Icon name="play" />{upto === null ? "Repetir" : "Repitiendo…"}</button>
               <button className="btn" onClick={() => { void openTalk(run.talk); router.push("/consulta"); }}>Abrir conversación</button>

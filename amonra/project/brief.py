@@ -1,4 +1,4 @@
-"""Reads what somebody asks for in Spanish and turns it into a specification. No model: what is not written is not invented.
+"""Reads what somebody asks for in Spanish or English and turns it into a specification. No model: what is not written is not invented.
 
 Each requirement keeps its origin: "texto" (read in the request), "tuyo" (edited later) or "supuesto" (proposed by HORUS).
 """
@@ -8,6 +8,7 @@ import datetime as dt
 import re
 import unicodedata
 
+from amonra import english, i18n
 from amonra.project import prices
 
 # key: (label, unit, default, low, high, question). A question is asked when the request does not say it.
@@ -77,7 +78,7 @@ def _area(t: str) -> float | None:
         land, house = ([x.start() for x in re.finditer(p, before)] for p in (LAND, BUILT))
         if re.match(rf"\s*(?:de |del )?{LAND}", after):
             continue
-        said = re.match(r"\s*(?:de |ya )?(?:constru|habitable)", after)
+        said = re.match(r"\s*(?:de |ya )?(?:constru|habitable|vivienda\b|casa\b)", after)
         if not said and land and (not house or land[-1] > house[-1]):
             continue
         (built if said else other).append(number(m.group(1)))
@@ -106,7 +107,7 @@ def _money(t: str) -> float | None:
 
 def read(text: str) -> dict:
     """{key: value} for what the request really says."""
-    t, out = plain(text), {}
+    t, out = english.brief(plain(text)), {}
     out["area"] = _area(t)
     out["levels"] = _first(rf"\b{N}\s*(?:niveles|nivel|plantas?|pisos)\b", t)
     if out["levels"] is None and re.search(r"planta baja y (?:planta )?alta|duplex", t):
@@ -185,7 +186,7 @@ def analyse(text: str) -> dict:
     """The specification proposed for a request, what was read, what is assumed and what should be asked."""
     if len(text.strip()) < 8:
         raise BriefError("Describe el proyecto en una o dos frases.")
-    said, t, notes = read(text), plain(text), []
+    said, t, notes = read(text), english.brief(plain(text)), []
     other = re.search(OTHER, t)
     house = re.search(r"\b(vivienda|casa|hogar|residencia|casa habitacion|duplex)\b", t)
     if other and not house:
@@ -215,6 +216,7 @@ def analyse(text: str) -> dict:
         if "levels" not in kept and spec["area"] > 180:
             spec["levels"] = 2
     spec["name"] = f"Vivienda de {spec['area']:g} m²" + (f", {spec['place']}" if spec["place"] else "")
+    spec["name"] = i18n.tr(spec["name"])
     asked = [{"key": k, "question": q, "label": FIELDS[k][0], "unit": FIELDS[k][1], "proposal": spec[k]} for k, (*_, q) in FIELDS.items() if q and k not in kept]
     if not spec["place"] or spec["place"] == "México":
         asked.append({"key": "place", "question": "¿En qué ciudad o municipio se construirá?", "label": "Ubicación", "unit": "", "proposal": spec["place"]})

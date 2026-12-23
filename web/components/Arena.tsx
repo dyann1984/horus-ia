@@ -1,5 +1,6 @@
 "use client";
 
+import { locale } from "@/i18n/core";
 import { useState } from "react";
 import { api, type BenchResult, type BenchRow, type Evidence, type Run } from "@/lib/api";
 import { duration, num } from "@/lib/format";
@@ -116,7 +117,7 @@ export function Arena() {
             <Scroll label="Pilotos PLE">
               <table className="data min-w-[34rem]">
                 <thead><tr><th scope="col">Versión</th><th scope="col">Fecha</th><th scope="col" className="num">Puntuación</th><th scope="col" className="num">Tokens</th><th scope="col" className="num">Tiempo</th></tr></thead>
-                <tbody>{d.ple_pilots.map((p) => <tr key={p.date}><th scope="row" className="!text-platinum">{p.version}</th><td>{new Date(p.date).toLocaleDateString("es-MX", { dateStyle: "medium" })}</td><td className="num">{p.score.toFixed(1)}</td><td className="num">{num(p.tokens_in + p.tokens_out)}</td><td className="num">{num(Math.round(p.seconds / 60))} min</td></tr>)}</tbody>
+                <tbody>{d.ple_pilots.map((p) => <tr key={p.date}><th scope="row" className="!text-platinum">{p.version}</th><td>{new Date(p.date).toLocaleDateString(locale(), { dateStyle: "medium" })}</td><td className="num">{p.score.toFixed(1)}</td><td className="num">{num(p.tokens_in + p.tokens_out)}</td><td className="num">{num(Math.round(p.seconds / 60))} min</td></tr>)}</tbody>
               </table>
             </Scroll>
           </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { language } from "@/i18n/core";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, type Agent, type Metrics, type Provider, type Run, type Status } from "@/lib/api";
@@ -170,7 +171,7 @@ export function Center() {
         <p className="mb-3 text-ash">Las de este navegador.{s.history.durable ? "" : " El servidor gratuito puede reiniciarse y perderlas; tus conversaciones quedan en este navegador."}</p>
         {history.data ? <Runs runs={history.data.runs} cancel={(id) => void api(`jobs/${id}/cancel`, {}).then(history.reload, history.reload)} /> : history.error ? <Problem>{history.error}</Problem> : <Waiting />}
       </section>
-      <p className="flex flex-wrap gap-2"><Link href="/admin" className="btn">Registros y accesos del operador</Link><a href="/api/docs" className="btn">Documentación de la API</a></p>
+      <p className="flex flex-wrap gap-2"><Link href="/admin" className="btn">Registros y accesos del operador</Link><a href={`/api/docs?lang=${language()}`} className="btn">Documentación de la API</a></p>
     </div>
   );
 }

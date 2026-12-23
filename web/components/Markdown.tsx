@@ -1,6 +1,9 @@
+/** @jsxImportSource react */
+// React's own runtime: a reply is already in the language it was asked in, and is not translated again.
 "use client";
 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { t } from "@/i18n/core";
 import { save } from "@/lib/format";
 import { cells, MATH } from "@/lib/math";
 
@@ -24,7 +27,7 @@ function inline(text: string): ReactNode[] {
     if (i % 2) return <Tex key={i} source={s.replace(/^(\$|\\\()|(\$|\\\))$/g, "")} />;
     return <Fragment key={i}>{s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((p, k) =>
       p.startsWith("**") && p.length > 4 ? <strong key={k}>{p.slice(2, -2)}</strong>
-      : p.startsWith("`") && p.length > 2 ? <code key={k}>{p.slice(1, -1)}</code> : <Fragment key={k}>{p.split(/<br\s*\/?>/i).map((t, m) => <Fragment key={m}>{m > 0 && <br />}{t}</Fragment>)}</Fragment>)}</Fragment>;
+      : p.startsWith("`") && p.length > 2 ? <code key={k}>{p.slice(1, -1)}</code> : <Fragment key={k}>{p.split(/<br\s*\/?>/i).map((x, m) => <Fragment key={m}>{m > 0 && <br />}{x}</Fragment>)}</Fragment>)}</Fragment>;
   });
 }
 
@@ -40,7 +43,7 @@ function Table({ rows }: { rows: string[][] }) {
   }) : body;
   return (
     <div>
-      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Tabla">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label={t("Tabla")}>
         <table className="data">
           <thead><tr>{head.map((c, k) => (
             <th key={k} scope="col" aria-sort={by?.col === k ? (by.up ? "ascending" : "descending") : undefined}>
@@ -50,7 +53,7 @@ function Table({ rows }: { rows: string[][] }) {
         </table>
       </div>
       <button type="button" className="mt-1 min-h-9 text-[0.92rem] text-ash underline hover:text-platinum"
-        onClick={() => save("horus-tabla.csv", "\ufeff" + rows.map((r) => r.map((c) => `"${(/^[=+@]/.test(c) ? "'" : "") + c.replaceAll('"', '""')}"`).join(",")).join("\r\n"), "text/csv")}>Descargar tabla</button>
+        onClick={() => save("horus-tabla.csv", "\ufeff" + rows.map((r) => r.map((c) => `"${(/^[=+@]/.test(c) ? "'" : "") + c.replaceAll('"', '""')}"`).join(",")).join("\r\n"), "text/csv")}>{t("Descargar tabla")}</button>
     </div>
   );
 }

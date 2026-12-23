@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Agent, Seal } from "@/lib/api";
+import { t } from "@/i18n/core";
 import { save, when } from "@/lib/format";
 import { advance, day, deliver, difference, dropProject, mxn, qty, runProject, setProgress, useProjects, type Origin, type Project, type Result, type Spec } from "@/lib/projects";
 import { useApi } from "@/lib/useApi";
@@ -52,12 +53,18 @@ function Overview({ p, r, go }: { p: Project; r: Result; go: (t: Tab) => void })
   );
 }
 
+/** The drawing travels in Spanish; its texts are translated when it is shown, like the rest of the page. */
+const said = (svg: string) => svg.replace(/>([^<>]+)<\/(text|title)>/g, (_, s: string, tag: string) => {
+  const plain = s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  return `>${t(plain).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</${tag}>`;
+});
+
 function Drawing({ svg, name }: { svg: string; name: string }) {
   const [zoom, setZoom] = useState(1);
   return (
     <div>
       <div className="mb-3 flex flex-wrap gap-2"><button className="btn btn-small" onClick={() => setZoom(Math.max(1, zoom - 0.75))} disabled={zoom <= 1}>Alejar</button><button className="btn btn-small" onClick={() => setZoom(Math.min(4, zoom + 0.75))} disabled={zoom >= 4}>Acercar</button></div>
-      <div className="overflow-auto border border-seam bg-white" tabIndex={0} role="group" aria-label={name} style={{ maxHeight: "82vh" }}><img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} alt={name} style={{ width: `${zoom * 100}%`, maxWidth: "none" }} /></div>
+      <div className="overflow-auto border border-seam bg-white" tabIndex={0} role="group" aria-label={name} style={{ maxHeight: "82vh" }}><img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(said(svg))}`} alt={name} style={{ width: `${zoom * 100}%`, maxWidth: "none" }} /></div>
     </div>
   );
 }
@@ -144,7 +151,7 @@ const FORMATS: [string, string, string, string][] = [["pdf", "PDF", "Memoria de 
 function FilesTab({ p, r }: { p: Project; r: Result }) {
   const [busy, setBusy] = useState(""), [error, setError] = useState(""), [seal, setSeal] = useState<Seal | null>(null), [version, setVersion] = useState(p.version), [view, setView] = useState("");
   const get = async (f: string, v = version) => { setBusy(f + v); setError(""); setSeal(null); try { setSeal(await deliver(p.id, f, v)); } catch (e) { setError((e as Error).message); } finally { setBusy(""); } };
-  const preview: Record<string, () => string> = { svg: () => r.drawings.plan, gantt: () => r.drawings.gantt, csv: () => ["concepto,unidad,cantidad,precio,importe", ...r.budget.items.slice(0, 12).map((i) => `"${i.text}",${i.unit},${i.quantity},${i.price},${i.amount}`), "…"].join("\n"), json: () => JSON.stringify({ spec: r.spec, summary: r.summary }, null, 2) };
+  const preview: Record<string, () => string> = { svg: () => r.drawings.plan, gantt: () => r.drawings.gantt, csv: () => [["concepto", "unidad", "cantidad", "precio", "importe"].map(t).join(","), ...r.budget.items.slice(0, 12).map((i) => `"${t(i.text)}",${t(i.unit)},${i.quantity},${i.price},${i.amount}`), "…"].join("\n"), json: () => JSON.stringify({ spec: r.spec, summary: r.summary }, null, 2) };
   return (
     <div className="space-y-6">
       <section className="panel p-5 sm:p-6">
@@ -154,7 +161,7 @@ function FilesTab({ p, r }: { p: Project; r: Result }) {
         <ul>{FORMATS.map(([f, ext, name, text]) => (
           <li key={f} className="border-t border-seam py-3.5"><div className="grid items-center gap-x-5 gap-y-2 sm:grid-cols-[4rem_minmax(0,1fr)_auto]"><b className="caps text-gold">{ext}</b><span><b className="font-semibold">{name}</b><span className="block text-ash">{text}</span></span>
             <span className="flex gap-2">{f in preview && version === p.version && <button className="btn btn-small" aria-expanded={view === f} onClick={() => setView(view === f ? "" : f)}>{view === f ? "Ocultar" : "Ver"}</button>}<button className="btn btn-small" disabled={!!busy} onClick={() => get(f)}><Icon name="download" className="size-4" />{busy === f + version ? "Preparando…" : "Descargar"}<span className="sr-only"> {name}</span></button></span></div>
-            {view === f && <div className="mt-4">{f === "svg" || f === "gantt" ? <Drawing svg={preview[f]()} name={name} /> : <pre className="max-h-96 overflow-auto border border-seam bg-obsidian p-4 text-[0.88rem]" tabIndex={0}>{preview[f]()}</pre>}</div>}</li>
+            {view === f && <div className="mt-4">{f === "svg" || f === "gantt" ? <Drawing svg={preview[f]()} name={name} /> : <pre translate="no" className="max-h-96 overflow-auto border border-seam bg-obsidian p-4 text-[0.88rem]" tabIndex={0}>{preview[f]()}</pre>}</div>}</li>
         ))}</ul>
       </section>
       <div className="grid gap-6 xl:grid-cols-2">

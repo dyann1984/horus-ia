@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { t } from "@/i18n/core";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { createProject, dropProject, getProject, runProject, useProjects, type Origin, type Spec } from "@/lib/projects";
@@ -37,7 +38,7 @@ export function NewProject() {
         <textarea id="brief" rows={4} maxLength={6000} required minLength={8} className="field !text-[1.08rem]" value={text} onChange={(e) => setText(e.target.value)} placeholder="Superficie, niveles, recámaras, terreno, ciudad, presupuesto…" />
         <div className="mt-3 flex flex-wrap items-center gap-3"><button className={`btn ${brief?.spec ? "" : "btn-main"}`} disabled={busy || text.trim().length < 8}>{busy && !spec ? "Leyendo…" : brief ? "Leer de nuevo" : "Leer encargo"}</button>
           {!brief && <button type="button" className="btn" onClick={demo.go} disabled={demo.busy}>{demo.busy ? "Calculando…" : "Ver el proyecto demostrativo"}</button>}</div>
-        {!brief && <ul className="mt-7 border-t border-seam">{EXAMPLES.map((x) => <li key={x} className="border-b border-seam"><button type="button" onClick={() => setText(x)} className="min-h-11 w-full py-3 text-left text-ash hover:text-platinum">{x}</button></li>)}</ul>}
+        {!brief && <ul className="mt-7 border-t border-seam">{EXAMPLES.map((x) => <li key={x} className="border-b border-seam"><button type="button" onClick={() => setText(t(x))} className="min-h-11 w-full py-3 text-left text-ash hover:text-platinum">{x}</button></li>)}</ul>}
       </form>
       {demo.error && <Problem>{demo.error}</Problem>}
       {brief && !brief.supported && <Problem>{brief.notes[0]}</Problem>}

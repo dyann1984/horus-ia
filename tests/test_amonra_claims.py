@@ -1,0 +1,139 @@
+"""Regression of the first live answers with a model: 40 elements where the engine used 160, a thermal standard cited for a gravity load,
+and a beam declared safe without section or material."""
+import json
+import re
+import unittest
+
+try:
+    from test_amonra import SID, Base, call, chunk, sse
+except ImportError:
+    raise unittest.SkipTest("requirements-api.txt is not installed") from None
+from amonra import claims, engine
+
+BEAM = {"L": "6 m", "supports": [{"x": "0 m", "type": "pin"}, {"x": "6 m", "type": "roller"}], "loads": [{"type": "udl", "w": "12 kN/m"}]}
+ASK = "Viga simple de 6 m con carga uniforme de 12 kN/m. Dame el momento máximo y dime si resiste."
+SECTION = {"section": {"shape": "rectangle", "b": "0.2 m", "h": "0.4 m"}, "M": "54 kN*m", "allowable_sigma": "12 MPa"}
+# the shape of the reply that the owner received
+LIVE = """El momento máximo es **54 kN·m** en el centro del vano.
+
+**Método:** elementos finitos de Euler-Bernoulli con 40 elementos.
+
+La viga resiste la carga aplicada. No se puede certificar un reglamento sin la sección y el material.
+
+**Referencias**
+- EN 1991-1-5 para las acciones sobre la estructura
+- Timoshenko y Gere, Mechanics of Materials"""
+
+
+def cards(*wanted):
+    out = []
+    for calc, inputs in wanted:
+        out.append({**engine.calculate(calc, inputs), "request": {"calc": calc, "inputs": inputs}})
+    return out
+
+
+class Claims(unittest.TestCase):
+    def setUp(self):
+        self.beam = cards(("beam", BEAM))
+
+    def kinds(self, text, what=None, given=ASK, sources=()):
+        return [f["kind"] for f in claims.review(text, self.beam if what is None else what, given, sources)[1]]
+
+    def test_the_live_reply_is_put_right(self):
+        text, found = claims.review(LIVE, self.beam, ASK)
+        self.assertEqual(sorted(f["kind"] for f in found), ["method", "norm", "strength"])
+        self.assertIn("160 elementos", text)
+        self.assertIn("54 kN·m", text)
+        self.assertIn("No se puede certificar", text)
+        self.assertIn("Timoshenko", text)
+        for gone in ("40 elementos", "1991", "resiste la carga"):
+            self.assertNotIn(gone, text)
+
+    def test_a_heading_left_without_content_goes_too(self):
+        self.assertEqual(claims.review("M = 54 kN·m.\n\n### Normas\n- EN 1991-1-5", self.beam, ASK)[0], "M = 54 kN·m.")
+
+    def test_method_data_are_the_engines(self):
+        for text in ("Se usaron 40 elementos finitos.", "The model has 40 elements.", "| Número de elementos | 40 |", "La malla tiene 41 nodos."):
+            with self.subTest(text):
+                fixed, found = claims.review(text, self.beam, ASK)
+                self.assertEqual([f["kind"] for f in found], ["method"])
+                self.assertRegex(fixed, r"16[01]")
+        self.assertEqual(self.kinds("Se usaron 160 elementos y 161 nodos."), [])
+        self.assertEqual(self.kinds("Convergió en 12 iteraciones."), ["method"])
+
+    def test_only_returned_or_given_standards(self):
+        for text in ("Según EN 1991-1-5.", "Conforme a UNE-EN 1993-1-1.", "See ACI 318-19.", "Según el Eurocódigo 3.", "Según las NTC de concreto.", "AISC 360-22 aplica."):
+            self.assertEqual(self.kinds(text), ["norm"], text)
+        self.assertEqual(self.kinds("Revisa con ACI 318-19.", given="Diseña con ACI 318-19"), [])
+        drop = cards(("voltage_drop", engine.EXAMPLES["voltage_drop"]))
+        for text in ("Fórmula de IEC 60364-5-52.", "Serie IEC 60364.", "IEEE Std 141."):
+            self.assertEqual(self.kinds(text, drop), [], text)
+        self.assertEqual(self.kinds("Según IEC 60364-7-701.", drop), ["norm"])
+
+    def test_every_reference_of_the_engine_can_be_cited(self):
+        for calc, inputs in engine.EXAMPLES.items():
+            card = cards((calc, inputs))
+            for ref in card[0]["result"]["references"]:
+                self.assertNotIn("norm", self.kinds(f"Referencia: {ref}", card), ref)
+
+    def test_strength_needs_a_checked_limit(self):
+        for text in ("La viga resiste.", "La viga es segura.", "La sección es adecuada para la carga.", "El diseño cumple.", "The beam is safe.", "It can safely carry the load.",
+                     "The beam complies with the code.", "La viga no necesita refuerzo.", "La viga no resiste."):
+            self.assertEqual(self.kinds(text), ["strength"], text)
+        for text in ("No se puede afirmar que la viga resiste.", "Para saber si resiste faltan la sección y el material.", "Strength was not checked.", "¿Cumple la viga?",
+                     "La solución satisface el equilibrio.", "Whether it is safe depends on the section."):
+            self.assertEqual(self.kinds(text), [], text)
+
+    def test_a_checked_limit_supports_the_conclusion(self):
+        good, bad = cards(("member_stress", SECTION)), cards(("member_stress", {**SECTION, "allowable_sigma": "5 MPa"}))
+        self.assertEqual(self.kinds("La sección resiste.", good), [])
+        self.assertEqual(self.kinds("La sección resiste.", bad), ["strength"])
+        self.assertEqual(self.kinds("La sección no resiste.", bad), [])
+        none = {k: v for k, v in SECTION.items() if k != "allowable_sigma"}
+        self.assertEqual(self.kinds("La sección resiste.", cards(("member_stress", none))), ["strength"])
+
+    def test_a_deflection_limit_does_not_prove_strength(self):
+        card = cards(("beam", {**BEAM, "EI": "40000 kN*m^2", "deflection_limit_ratio": 360}))
+        self.assertEqual(self.kinds("La flecha cumple con L/360.", card), [])
+        self.assertEqual(self.kinds("La viga resiste.", card), ["strength"])
+
+    def test_a_quoted_document_is_not_our_conclusion(self):
+        self.assertEqual(self.kinds("El proveedor declara que cumple (ficha.pdf, líneas 3-4).", [], sources=[{"path": "ficha.pdf", "text": "cumple"}]), [])
+
+    def test_the_scope_is_stated_beside_the_result(self):
+        self.assertIn("no está comprobada", self.beam[0]["scope"])
+        self.assertIn("admisible indicado", cards(("member_stress", SECTION))[0]["scope"])
+        self.assertEqual(cards(("ac_power", engine.EXAMPLES["ac_power"]))[0]["scope"], "")
+
+
+class LiveChat(Base):
+    def test_model_and_card_describe_the_same_calculation(self):
+        head = {**self.operator(), **SID}
+        fake = self.model([[chunk(calls=[call("ptah_calc", {"calc": "beam", "inputs": BEAM})]), chunk(finish="tool_calls")], [chunk(LIVE), chunk(finish="stop")]])
+        final = dict(sse(self.http.post("/api/chat", json={"messages": [{"role": "user", "content": ASK}]}, headers=head).text))["final"]
+        told = next(m["content"] for m in fake.requests[1]["messages"] if isinstance(m, dict) and m.get("role") == "tool")
+        seen = {int(n) for n in re.findall(r'(\d+) elements', told)} | {json.JSONDecoder().raw_decode(told)[0]["result"]["outputs"]["elements"]}
+        self.assertEqual(seen, {final["cards"][0]["result"]["outputs"]["elements"]})
+        self.assertEqual(seen, {160})
+        self.assertNotIn("1991", final["text"])
+        self.assertEqual((final["verdict"], len(final["withheld"])), ("PARTIAL", 3))
+        self.assertIn("Retira afirmaciones sin respaldo", [s["title"] for s in final["steps"]])
+        self.assertEqual(len(fake.requests), 2)  # the correction spends no quota
+
+    def test_a_complex_problem_uses_the_same_mesh(self):
+        ask = "Optimiza una viga continua, revisa cimentación, suelo, instalación eléctrica, costo, informe, plano BIM y cumplimiento. " * 3 + ASK
+        self.model([[chunk(calls=[call("ptah_calc", {"calc": "beam", "inputs": BEAM})]), chunk(finish="tool_calls")], [chunk("M = 54 kN·m con 160 elementos."), chunk(finish="stop")]])
+        ev = sse(self.http.post("/api/chat", json={"messages": [{"role": "user", "content": ask}]}, headers={**self.operator(), **SID}).text)
+        self.assertEqual(dict(ev)["tool"]["result"]["result"]["outputs"]["elements"], 160)
+        self.assertEqual(dict(ev)["final"]["withheld"], [])
+
+    def test_the_instructions_carry_the_rules(self):
+        fake = self.model([[chunk("Hola."), chunk(finish="stop")]])
+        self.http.post("/api/chat", json={"messages": [{"role": "user", "content": "Hola"}]}, headers={**self.operator(), **SID})
+        system = fake.requests[0]["messages"][0]["content"]
+        for rule in ("number of elements", "Name a standard", "do not prove strength"):
+            self.assertIn(rule, system)
+
+
+if __name__ == "__main__":
+    unittest.main()

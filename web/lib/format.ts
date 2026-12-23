@@ -1,3 +1,4 @@
+import { locale, t } from "@/i18n/core";
 import type { CalcResult, Gates, GateStatus, Quantity } from "./api";
 
 export const isQuantity = (v: unknown): v is Quantity =>
@@ -28,7 +29,7 @@ const WORDS: Record<string, string> = {
   y: "Posición y", w: "Carga w", w1: "Carga inicial w1", w2: "Carga final w2", a: "Desde", b: "Hasta", P: "Fuerza P", M: "Momento M",
   reactions: "Reacciones", force: "Fuerza", moment: "Momento", M_max: "Momento máximo", M_min: "Momento mínimo",
   x_M_max: "Posición del momento máximo", x_M_min: "Posición del momento mínimo", V_abs_max: "Cortante máximo",
-  x_V_abs_max: "Posición del cortante máximo", elements: "Elementos", deflection_max: "Flecha máxima",
+  x_V_abs_max: "Posición del cortante máximo", elements: "Elementos de la malla", deflection_max: "Flecha máxima",
   x_deflection_max: "Posición de la flecha máxima", deflection_note: "Signo de la flecha", nodes: "Nudos", members: "Barras",
   member: "Barra", member_forces: "Fuerzas en barras", state: "Estado", max_displacement: "Desplazamiento máximo",
   classification: "Clasificación", length_unit: "Unidad de longitud", force_unit: "Unidad de fuerza", name: "Nombre",
@@ -95,9 +96,9 @@ const cell = (s: string) => {
 };
 
 export function csv(r: CalcResult): string {
-  const rows: string[][] = [["grupo", "campo", "valor", "unidad"]];
-  for (const [k, v] of Object.entries(r.result.inputs)) for (const f of flatten(v.value, k)) rows.push(["entrada", ...f]);
-  for (const f of flatten(r.result.outputs)) rows.push(["resultado", ...f]);
+  const rows: string[][] = [["grupo", "campo", "valor", "unidad"].map(t)];
+  for (const [k, v] of Object.entries(r.result.inputs)) for (const f of flatten(v.value, k)) rows.push([t("entrada"), ...f]);
+  for (const f of flatten(r.result.outputs)) rows.push([t("resultado"), ...f]);
   for (const [k, v] of Object.entries(r.aegis.gates)) rows.push(["AEGIS", k, v.status, ""]);
   return "\ufeff" + rows.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }
@@ -115,6 +116,6 @@ export function titleOf(text: string): string {
   return s.length <= 60 ? s || "Conversación" : `${s.slice(0, 60).replace(/\s\S*$/, "")}…`;
 }
 export const when = (seconds: number) =>
-  new Date(seconds * 1000).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
+  new Date(seconds * 1000).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
 export const duration = (ms: number | null | undefined) =>
   ms == null ? "—" : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;

@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n/core";
 import { useId, useState } from "react";
 import { label } from "@/lib/format";
 
@@ -62,7 +63,7 @@ export function JsonForm({ value, onChange, name, path }: Props) {
                 <JsonForm value={v} name="" path={path} onChange={(n) => onChange(value.map((o, k) => (k === i ? n : o)))} />
               </div>
               {!plain && value.length > 1 && (
-                <button type="button" className="btn btn-small !min-h-11" aria-label={`Quitar ${label(name).toLowerCase()} ${i + 1}`} onClick={() => onChange(value.filter((_, k) => k !== i))}>✕</button>
+                <button type="button" className="btn btn-small !min-h-11" aria-label={`${t("Quitar")} ${t(label(name).toLowerCase())} ${i + 1}`} onClick={() => onChange(value.filter((_, k) => k !== i))}>✕</button>
               )}
             </div>
           ))}

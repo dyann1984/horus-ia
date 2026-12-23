@@ -12,6 +12,7 @@ import os
 import re
 import time
 import uuid
+from urllib.parse import quote
 
 import httpx
 
@@ -79,13 +80,22 @@ def _session(data) -> dict:
     return {"access": data["access_token"], "refresh": data["refresh_token"], "email": (data.get("user") or {}).get("email", "")}
 
 
-async def enter(kind: str, email: str, password: str) -> dict:
+def home(origin: str | None) -> str:
+    """Where the confirmation link must bring the person back: the very site they signed up on. Without it Supabase uses the one
+    address of its settings, which sent people of this version to an older one. Supabase only honours addresses its owner allowed."""
+    ok = re.match(r"^(https://[a-z0-9.-]+|http://(?:localhost|127\.0\.0\.1)(?::\d+)?)$", origin or "")
+    return f"{origin}/consulta" if ok else ""
+
+
+async def enter(kind: str, email: str, password: str, origin: str | None = None) -> dict:
     """kind: login or signup. Returns the session, or {"confirm": True} when the address must be confirmed first."""
     if not EMAIL.match(email):
         raise AccountError("Escribe un correo válido.", 422)
     if len(password) < 10:
         raise AccountError("La contraseña necesita 10 caracteres o más.", 422)
     path = "/auth/v1/signup" if kind == "signup" else "/auth/v1/token?grant_type=password"
+    if kind == "signup" and home(origin):
+        path += "?redirect_to=" + quote(home(origin), safe="")
     status, data = await _call("POST", path, body={"email": email, "password": password})
     if status == 429:
         raise AccountError("Demasiados intentos. Espera unos minutos.", 429)

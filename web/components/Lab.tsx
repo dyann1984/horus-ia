@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { KeyboardEvent } from "react";
 import type { Calculator } from "@/lib/api";
@@ -7,6 +8,7 @@ import { useApi } from "@/lib/useApi";
 import { Problem, Waiting } from "./Bits";
 import { Calculate } from "./Calculate";
 import { Documents } from "./Documents";
+import { Heading } from "./Language";
 
 const TABS = [["calcular", "Calcular"], ["documentos", "Documentos"]] as const;
 
@@ -38,4 +40,8 @@ export function Lab() {
       <div role="tabpanel" id="panel-documentos" aria-labelledby="tab-documentos" hidden={tab !== "documentos"}><Documents /></div>
     </>
   );
+}
+
+export function LabHeading() {
+  return <Heading note={<>Las 27 calculadoras del motor, una por una, y la búsqueda en documentos. La <Link href="/arena" className="underline">Benchmark Arena</Link> mide el motor completo.</>}>Laboratorio</Heading>;
 }

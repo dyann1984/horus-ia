@@ -1,3 +1,4 @@
+import { language } from "@/i18n/core";
 import { SseParser } from "./sse";
 
 export type Quantity = { value: number; unit: string; si: number; si_unit: string };
@@ -23,7 +24,7 @@ export type PriceStudy = {
 /** What OSIRIS and AEGIS checked on the bytes of a report, and whether this browser received exactly those bytes. */
 export type Seal = { sha256: string; bytes: number; passed: number; of: number; checks: { check: string; by: string; status: string }[]; same: boolean };
 export type CalcResult = {
-  assumed?: string[]; job?: Job; study?: PriceStudy;
+  assumed?: string[]; job?: Job; study?: PriceStudy; scope?: string;
   calc: string; title: string; agent: string; run_id?: string; request?: CalcRequest;
   result: {
     outputs: Record<string, unknown>; formula: string; references: string[];
@@ -87,6 +88,7 @@ export type Hit = { path: string; lines: string; sha256_12: string; score: numbe
 export type Answer = {
   text: string; mode: "model" | "deterministic"; model?: string; verdict: string; reason?: string; plan: Plan; tokens: number;
   assumed?: string[]; tools: string[]; note?: string; grounding?: { quantities: number; traced: number; untraced: string[] } | null; run_id?: string;
+  withheld?: { kind: "norm" | "method" | "strength"; text: string; value?: string }[];
   steps: Step[]; cards: CalcResult[]; curves: CurveStudy[]; sheets?: Sheet[]; sources: Hit[];
 };
 export type Doc = { name: string; data: string };
@@ -120,7 +122,7 @@ export function sessionId(): string {
 }
 
 async function call(path: string, body?: unknown, signal?: AbortSignal, method = body === undefined ? "GET" : "POST"): Promise<Response> {
-  const headers: Record<string, string> = { "X-Horus-Session": sessionId() };
+  const headers: Record<string, string> = { "X-Horus-Session": sessionId(), "X-Horus-Lang": language() };
   if (getToken()) headers.Authorization = `Bearer ${getToken()}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   let res: Response;

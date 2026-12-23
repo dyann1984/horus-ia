@@ -8,6 +8,7 @@ import time
 import unicodedata
 
 from amonra import apu, config, diagrams
+from amonra.claims import scope
 from amonra.examples import EXAMPLES, TITLES
 from amonra.security import TooMuch, bound
 from anubis import ooxml
@@ -75,6 +76,7 @@ def calculate(calc: str, inputs, claims=None, limits=None, rules=None, claim_tol
     out = Engine().run(calc, inputs, claims, limits, rules, claim_tol)
     out["title"], out["agent"] = TITLES[calc][0], CALCS[calc].role
     out["diagram"] = diagrams.build(calc, inputs, out["result"]["outputs"])
+    out["scope"] = scope(out)
     if calc == "apu_matrix":
         out["study"] = apu.study(out, inputs)
     return out

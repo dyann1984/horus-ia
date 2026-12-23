@@ -10,7 +10,8 @@ import re
 import zipfile
 from xml.etree import ElementTree
 
-from amonra import integrity
+from amonra import i18n, integrity
+from amonra.i18n import tr
 from amonra.project import costs, drawings
 from amonra.project.run import execute
 from amonra.workbook import Book, Formula
@@ -42,13 +43,13 @@ def _value(o) -> str:
 
 def lines(r: dict) -> list:
     s = r["spec"]
-    return [s["place"] or "Ubicación por definir", f"{s['area']:g} m² en {s['levels']} {'nivel' if s['levels'] == 1 else 'niveles'}, {s['bedrooms']} recámaras, {s['bathrooms']} {'baño' if s['bathrooms'] == 1 else 'baños'}",
-            f"Elaborado el {dt.date.today():%d/%m/%Y} por HORUS IA"]
+    return [s["place"] or tr("Ubicación por definir"), tr(f"{s['area']:g} m² en {s['levels']} {'nivel' if s['levels'] == 1 else 'niveles'}, {s['bedrooms']} recámaras, {s['bathrooms']} {'baño' if s['bathrooms'] == 1 else 'baños'}"),
+            tr(f"Elaborado el {i18n.day(dt.date.today())} por HORUS IA")]
 
 
 def sheets(r: dict, version: int) -> dict:
-    name = r["spec"]["name"]
-    return {"plan": drawings.plan_sheet(r["plan"], name, lines(r), f"Versión {version}"), "gantt": drawings.gantt_sheet(r["schedule"], name, lines(r), f"Versión {version}")}
+    name = tr(r["spec"]["name"])
+    return {"plan": drawings.plan_sheet(r["plan"], name, lines(r), tr(f"Versión {version}")), "gantt": drawings.gantt_sheet(r["schedule"], name, lines(r), tr(f"Versión {version}"))}
 
 
 def blocks(r: dict, full: bool) -> list:
@@ -90,9 +91,10 @@ def blocks(r: dict, full: bool) -> list:
             out += [("h2", f"{c['id']}. {c['purpose']}"), ("p", f"Calculadora {c['calc']} de PTAH. Fórmula: {c['formula']}")]
             out += [("p", f"Datos: {inputs}")] if inputs else []
             out += [("p", "Resultados: " + "; ".join(results))] if results else []
-            out.append(("note", "AEGIS: " + ", ".join(f"{GATE_NAME[k[:6]]} {GATE[v]}" for k, v in c["gates"].items()) + ". Referencias: " + "; ".join(c["references"])))
+            out.append(("note", "AEGIS: " + ", ".join(tr(GATE_NAME[k[:6]]) + (": " if i18n.lang() == "en" else " ") + tr(GATE[v]) for k, v in c["gates"].items()) + ". " + tr("Referencias") + ": " + "; ".join(c["references"])))
         out += [("h2", "Matrices de precios unitarios"), ("p", f"{sum(c['calc'] == 'apu_matrix' for c in r['calcs'])} matrices calculadas con apu_matrix. Están completas, con fórmulas, en el libro de Excel del proyecto.")]
-    return out
+    said = lambda node: [said(x) for x in node] if isinstance(node, list) else tr(node)
+    return [b if b[0] == "drawing" else (b[0], said(b[1]), *b[2:]) for b in out]
 
 
 def _pdf(r: dict, version: int) -> bytes:
@@ -105,7 +107,7 @@ def _pdf(r: dict, version: int) -> bytes:
     S = {"p": style("p", 9.5, 13.5, spaceAfter=6), "note": style("n", 8.5, 12, color=colors.HexColor(drawings.MUTE), spaceAfter=8), "h1": style("h1", 15, 19, font=bold, color=steel, spaceBefore=16, spaceAfter=7, keepWithNext=1),
          "h2": style("h2", 10.5, 14, font=bold, spaceBefore=9, spaceAfter=3, keepWithNext=1), "li": style("li", 9.5, 13.5, leftIndent=12, bulletIndent=2, spaceAfter=3), "td": style("td", 8.2, 10.6), "tr": style("tr", 8.2, 10.6, alignment=enums.TA_RIGHT),
          "th": style("th", 8.2, 10.6, font=bold, color=colors.white), "thr": style("thr", 8.2, 10.6, font=bold, color=colors.white, alignment=enums.TA_RIGHT), "tot": style("tot", 8.4, 10.8, font=bold), "totr": style("totr", 8.4, 10.8, font=bold, alignment=enums.TA_RIGHT)}
-    page, name, width = pagesizes.letter, r["spec"]["name"], pagesizes.letter[0] - 100
+    page, name, width = pagesizes.letter, tr(r["spec"]["name"]), pagesizes.letter[0] - 100
     drawn = sheets(r, version)
 
     class Drawing(Flowable):
@@ -120,7 +122,7 @@ def _pdf(r: dict, version: int) -> bytes:
             self.sheet.draw(self.canv, 0, 6, self.scale)
 
     def cover(c, _):
-        c.setTitle(f"{name}: memoria de cálculo")
+        c.setTitle(f"{name}: {tr('memoria de cálculo')}")
         c.setAuthor("HORUS IA, ANURYX SYSTEMS")
         c.setFillColor(ink)
         c.rect(0, page[1] - 190, page[0], 190, stroke=0, fill=1)
@@ -141,7 +143,7 @@ def _pdf(r: dict, version: int) -> bytes:
         c.setFont(bold, 17)
         c.drawString(50, page[1] - 147, name[:58])
         c.setFont(face, 9.5)
-        c.drawString(50, page[1] - 165, f"Memoria de cálculo, versión {version}. {'. '.join(lines(r)[:2])}. {dt.date.today():%d/%m/%Y}"[:118])
+        c.drawString(50, page[1] - 165, "{}. {}. {}".format(tr(f"Memoria de cálculo, versión {version}"), ". ".join(lines(r)[:2]), i18n.day(dt.date.today()))[:118])
         foot(c, _)
 
     def foot(c, doc):
@@ -150,8 +152,8 @@ def _pdf(r: dict, version: int) -> bytes:
         c.line(50, 44, page[0] - 50, 44)
         c.setFillColor(colors.HexColor(drawings.MUTE))
         c.setFont(face, 8)
-        c.drawString(50, 32, f"{name[:60]}, versión {version}. Anteproyecto: requiere revisión y firma profesional.")
-        c.drawRightString(page[0] - 50, 32, f"Página {doc.page}")
+        c.drawString(50, 32, tr(f"{name[:60]}, versión {version}. Anteproyecto: requiere revisión y firma profesional."))
+        c.drawRightString(page[0] - 50, 32, tr(f"Página {doc.page}"))
     story = []
     for kind, content, *rest in blocks(r, True):
         if kind == "list":
@@ -176,7 +178,7 @@ def _pdf(r: dict, version: int) -> bytes:
     return buf.getvalue()
 
 
-FIGURE = re.compile(r"^[$\d(][\d,.$ ]*(?:%|MXN)?$|^día \d+$|^20\d\d-")
+FIGURE = re.compile(r"^[$\d(][\d,.$ ]*(?:%|MXN)?$|^(?:día|day) \d+$|^20\d\d-")
 
 
 def _right(rows: list) -> list:
@@ -185,7 +187,7 @@ def _right(rows: list) -> list:
 
 def _docx(r: dict, version: int) -> bytes:
     from amonra.worddoc import Inches, Paper  # pylint: disable=import-outside-toplevel
-    paper, drawn = Paper(r["spec"]["name"], f"Expediente técnico, versión {version}", f"{dt.date.today():%d/%m/%Y}"), sheets(r, version)
+    paper, drawn = Paper(r["spec"]["name"], f"Expediente técnico, versión {version}", i18n.day(dt.date.today())), sheets(r, version)
     for kind, content, *rest in blocks(r, False):
         if kind in ("h1", "h2"):
             paper.heading(content, 1 if kind == "h1" else 2)
@@ -206,7 +208,7 @@ def _xlsx(r: dict, version: int) -> tuple[bytes, list, list]:
     """Prices → matrices → budget, with live formulas: a new price in the first sheet reaches the total."""
     s, b = r["spec"], r["budget"]
     book = Book("MXN")
-    P, M, B = "Precios", "Matrices", "Presupuesto"
+    P, M, B = tr("Precios"), tr("Matrices"), tr("Presupuesto")
     book.sheet(B, s["name"], [52, 12, 13, 16, 18, 26], f"Versión {version}. Los importes son fórmulas sobre las hojas Matrices y Precios. Sin IVA.")
     book.sheet(P, "Precios y factores", [46, 16, 16, 14, 14, 52, 16], "Cambia las celdas en color: el presupuesto se recalcula.")
     book.sheet(M, "Matrices de precios unitarios", [48, 14, 14, 14, 16], "Una matriz por concepto. Cantidad por unidad de obra, con desperdicio.")
@@ -263,23 +265,23 @@ def _xlsx(r: dict, version: int) -> tuple[bytes, list, list]:
     total_at = (B, f"E{row}")
     expected.append(("total", total_at, b["total"]))
     book.line(B, row + 1, ["Costo por m²", "m2", s["area"], None, Formula(f"=E{row}/C{row + 1}"), None], ["text", "text", "num", "text", "money", "text"])
-    book.sheet("Insumos", "Explosión de insumos", [46, 16, 16, 16, 18, 16], "Cantidad total de cada material, con desperdicio.")
-    book.line("Insumos", 9, ["Material", "Unidad", "Cantidad", "Precio", "Importe", "Origen"], ["head", "head", "headr", "headr", "headr", "head"])
+    I = book.sheet("Insumos", "Explosión de insumos", [46, 16, 16, 16, 18, 16], "Cantidad total de cada material, con desperdicio.")
+    book.line(I, 9, ["Material", "Unidad", "Cantidad", "Precio", "Importe", "Origen"], ["head", "head", "headr", "headr", "headr", "head"])
     for n, x in enumerate(r["supplies"], 10):
-        book.line("Insumos", n, [x["name"], x["unit"], x["quantity"], Formula(f"={P}!$C${price_at[x['key']]}"), Formula(f"=C{n}*D{n}"), x["basis"]], ["text", "text", "num", "money", "money", "text"])
-    book.sheet("Programa", "Programa de obra", [44, 12, 14, 14, 12, 12], f"{r['schedule']['days']} días hábiles, seis por semana.")
-    book.line("Programa", 9, ["Actividad", "Días", "Inicia", "Termina", "Holgura", "Crítica"], ["head", "headr", "headr", "headr", "headr", "head"])
+        book.line(I, n, [x["name"], x["unit"], x["quantity"], Formula(f"={P}!$C${price_at[x['key']]}"), Formula(f"=C{n}*D{n}"), x["basis"]], ["text", "text", "num", "money", "money", "text"])
+    G = book.sheet("Programa", "Programa de obra", [44, 12, 14, 14, 12, 12], f"{r['schedule']['days']} días hábiles, seis por semana.")
+    book.line(G, 9, ["Actividad", "Días", "Inicia", "Termina", "Holgura", "Crítica"], ["head", "headr", "headr", "headr", "headr", "head"])
     for n, a in enumerate(r["schedule"]["activities"], 10):
-        book.line("Programa", n, [a["name"], a["days"], a.get("date_start") or a["start"] + 1, a.get("date_end") or a["end"], a["slack"], "Sí" if a["critical"] else "No"], "general")
-    book.sheet("Validación", "Comprobaciones y supuestos", [48, 14, 96, 20], r["disclaimer"][:240])
-    book.line("Validación", 9, ["Comprobación", "Resultado", "Detalle", "Por"], "head")
+        book.line(G, n, [a["name"], a["days"], a.get("date_start") or a["start"] + 1, a.get("date_end") or a["end"], a["slack"], "Sí" if a["critical"] else "No"], "general")
+    V = book.sheet("Validación", "Comprobaciones y supuestos", [48, 14, 96, 20], tr(r["disclaimer"])[:240])
+    book.line(V, 9, ["Comprobación", "Resultado", "Detalle", "Por"], "head")
     n = 9
     for c in r["checks"]:
         n += 1
-        book.line("Validación", n, [c["title"], STATE[c["state"]], c["detail"], c["by"]], "wrap")
+        book.line(V, n, [c["title"], STATE[c["state"]], c["detail"], c["by"]], "wrap")
     for text in r["assumptions"]:
         n += 1
-        book.line("Validación", n, ["Supuesto", None, text, None], "wrap")
+        book.line(V, n, ["Supuesto", None, text, None], "wrap")
     trials = []
     for key, by in (("cemento", 1.2), ("jornal_oficial", 1.1), ("campo_semana", 0.8)):
         v = round(table[key]["price"] * by, 2)
@@ -293,10 +295,10 @@ def _csv(r: dict) -> bytes:
     safe = lambda v: f"'{v}" if isinstance(v, str) and v[:1] in "=+-@\t\r" else v
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\r\n")
-    w.writerow(["capitulo", "clave", "concepto", "unidad", "cantidad", "precio_unitario_mxn", "importe_mxn"])
+    w.writerow([tr(h) for h in ("capitulo", "clave", "concepto", "unidad", "cantidad", "precio_unitario_mxn", "importe_mxn")])
     for i in r["budget"]["items"]:
-        w.writerow([safe(v) for v in (i["chapter"], i["id"], i["text"], i["unit"], i["quantity"], i["price"], i["amount"])])
-    w.writerow(["Total", "", "Total sin IVA", "", "", "", r["budget"]["total"]])
+        w.writerow([safe(v) for v in (tr(i["chapter"]), i["id"], tr(i["text"]), tr(i["unit"]), i["quantity"], i["price"], i["amount"])])
+    w.writerow(["Total", "", tr("Total sin IVA"), "", "", "", r["budget"]["total"]])
     return ("\ufeff" + buf.getvalue()).encode()
 
 
@@ -310,7 +312,7 @@ def _dxf(r: dict) -> bytes:
             if m["level"] == level:
                 flat = m["y1"] == m["y2"]
                 a, b, c, d = (m["x1"] - half, m["x2"] + half, m["y1"] - half, m["y1"] + half) if flat else (m["x1"] - half, m["x1"] + half, m["y1"] - half, m["y2"] + half)
-                ents.append({"type": "polyline", "layer": "MURO_CARGA" if m["bearing"] else "MURO_DIVISORIO", "points": [[a + dx, c], [b + dx, c], [b + dx, d], [a + dx, d]], "closed": True})
+                ents.append({"type": "polyline", "layer": tr("MURO_CARGA" if m["bearing"] else "MURO_DIVISORIO"), "points": [[a + dx, c], [b + dx, c], [b + dx, d], [a + dx, d]], "closed": True})
         for o in plan["openings"]:
             if o["level"] == level:
                 m = by[o["wall"]]
@@ -318,14 +320,14 @@ def _dxf(r: dict) -> bytes:
                 at = (m["x1"] if flat else m["y1"]) + o["at"]
                 p, q = at - o["w"] / 2, at + o["w"] / 2
                 a, b, c, d = (p, q, m["y1"] - half, m["y1"] + half) if flat else (m["x1"] - half, m["x1"] + half, p, q)
-                ents.append({"type": "polyline", "layer": "VENTANA" if o["kind"] == "ventana" else "PUERTA", "points": [[a + dx, c], [b + dx, c], [b + dx, d], [a + dx, d]], "closed": True})
+                ents.append({"type": "polyline", "layer": tr("VENTANA" if o["kind"] == "ventana" else "PUERTA"), "points": [[a + dx, c], [b + dx, c], [b + dx, d], [a + dx, d]], "closed": True})
         for x in plan["rooms"]:
             if x["level"] == level:
-                ents.append({"type": "text", "layer": "TEXTO", "insert": [x["x"] + dx + 0.2, x["y"] + x["d"] / 2], "height": 0.15, "text": drawings_ascii(f"{x['name']} {x['area']:.2f} m2")})
-        ents += [{"type": "dimension", "layer": "COTA", "start": [dx, 0], "end": [dx + plan["width"], 0], "offset": -1.0, "text_height": 0.18},
-                 {"type": "dimension", "layer": "COTA", "start": [dx, 0], "end": [dx, plan["depth"]], "offset": 1.0, "text_height": 0.18}]
-    ents.append({"type": "text", "layer": "TEXTO", "insert": [0, -2.2], "height": 0.25, "text": "ANTEPROYECTO HORUS IA. NO CONSTRUIR SIN REVISION PROFESIONAL"})
-    return dxfw.write_dxf({"units": "m", "layers": {"MURO_CARGA": {"color": 7}, "MURO_DIVISORIO": {"color": 8}, "PUERTA": {"color": 30}, "VENTANA": {"color": 4}, "COTA": {"color": 4}, "TEXTO": {"color": 7}}, "entities": ents})[0]
+                ents.append({"type": "text", "layer": tr("TEXTO"), "insert": [x["x"] + dx + 0.2, x["y"] + x["d"] / 2], "height": 0.15, "text": drawings_ascii(f"{tr(x['name'])} {x['area']:.2f} m2")})
+        ents += [{"type": "dimension", "layer": tr("COTA"), "start": [dx, 0], "end": [dx + plan["width"], 0], "offset": -1.0, "text_height": 0.18},
+                 {"type": "dimension", "layer": tr("COTA"), "start": [dx, 0], "end": [dx, plan["depth"]], "offset": 1.0, "text_height": 0.18}]
+    ents.append({"type": "text", "layer": tr("TEXTO"), "insert": [0, -2.2], "height": 0.25, "text": tr("ANTEPROYECTO HORUS IA. NO CONSTRUIR SIN REVISION PROFESIONAL")})
+    return dxfw.write_dxf({"units": "m", "layers": {tr(k): {"color": c} for k, c in (("MURO_CARGA", 7), ("MURO_DIVISORIO", 8), ("PUERTA", 30), ("VENTANA", 4), ("COTA", 4), ("TEXTO", 7))}, "entities": ents})[0]
 
 
 def drawings_ascii(text: str) -> str:
@@ -342,14 +344,14 @@ def _checks(fmt: str, data: bytes, r: dict) -> list:
         text = re.sub(r"\s+", " ", " ".join(p.extract_text() or "" for p in pages))
         amounts = [mxn(i["amount"]) for i in r["budget"]["items"]] + [mxn(total)]
         return [integrity.check("El PDF se abre y tiene texto", by, len(pages) > 3, f"{len(pages)} páginas"), integrity.check("Importes iguales a los del proyecto", by, all(a in text for a in amounts), f"{len(amounts)} importes comparados"),
-                integrity.check("Aviso profesional incluido", by, "Director Responsable de Obra" in text, "en la primera página")]
+                integrity.check("Aviso profesional incluido", by, " ".join(tr(r["disclaimer"]).split()) in text, "en la primera página")]
     if fmt == "csv":
         rows = list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
         return [integrity.check("Las partidas suman el total", by, abs(sum(float(x[6]) for x in rows[1:-1]) - total) < 0.005 and float(rows[-1][6]) == total, f"{len(rows) - 2} partidas")]
     if fmt in ("svg", "gantt"):
         root = ElementTree.fromstring(data.decode())  # nosec B314
         words = "".join(root.itertext())
-        need = [x["name"] for x in r["plan"]["rooms"]] if fmt == "svg" else [a["name"] for a in r["schedule"]["activities"]]
+        need = [tr(x["name"]) for x in r["plan"]["rooms"]] if fmt == "svg" else [tr(a["name"]) for a in r["schedule"]["activities"]]
         return [integrity.check("El dibujo es XML válido y está completo", by, all(n in words for n in need), f"{len(need)} elementos")]
     if fmt == "dxf":
         got = cad.read_dxf(data)
@@ -373,24 +375,25 @@ def _file(r: dict, origins: dict, fmt: str, version: int, progress: dict | None)
         elif fmt == "csv":
             data = _csv(r)
         elif fmt in ("svg", "gantt"):
-            data = sheets(r, version)["plan" if fmt == "svg" else "gantt"].svg(r["spec"]["name"]).encode()
+            data = sheets(r, version)["plan" if fmt == "svg" else "gantt"].svg(tr(r["spec"]["name"])).encode()
         elif fmt == "dxf":
             data = _dxf(r)
         else:
-            data = json.dumps({"format": "horus-project/1", "version": version, "progress": progress or {}, "origins": origins, **{k: v for k, v in r.items() if k != "ms"}}, ensure_ascii=False, indent=1).encode()
+            data = json.dumps({"format": "horus-project/1", "version": version, "progress": progress or {}, "origins": origins, **i18n.tr_deep({k: v for k, v in r.items() if k != "ms"}, ("spec", "inputs", "outputs"))}, ensure_ascii=False, indent=1).encode()
         checks = _checks(fmt, data, r)
     bad = [c for c in checks if c["status"] != integrity.PASS]
     if bad:
         raise RuntimeError("the file did not pass its own checks: " + "; ".join(f"{c['check']}: {c['detail']}" for c in bad)[:400])
-    name = re.sub(r"[^a-z0-9]+", "-", drawings_ascii(r["spec"]["name"]).lower()).strip("-")[:50] or "proyecto"
-    kind = {"gantt": "programa-", "svg": "planta-", "dxf": "planta-"}.get(fmt, "")
+    name = re.sub(r"[^a-z0-9]+", "-", drawings_ascii(tr(r["spec"]["name"])).lower()).strip("-")[:50] or "proyecto"
+    drawing, gantt = ("plan-", "schedule-") if i18n.lang() == "en" else ("planta-", "programa-")
+    kind = {"gantt": gantt, "svg": drawing, "dxf": drawing}.get(fmt, "")
     return data, checks, f"horus-{name}-{kind}v{version}.{'svg' if fmt == 'gantt' else fmt}"
 
 
 def _zip(r: dict, origins: dict, version: int, progress: dict | None) -> tuple[bytes, list]:
     """Every other format of the same run, with a manifest of sizes and SHA-256. Each file passed its own checks first."""
     made = [_file(r, origins, fmt, version, progress) for fmt in FORMATS if fmt != "zip"]
-    data, _ = package.build_zip({name: body for body, _, name in made}, meta={"project": r["spec"]["name"], "version": version, "total_mxn": r["budget"]["total"], "notice": r["disclaimer"]})
+    data, _ = package.build_zip({name: body for body, _, name in made}, meta={"project": r["spec"]["name"], "version": version, "total_mxn": r["budget"]["total"], "notice": tr(r["disclaimer"])})
     with zipfile.ZipFile(io.BytesIO(data)) as z:  # what follows is read from the finished package
         listed = json.loads(z.read("MANIFEST.json"))["files"]
         same = all(hashlib.sha256(z.read(f["path"])).hexdigest() == f["sha256"] for f in listed)

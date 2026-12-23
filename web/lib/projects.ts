@@ -1,4 +1,5 @@
 /** Projects. They live in this browser (IndexedDB) and travel as a JSON file. The server calculates and keeps nothing of them. */
+import { locale } from "@/i18n/core";
 import { useSyncExternalStore } from "react";
 import { ApiError, api, download, stream, type Seal } from "./api";
 import { save } from "./format";
@@ -162,4 +163,4 @@ export const getOptions = () => (options ??= api<Options>("project/options").cat
 const pesos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }), cents = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 export const mxn = (v: number, exact = false) => (exact ? cents : pesos).format(v);
 export const qty = (v: number, places = 2) => new Intl.NumberFormat("es-MX", { maximumFractionDigits: places }).format(v);
-export const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
+export const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });

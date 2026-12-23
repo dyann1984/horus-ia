@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { download, type Agent, type Seal, type Status } from "@/lib/api";
+import { language, t as say } from "@/i18n/core";
 import { save } from "@/lib/format";
 import { choose, create, send, useTalks, type Talk } from "@/lib/talks";
 import { useApi } from "@/lib/useApi";
@@ -26,7 +27,7 @@ export function report(talk: Talk, format: "docx" | "xlsx") {
   const messages = talk.turns.filter((t) => t.text).slice(-60).map((t) => ({ role: t.who === "user" ? "user" : "assistant", text: t.text.slice(0, 20000),
     calcs: (t.answer?.cards ?? []).flatMap((c) => (c.request ? [{ ...c.request, assumed: c.assumed ?? [], job: c.job }] : [])),
       sheets: (t.answer?.sheets ?? []).map((h) => ({ values: Object.fromEntries(h.values.map((v) => [v.name, v.value])), steps: h.steps.map(({ name, expr, unit }) => ({ name, expr, unit })), assumed: h.values.filter((v) => v.given === false).map((v) => v.name), earlier: h.values.filter((v) => v.earlier).map((v) => v.name) })) }));
-  return download("report/conversation", { title: talk.title, format, messages }).then(({ blob, seal }) => { save(`horus-informe.${format}`, blob); return seal; });
+  return download("report/conversation", { title: talk.title, format, messages }).then(({ blob, seal }) => { save(`${language() === "en" ? "horus-report" : "horus-informe"}.${format}`, blob); return seal; });
 }
 
 function Opening({ pick }: { pick: (t: string) => void }) {
@@ -36,7 +37,7 @@ function Opening({ pick }: { pick: (t: string) => void }) {
       <p className="mt-3 max-w-[60ch] text-ash">Para una obra completa, <Link href="/projects/new" className="underline">inicia un proyecto</Link>. Aquí resuelves un problema puntual con el mismo motor.</p>
       <ul className="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">
         {TRY.map(([name, text]) => (
-          <li key={name} className="min-w-0"><button onClick={() => pick(text)} className="cut h-full w-full border border-seam bg-slab/80 px-4 py-3 text-left hover:border-volt"><b className="font-semibold">{name}</b><span className="mt-0.5 block text-[0.95rem] text-ash sm:[@media(max-height:52rem)]:truncate">{text}</span></button></li>
+          <li key={name} className="min-w-0"><button onClick={() => pick(say(text))} className="cut h-full w-full border border-seam bg-slab/80 px-4 py-3 text-left hover:border-volt"><b className="font-semibold">{name}</b><span className="mt-0.5 block text-[0.95rem] text-ash sm:[@media(max-height:52rem)]:truncate">{text}</span></button></li>
         ))}
       </ul>
     </div>
@@ -59,7 +60,7 @@ export function Intelligence() {
       <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[56rem] flex-col px-4 sm:px-8 lg:min-h-dvh">
         {count > 0 && talk && (
           <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-seam py-4">
-            <h1 className="min-w-0 flex-1 basis-60 !text-xl [overflow-wrap:anywhere]">{talk.title}</h1>
+            <h1 className="min-w-0 flex-1 basis-60 !text-xl [overflow-wrap:anywhere]" translate="no">{talk.title}</h1>
             <div className="flex gap-2">
               <button className="btn btn-small" disabled={!!busy || last?.live} onClick={() => file("docx")}><Icon name="file" className="size-4" />{busy === "docx" ? "Preparando…" : "Informe Word"}</button>
               <button className="btn btn-small" disabled={!!busy || last?.live} onClick={() => file("xlsx")}><Icon name="file" className="size-4" />{busy === "xlsx" ? "Preparando…" : "Excel"}</button>
@@ -73,8 +74,8 @@ export function Intelligence() {
             <div className="space-y-9 py-7" aria-live="polite" aria-busy={!!last?.live}>
               {turns.map((t, i) => t.who === "user" ? (
                 <div key={i} ref={i >= count - 2 ? asked : undefined} className="cut ml-auto w-fit scroll-mt-24 max-w-[88%] border border-seam bg-ledge px-4 py-3 [overflow-wrap:anywhere]">
-                  <p className="whitespace-pre-wrap">{t.text}</p>
-                  {!!t.files?.length && <p className="mt-2 flex flex-wrap gap-x-4 text-[0.92rem] text-ash">{t.files.map((f, k) => <span key={k} className="flex items-center gap-1.5"><Icon name="file" className="size-4" />{f}</span>)}</p>}
+                  <p className="whitespace-pre-wrap" translate="no">{t.text}</p>
+                  {!!t.files?.length && <p className="mt-2 flex flex-wrap gap-x-4 text-[0.92rem] text-ash">{t.files.map((f, k) => <span key={k} translate="no" className="flex items-center gap-1.5"><Icon name="file" className="size-4" />{f}</span>)}</p>}
                 </div>
               ) : <div key={i} className={i === count - 1 && count > 2 ? "min-h-[62dvh]" : ""}><Reply t={t} talk={talk!.id} turn={i} again={() => void send(talk!.id, turns[i - 1].text)} /></div>)}
             </div>
