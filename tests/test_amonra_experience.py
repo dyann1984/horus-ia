@@ -50,6 +50,44 @@ class UnitPrice(unittest.TestCase):
         self.assertEqual(chat.not_given(wrong, SLAB_TEXT), ["Concreto premezclado unit_price: 2100"])
         self.assertIn("Acero de refuerzo unit_price: 24.5", chat.not_given(SLAB, "APU de una losa de 120 m² de 12 cm"))
 
+    def test_a_grade_nobody_gave_is_named(self):
+        wrong = json.loads(json.dumps(SLAB))
+        wrong["materials"][0]["description"] = "Concreto premezclado f'c=250 kg/cm²"
+        self.assertEqual(chat.not_given(wrong, SLAB_TEXT), ["Concreto premezclado f'c=250 kg/cm²: texto añadido (250)"])
+
+    def test_the_words_of_the_trade_are_read(self):
+        said = json.loads(json.dumps(SLAB))
+        for row in said["labor"] + said["equipment"]:
+            row["rate_per"], row["description"] = "jornada", f"{row['quantity']} {row['description'].lower()}"
+        for row in said["materials"]:
+            row["description"] += f" {row['quantity']} {row.pop('unit').replace('3', '³').replace('2', '²')}"
+        raw, job = chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": said}), SLAB_TEXT)
+        got = json.loads(raw)["inputs"]
+        self.assertEqual([m["unit"] for m in got["materials"]], ["m³", "kg", "m²", "L"])
+        self.assertEqual([m["description"] for g in ("materials", "labor", "equipment") for m in got[g]],
+                         [m["description"] for g in ("materials", "labor", "equipment") for m in SLAB[g]])
+        self.assertEqual({m["rate_per"] for m in got["labor"]}, {"day"})
+        self.assertIsNone(job)
+
+    def test_the_job_total_comes_with_the_unit_price(self):
+        raw, job = chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": {**SLAB, "job_quantity": "120 m2"}}))
+        self.assertEqual((json.loads(raw)["inputs"], job), (SLAB, "120 m2"))
+        content = json.dumps({"calc": "apu_matrix", "result": chat.engine.calculate("apu_matrix", SLAB)["result"]})
+        for amount in ("120 m2", "120 m²", 120, "120"):
+            step = chat.job_total(content, amount, SLAB_TEXT)["steps"][0]
+            self.assertAlmostEqual(step["value"], 142084.773435, 4)
+            self.assertEqual(step["unit"], "MXN")
+        self.assertIsNone(chat.job_total(content, "120 m3", SLAB_TEXT))
+
+    def test_the_total_rests_on_the_unit_price(self):
+        content = [json.dumps(chat.engine.calculate("apu_matrix", SLAB)["result"])]
+        for shown in ("1184.039778625 MXN/m²", "1184.04 MXN"):
+            sheet = {"values": [{"name": "APU", "value": shown}, {"name": "otro", "value": "777 MXN"}], "steps": []}
+            chat.mark_given(sheet, SLAB_TEXT, content)
+            self.assertEqual([v["given"] for v in sheet["values"]], [True, False])
+        g = chat.grounding("0.1260 m³/m² de concreto y 9.785 kg de acero: 926.73 MXN; otros 5 MXN y 7.7 kg.", content, "")
+        self.assertEqual((g["quantities"], g["untraced"]), (5, ["7.7 kg", "5 MXN"]))
+
     def test_matrix_in_word_and_excel(self):
         messages = [{"role": "user", "text": SLAB_TEXT}, {"role": "assistant", "text": "Listo", "calcs": [{"calc": "apu_matrix", "inputs": SLAB, "assumed": ["x: 1"]}]}]
         word = ooxml.read_docx(report.conversation("Losa", messages, "docx")) if hasattr(ooxml, "read_docx") else None
