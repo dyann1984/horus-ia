@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { BeamDrawing, TrussDrawing } from "@/lib/api";
 import { num } from "@/lib/format";
 
-function useWidth() {
+export function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {

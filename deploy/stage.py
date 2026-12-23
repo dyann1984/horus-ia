@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE = ["api", "amonra", "ptah", "thoth", "amun", "anubis", "osiris", "phoenix", "harness.py", "taskbridge.py", "LICENSE",
           "horus_core.py", "horus_evidence.py", "horus_llm.py", "horus_mcp.py", "horus_router.py", "horus_tools.py",
           "bench/pharaoh/run.py", "bench/pharaoh/problems.py"]
-WEB = ["web/app", "web/components", "web/lib", "web/package.json", "web/package-lock.json", "web/next.config.ts",
+WEB = ["web/app", "web/components", "web/lib", "web/public", "web/package.json", "web/package-lock.json", "web/next.config.ts",
        "web/postcss.config.mjs", "web/tsconfig.json"]
 MARK = ".horus-stage"
 

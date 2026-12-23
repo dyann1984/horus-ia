@@ -5,7 +5,7 @@ const dev = process.env.NODE_ENV !== "production";
 const api = process.env.HORUS_API_URL ?? "http://127.0.0.1:8000";
 
 // Next writes its bootstrap data in inline scripts and these pages are static, so 'unsafe-inline' cannot be avoided for
-// scripts. No visitor or model text is ever inserted as HTML.
+// scripts. The only HTML inserted is KaTeX's own, which escapes its input.
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
@@ -25,6 +25,9 @@ const config: NextConfig = {
   turbopack: { root: import.meta.dirname },
   async rewrites() {
     return process.env.VERCEL ? [] : [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
+  },
+  async redirects() {
+    return [{ source: "/agents", destination: "/network", permanent: false }];
   },
   async headers() {
     return [

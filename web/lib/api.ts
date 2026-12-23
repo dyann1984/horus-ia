@@ -13,8 +13,9 @@ export type TrussDrawing = {
   members: { name: string; i: string; j: string; force: number }[];
   supports: Record<string, string>; units: { force: string; length: string };
 };
+export type CalcRequest = { calc: string; inputs: unknown; claims?: unknown; limits?: unknown; rules?: unknown };
 export type CalcResult = {
-  calc: string; title: string; agent: string; run_id?: string;
+  calc: string; title: string; agent: string; run_id?: string; request?: CalcRequest;
   result: {
     outputs: Record<string, unknown>; formula: string; references: string[];
     inputs: Record<string, { value: unknown; source: string }>;
@@ -32,13 +33,25 @@ export type Agent = {
   id: string; area: string; kind: "model" | "deterministic"; summary: string; brief: string;
   state: "ready" | "needs_model" | "degraded"; tools: string[]; checks_passed: number; failures: string[];
 };
+export type StepState = "running" | "done" | "warn" | "failed";
+export type Step = {
+  id: number; module: string; phase: string; title: string; state: StepState; detail: string; at: number; ms: number | null;
+  data: Record<string, unknown> | null;
+};
+export type CurveStudy = {
+  kind: "curve"; expression: string; a: number; b: number; x: number[]; y: (number | null)[]; roots: number[]; more_roots: boolean;
+  min: { x: number; y: number }; max: { x: number; y: number }; integral: number | null; notes: string[];
+};
+export type Capability = { name: string; by: string; state: "ready" | "model" | "pending"; available: boolean };
+export type Space = { id: string; name: string; summary: string; specialists: string[]; capabilities: Capability[] };
+export type Me = { role: string; name: string; can_chat: boolean; reason: string | null };
 export type Status = {
   release: string; version: string; commit: string; uptime_s: number; mode: "model" | "deterministic";
   engine: { state: string; calculators: number; checks_passed: number; check_ms: number; checked_at: number };
   model: { configured: boolean; usable: boolean; public: boolean; model: string | null };
   history: { durable: boolean; note: string };
   budget: { max_usd: number; spent_usd: number; tokens: number; tokens_per_day: number };
-  access: { operator_configured: boolean; public_chat: boolean };
+  access: { operator_configured: boolean; public_chat: boolean }; accounts: boolean; member_chat_per_day: number;
   runs: { total: number; active: number };
 };
 export type Provider = {
@@ -49,16 +62,19 @@ export type Metrics = {
   since: number; runs: number; active: number; by_kind: Record<string, Record<string, unknown>>;
   model_calls: { total: number; ok: number; median_ms: number | null; tokens_in: number; tokens_out: number };
   providers: Provider[];
+  traffic: { route: string; requests: number; errors: number; median_ms: number; p95_ms: number }[];
+  process: { cpu_s: number; peak_memory_mb: number | null; threads: number };
 };
 export type Run = {
   id: string; kind: string; title: string; state: string; created: number; finished: number | null; ms: number | null;
   verdict: string | null; tokens: number; tools: string[];
 };
-export type Plan = { tier: string; agents: string[]; calculators: { id: string; title: string; agent: string }[] };
+export type Plan = { tier: string; manual?: boolean; agents: string[]; calculators: { id: string; title: string; agent: string }[] };
 export type Hit = { path: string; lines: string; sha256_12: string; score: number; text: string };
 export type Answer = {
   text: string; mode: "model" | "deterministic"; model?: string; verdict: string; reason?: string; plan: Plan; tokens: number;
-  tools: string[]; grounding?: { quantities: number; traced: number; untraced: string[] }; evidence?: { hits: Hit[] }; run_id?: string;
+  tools: string[]; note?: string; grounding?: { quantities: number; traced: number; untraced: string[] } | null; run_id?: string;
+  steps: Step[]; cards: CalcResult[]; curves: CurveStudy[]; sources: Hit[];
 };
 export type Doc = { name: string; data: string };
 export type BenchRow = { id: string; discipline: string; calc: string; ok: boolean; fault_detected: boolean; ms: number };
@@ -90,13 +106,13 @@ export function sessionId(): string {
   return id;
 }
 
-async function call(path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
+async function call(path: string, body?: unknown, signal?: AbortSignal, method = body === undefined ? "GET" : "POST"): Promise<Response> {
   const headers: Record<string, string> = { "X-Horus-Session": sessionId() };
   if (getToken()) headers.Authorization = `Bearer ${getToken()}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   let res: Response;
   try {
-    res = await fetch(`/api/${path}`, { method: body === undefined ? "GET" : "POST", headers, signal,
+    res = await fetch(`/api/${path}`, { method, headers, signal,
       body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (e) {
     if (signal?.aborted) throw e;
@@ -109,8 +125,8 @@ async function call(path: string, body?: unknown, signal?: AbortSignal): Promise
   return res;
 }
 
-export const api = async <T,>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> =>
-  (await call(path, body, signal)).json() as Promise<T>;
+export const api = async <T,>(path: string, body?: unknown, signal?: AbortSignal, method?: string): Promise<T> =>
+  (await call(path, body, signal, method)).json() as Promise<T>;
 
 export const download = async (path: string, body: unknown): Promise<Blob> => (await call(path, body)).blob();
 

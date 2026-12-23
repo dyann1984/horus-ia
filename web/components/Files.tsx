@@ -4,11 +4,12 @@ import { useState } from "react";
 import type { Doc } from "@/lib/api";
 import { readBase64 } from "@/lib/local";
 import { Problem } from "./Bits";
+import { Icon } from "./Icon";
 
 const MAX_FILES = 6, MAX_BYTES = 2_500_000, ACCEPT = ".pdf,.docx,.xlsx,.txt,.md,.csv,.dxf,.svg,.ifc";
 
 /** Picks documents. They travel with the request that uses them and the server does not store them. */
-export function Files({ docs, setDocs, id }: { docs: Doc[]; setDocs: (d: Doc[]) => void; id: string }) {
+export function Files({ docs, setDocs, id, compact }: { docs: Doc[]; setDocs: (d: Doc[]) => void; id: string; compact?: boolean }) {
   const [error, setError] = useState("");
   const add = async (list: FileList | null) => {
     setError("");
@@ -21,8 +22,8 @@ export function Files({ docs, setDocs, id }: { docs: Doc[]; setDocs: (d: Doc[]) 
   };
   return (
     <div className="space-y-2">
-      <label className="btn cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-volt">
-        Adjuntar documentos
+      <label title="PDF, Word, Excel, DXF, SVG, IFC o texto, hasta 2.5 MB" className={`btn ${compact ? "btn-small !min-h-10" : ""} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-volt`}>
+        <Icon name="clip" />{compact ? <span className="max-sm:sr-only">Adjuntar</span> : "Adjuntar documentos"}
         <input id={id} type="file" multiple accept={ACCEPT} className="sr-only" onChange={(e) => { void add(e.target.files); e.target.value = ""; }} />
       </label>
       {docs.length > 0 && (

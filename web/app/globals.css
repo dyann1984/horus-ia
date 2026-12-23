@@ -1,66 +1,94 @@
 @import "tailwindcss";
 
+/* Colours sampled from the official logo: obsidian and navy of the falcon, its brushed gold, its steel, the light of its eye. */
 @theme {
-  --color-obsidian: #0a0b0d;
-  --color-slab: #101216;
-  --color-ledge: #181b20;
-  --color-seam: #2b2f36;
-  --color-platinum: #e9eaec;
-  --color-ash: #a9aeb7;
-  --color-gold: #d2a64a;
+  --color-obsidian: #04060b;
+  --color-slab: #080e1a;
+  --color-ledge: #0f192c;
+  --color-seam: #1d2c47;
+  --color-platinum: #e9eef6;
+  --color-ash: #a3b2c8;
+  --color-gold: #e3b341;
   --color-gold-mark: #c08a1e;
-  --color-volt: #7db0ff;
-  --color-volt-mark: #3d86f5;
-  --color-fail: #ff8a78;
-  --font-display: var(--font-aleo), Georgia, serif;
+  --color-volt: #4fc0ff;
+  --color-volt-mark: #2590ee;
+  --color-fail: #ff8d7c;
+  --font-display: var(--font-saira), "Segoe UI", sans-serif;
   --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --breakpoint-wide: 82rem;
 }
 
 @layer base {
-  html { color-scheme: dark; scroll-behavior: smooth; }
-  body { background: var(--color-obsidian); color: var(--color-platinum); font-family: var(--font-sans); font-size: 1rem; line-height: 1.55; }
-  h1, h2, h3 { font-family: var(--font-display); line-height: 1.12; text-wrap: balance; }
-  h1 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); font-weight: 500; }
-  h2 { font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); font-weight: 500; }
-  h3 { font-size: 1.2rem; font-weight: 600; }
+  html { color-scheme: dark; height: 100%; }
+  body { min-height: 100%; background: var(--color-obsidian); color: var(--color-platinum); font-family: var(--font-sans); font-size: 1rem; line-height: 1.55; }
+  h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; }
+  h1 { font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.6rem); font-weight: 600; font-stretch: 118%; }
+  h2 { font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.55rem); font-weight: 600; font-stretch: 112%; }
+  h3 { font-size: 1.08rem; font-weight: 600; font-stretch: 108%; }
   p { text-wrap: pretty; }
   a { text-underline-offset: 0.2em; }
   button, summary, select, [role="tab"] { cursor: pointer; }
-  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  button:disabled { cursor: not-allowed; opacity: 0.5; }
   :focus-visible { outline: 2px solid var(--color-volt); outline-offset: 2px; }
-  ::selection { background: var(--color-gold); color: var(--color-obsidian); }
+  ::selection { background: var(--color-volt-mark); color: #fff; }
+  * { scrollbar-color: var(--color-seam) transparent; }
 }
 
 @layer components {
-  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.1rem; border: 1px solid var(--color-seam); border-radius: 3px; font-weight: 600; background: transparent; color: var(--color-platinum); text-decoration: none; }
-  .btn:hover:not(:disabled) { border-color: var(--color-ash); }
-  .btn-main { background: var(--color-gold); border-color: var(--color-gold); color: var(--color-obsidian); }
-  .btn-main:hover:not(:disabled) { background: #e2b85e; border-color: #e2b85e; }
-  .btn-small { min-height: 36px; padding: 0 0.75rem; font-size: 0.9rem; }
-  .field { width: 100%; min-height: 44px; padding: 0.45rem 0.7rem; background: var(--color-obsidian); border: 1px solid #555b66; border-radius: 3px; color: var(--color-platinum); }
-  .field::placeholder { color: #8d939d; }
+  /* The corners cut at 45 degrees are those of the lettering of the logo. Older browsers show them rounded. */
+  .cut { border-radius: 10px; corner-shape: bevel; }
+  .panel { border: 1px solid var(--color-seam); background: linear-gradient(180deg, #0b1424, var(--color-slab) 70%); border-radius: 14px; corner-shape: bevel; box-shadow: inset 0 1px 0 rgb(122 178 255 / 0.13), 0 18px 40px -26px #000; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0 1.05rem; border: 1px solid #2c4066; border-radius: 9px; corner-shape: bevel; font-weight: 600; background: rgb(18 31 54 / 0.6); color: var(--color-platinum); text-decoration: none; transition: border-color 0.15s, background 0.15s; }
+  .btn:hover:not(:disabled) { border-color: var(--color-volt); background: #12203a; }
+  .btn-main { background: linear-gradient(180deg, #f3d07a, #d59e2c 55%, #b9811b); border-color: #f0c766; color: #171003; }
+  .btn-main:hover:not(:disabled) { background: linear-gradient(180deg, #f9dd95, #e2ae3f 55%, #c78e24); border-color: #ffe3a0; }
+  .btn-small { min-height: 36px; padding: 0 0.75rem; font-size: 0.92rem; }
+  .btn-bare { border-color: transparent; background: transparent; }
+  .field { width: 100%; min-height: 44px; padding: 0.45rem 0.75rem; background: #050912; border: 1px solid #40557c; border-radius: 8px; corner-shape: bevel; color: var(--color-platinum); }
+  .field::placeholder { color: #8494ad; }
   .data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .data th { text-align: left; font-weight: 600; color: var(--color-ash); padding: 0.45rem 1rem 0.45rem 0; border-bottom: 1px solid var(--color-seam); vertical-align: bottom; }
   .data td { padding: 0.5rem 1rem 0.5rem 0; border-bottom: 1px solid var(--color-seam); vertical-align: top; }
   .data .num { text-align: right; }
-  .page { max-width: 80rem; margin-inline: auto; padding: 2.25rem 1.25rem 5rem; }
-  .prose-answer > * + * { margin-top: 0.75rem; }
+  .page { max-width: 84rem; margin-inline: auto; padding: 1.75rem 1.15rem 5rem; }
+  .prose-answer > * + * { margin-top: 0.8rem; }
   .prose-answer ul, .prose-answer ol { padding-left: 1.3rem; }
   .prose-answer ul { list-style: disc; }
   .prose-answer ol { list-style: decimal; }
-  .prose-answer code, .prose-answer pre { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; background: var(--color-ledge); padding: 0.1em 0.3em; border-radius: 2px; }
+  .prose-answer li::marker { color: var(--color-gold); }
+  .prose-answer code, .prose-answer pre { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; background: var(--color-ledge); padding: 0.1em 0.35em; border-radius: 3px; }
   .prose-answer pre { padding: 0.75rem; overflow-x: auto; }
+  .prose-answer .katex-display { margin: 0; overflow-x: auto; overflow-y: hidden; padding-block: 0.3rem; }
 }
 
-.eye-part { transition: fill 0.35s, stroke 0.35s, opacity 0.35s; }
+@media (min-width: 64rem) { .page { padding-inline: 2.25rem; padding-top: 2.25rem; } }
 
-/* The load slider of the first screen: its thumb is the arrow tip that touches the beam. */
-.load-slider { appearance: none; width: 100%; height: 44px; background: transparent; cursor: grab; }
-.load-slider:active { cursor: grabbing; }
-.load-slider::-webkit-slider-runnable-track { height: 2px; background: var(--color-seam); }
-.load-slider::-moz-range-track { height: 2px; background: var(--color-seam); }
-.load-slider::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -13px; border-radius: 50%; border: 4px solid var(--color-obsidian); background: var(--color-gold); box-shadow: 0 0 0 1px var(--color-gold); }
-.load-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 4px solid var(--color-obsidian); background: var(--color-gold); box-shadow: 0 0 0 1px var(--color-gold); }
+/* ---- the stage behind the emblem: the survey circle of the logo, turning, over a drawing board that recedes */
+.stage { position: relative; isolation: isolate; }
+.stage-light { position: absolute; inset: -30% -40%; z-index: -2; background: radial-gradient(closest-side, rgb(31 120 220 / 0.36), rgb(16 62 130 / 0.16) 55%, transparent); }
+.board { position: absolute; left: 50%; bottom: 0; z-index: -3; width: 180vw; height: 46vh; margin-left: -90vw; transform-origin: 50% 100%; transform: perspective(520px) rotateX(64deg);
+  background: repeating-linear-gradient(90deg, rgb(70 140 230 / 0.34) 0 1px, transparent 1px 64px), repeating-linear-gradient(0deg, rgb(70 140 230 / 0.34) 0 1px, transparent 1px 64px);
+  mask-image: linear-gradient(0deg, transparent, #000 28%, transparent 95%), linear-gradient(90deg, transparent 12%, #000 35% 65%, transparent 88%); mask-composite: intersect; }
+.turn { transform-box: fill-box; transform-origin: center; animation: turn 90s linear infinite; }
+.turn-back { animation-duration: 140s; animation-direction: reverse; }
+@keyframes turn { to { transform: rotate(360deg); } }
+/* the light of the eye: still while idle, breathing while HORUS works */
+.iris { position: absolute; width: 26%; aspect-ratio: 1.9; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgb(74 190 255 / 0.75), transparent); mix-blend-mode: screen; opacity: 0.45; pointer-events: none; }
+.iris-on { animation: breathe 1.5s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: 0.35; } to { opacity: 1; } }
+
+/* ---- the network */
+.node { transition: opacity 0.3s; }
+.node-run { animation: breathe 0.8s ease-in-out infinite alternate; }
+.halo-run { animation: halo 0.8s ease-in-out infinite alternate; }
+@keyframes halo { from { opacity: 0.15; } to { opacity: 0.45; } }
+.signal { stroke-dasharray: 5 12; animation: signal 0.7s linear infinite; }
+@keyframes signal { to { stroke-dashoffset: -17; } }
+.arrive { animation: arrive 0.28s ease-out; }
+@keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
+
+dialog { margin: auto; max-width: min(30rem, calc(100vw - 2rem)); width: 100%; color: inherit; }
+dialog::backdrop { background: rgb(2 4 8 / 0.78); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

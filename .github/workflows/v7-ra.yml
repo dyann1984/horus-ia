@@ -2,7 +2,7 @@ name: HORUS V7 RA
 
 on:
   push:
-    branches: [v7-ra-production]
+    branches: [v7-ra-production, v7-ra-experience]
   pull_request:
     paths: ["amonra/**", "api/**", "web/**", "ptah/**", "deploy/**", "tests/**", "requirements*.txt", ".github/workflows/v7-ra.yml"]
   workflow_dispatch:
@@ -61,6 +61,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: web
       - name: End to end against the real engine
+        env: { HORUS_CHAT_PER_MIN: "300", HORUS_COMPUTE_PER_MIN: "900" }
         run: |
           python -m uvicorn api.index:app --port 8000 --log-level warning &
           (cd web && npx next start --port 3000) &

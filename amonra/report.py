@@ -1,9 +1,13 @@
 """A calculation as a Word report, written by ANUBIS and checked by AEGIS GATE 6 before it is sent."""
 from __future__ import annotations
 
+import re
 import time
 
+from amonra import engine
 from anubis.docxw import write_docx
+from anubis.ooxml import write_xlsx
+from osiris import verify
 from ptah.deliverables import binary_integrity
 
 
@@ -48,4 +52,87 @@ def docx(out: dict) -> bytes:
     data, _ = write_docx({"title": f"Memoria de cálculo: {out['title']}", "author": "HORUS IA", "blocks": blocks})
     if binary_integrity("memoria.docx", len(data), data)["status"] == "FAIL":
         raise RuntimeError("the report did not pass AEGIS GATE 6")
+    return data
+
+
+# ---------------------------------------------------------------- conversations
+MARKS = re.compile(r"\*\*|`|\$\$?")
+
+
+def _blocks(text: str) -> list:
+    """The Markdown of a reply as Word blocks. Formulas keep their LaTeX source, which Word users can paste as equations."""
+    out, lines, i = [], text.replace("\r", "").split("\n"), 0
+    plain = lambda s: MARKS.sub("", s).strip()
+    while i < len(lines):
+        line = lines[i]
+        if re.match(r"^\s*\|.*\|\s*$", line):
+            rows = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                if not re.match(r"^[\s|:-]+$", lines[i]):
+                    rows.append([plain(c) for c in lines[i].strip().strip("|").split("|")])
+                i += 1
+            width = max((len(r) for r in rows), default=0)
+            if width:
+                out.append({"type": "table", "rows": [r + [""] * (width - len(r)) for r in rows]})
+            continue
+        if re.match(r"^\s*([-*]|\d+[.)]) ", line):
+            items, ordered = [], bool(re.match(r"^\s*\d", line))
+            while i < len(lines) and re.match(r"^\s*([-*]|\d+[.)]) ", lines[i]):
+                items.append(plain(re.sub(r"^\s*([-*]|\d+[.)]) ", "", lines[i])))
+                i += 1
+            out.append({"type": "list", "items": items, "ordered": ordered})
+            continue
+        head = re.match(r"^#{1,6} (.+)$", line)
+        if head:
+            out.append({"type": "heading", "level": 3, "text": plain(head.group(1))})
+        elif plain(line) and not line.startswith("```"):
+            out.append({"type": "paragraph", "text": plain(line)})
+        i += 1
+    return out
+
+
+def _calc_blocks(out: dict) -> list:
+    return [{"type": "heading", "level": 2, "text": f"Cálculo: {out['title']}"},
+            {"type": "table", "rows": [["Magnitud", "Valor", "Unidad"], *map(list, _rows(out["result"]["outputs"]))]},
+            {"type": "paragraph", "text": f"Método: {out['result']['formula']}"},
+            {"type": "table", "rows": [["Puerta de AEGIS", "Estado"], *[[g, v["status"]] for g, v in out["aegis"]["gates"].items()]]}]
+
+
+def _safe(value):
+    """Text that a spreadsheet would run as a formula is stored as text."""
+    return "'" + value if isinstance(value, str) and value[:1] in "=+-@'" and value else value
+
+
+def conversation(title: str, messages: list, fmt: str) -> bytes:
+    """A conversation as a Word report or an Excel workbook. Every calculation is computed again here."""
+    done = [[engine.calculate(c["calc"], c["inputs"], c.get("claims"), c.get("limits"), c.get("rules"), c.get("claim_tol"))
+             for c in m.get("calcs", [])] for m in messages]
+    stamp = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    if fmt == "docx":
+        blocks = [{"type": "paragraph", "text": f"Informe generado por HORUS IA, de ANURYX SYSTEMS, el {stamp}."}]
+        for m, calcs in zip(messages, done):
+            blocks.append({"type": "heading", "level": 1, "text": "Consulta" if m["role"] == "user" else "Respuesta de HORUS"})
+            blocks += _blocks(m["text"]) or [{"type": "paragraph", "text": "(sin texto)"}]
+            for out in calcs:
+                blocks += _calc_blocks(out)
+        blocks.append({"type": "paragraph", "italic": True, "text": "Comprobación automática: no sustituye la revisión ni la firma "
+                                                                    "de un profesional responsable."})
+        data, _ = write_docx({"title": title, "author": "HORUS IA", "blocks": blocks})
+        problems = verify._docx(data)
+    else:
+        sheets = {"Conversación": [["Autor", "Texto"], *[["Consulta" if m["role"] == "user" else "HORUS", _safe(MARKS.sub("", m["text"])[:30_000])]
+                                                          for m in messages], ["Generado", stamp]]}
+        for n, out in enumerate((o for calcs in done for o in calcs), 1):
+            cell = lambda v: float(v) if re.fullmatch(r"-?\d+(\.\d+)?(e[-+]?\d+)?", v) else _safe(v)
+            given = [[_safe(k), cell(val), _safe(unit)] for name, v in out["result"]["inputs"].items() for k, val, unit in _rows(v["value"], name)]
+            sheets[f"{n} {out['calc']}"[:31]] = [
+                [out["title"]], ["Dato", "Valor", "Unidad"], *given, [], ["Resultado", "Valor", "Unidad"],
+                *[[_safe(k), cell(val), _safe(unit)] for k, val, unit in _rows(out["result"]["outputs"])], [],
+                ["Puerta de AEGIS", "Estado"], *[[g, v["status"]] for g, v in out["aegis"]["gates"].items()]]
+        data, _ = write_xlsx(sheets)
+        problems = verify._xlsx(data)
+    # OSIRIS opens the file again and AEGIS GATE 6 checks its container; words the visitor wrote are not our placeholders
+    serious = [p for p in problems or [] if not p.startswith("placeholder")]
+    if serious or binary_integrity(f"informe.{fmt}", len(data), data)["status"] == "FAIL":
+        raise RuntimeError("the report did not pass its own checks")
     return data

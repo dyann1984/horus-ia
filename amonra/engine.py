@@ -10,25 +10,33 @@ import unicodedata
 from amonra import config, diagrams
 from amonra.examples import EXAMPLES, TITLES
 from amonra.security import TooMuch, bound
-from horus_router import BRIEFS, ORDER
+from anubis import ooxml
+from anubis.docxw import write_docx
+from amun.selfcheck import evidence
+from horus_router import BRIEFS
+from osiris import verify as osiris_verify
 from ptah import CALCS
 from ptah.oracle import Engine
+from thoth import Index
 
 DISCIPLINE = {"IMHOTEP": "Civil y geotecnia", "ATLAS": "Estructuras", "TESLA": "Eléctrica",
               "VULCAN": "Mecánica y térmica", "MIDAS": "Costos"}
 # What each agent is here, in one line. "deterministic": runs without a model; "model": a role brief for the model.
 AGENTS = {
     "HORUS CORE": ("Coordinación", "model", "Lee la tarea completa, elige los especialistas y mantiene un solo hilo de evidencia."),
+    "ORACLE": ("Selección y caché", "deterministic", "Elige las calculadoras que encajan con el problema y evita repetir trabajo."),
+    "THEMIS": ("Requisitos y normas", "model", "Registra cada requisito obligatorio con su fuente y su comprobación."),
+    "THOTH": ("Evidencia documental", "deterministic", "Busca en los documentos entregados y cita archivo, líneas y huella."),
+    "ANUBIS": ("Archivos", "deterministic", "Lee PDF, Word, Excel, DXF, SVG e IFC, y escribe los informes en Word y Excel."),
     "IMHOTEP": ("Civil y geotecnia", "deterministic", "Capacidad de carga, asentamientos, canales, tuberías y cantidades de obra."),
     "ATLAS": ("Estructuras", "deterministic", "Vigas, armaduras, secciones y esfuerzos, con equilibrio comprobado."),
     "TESLA": ("Eléctrica", "deterministic", "Potencia, caída de tensión, redes de CC, balance de fases y ampacidad."),
     "VULCAN": ("Mecánica y térmica", "deterministic", "Flujo en tuberías, calor, intercambiadores, gases y aire húmedo."),
     "MIDAS": ("Costos", "deterministic", "Precios unitarios, valor presente y comparación de alternativas."),
     "DAEDALUS": ("CAD y BIM", "model", "Lee y produce geometría con las herramientas ANUBIS: IFC4, DXF y planos."),
-    "THOTH": ("Evidencia documental", "deterministic", "Busca en los documentos entregados y cita archivo, líneas y huella."),
-    "THEMIS": ("Requisitos y normas", "model", "Registra cada requisito obligatorio con su fuente y su comprobación."),
-    "ORACLE": ("Optimización y caché", "deterministic", "Selecciona calculadoras, evita repetir trabajo y ajusta el presupuesto."),
+    "PTAH": ("Motor de cálculo", "deterministic", "Ejecuta todos los cálculos de los especialistas, con unidades, fórmula y referencias."),
     "AEGIS": ("Verificación", "deterministic", "Seis puertas: evidencia, fórmulas, física, normas, geometría y entregables."),
+    "AMUN": ("Rastreo de cifras", "deterministic", "Compara cada cantidad de la respuesta con los cálculos y con tus datos."),
     "OSIRIS": ("Entregables", "deterministic", "Comprueba que cada archivo entregado existe, se abre y no está vacío."),
 }
 
@@ -70,6 +78,41 @@ def calculate(calc: str, inputs, claims=None, limits=None, rules=None, claim_tol
     return out
 
 
+def _services() -> dict:
+    """One real, tiny job for each module that is not a calculator. {module: what went wrong, or None}."""
+    def aegis():
+        gates = Engine().run("ac_power", EXAMPLES["ac_power"], {"P": "1 kW"})["aegis"]["gates"]
+        assert any(v["status"] == "FAIL" for v in gates.values()), "a false claim was accepted"
+
+    def oracle():
+        assert rank("caida de tension de un alimentador")[0] == "voltage_drop", "wrong selection"
+
+    def thoth():
+        idx = Index()
+        idx.add("a.txt", "La luz de la viga es de 6 m.")
+        assert idx.search("luz de la viga", 1), "nothing found"
+
+    def anubis():
+        data, _ = write_docx({"title": "t", "blocks": [{"type": "paragraph", "text": "HORUS"}]})
+        assert "HORUS" in ooxml.read_docx(data)["text"], "the file could not be read back"
+
+    def osiris():
+        data, _ = write_docx({"title": "t", "blocks": [{"type": "paragraph", "text": "TBD"}]})
+        assert osiris_verify._docx(data), "a placeholder was accepted"
+
+    def amun():
+        out = Engine().run("ac_power", EXAMPLES["ac_power"])
+        assert evidence([json.dumps(out, default=str)]), "no evidence was read"
+    found = {}
+    for fn in (aegis, oracle, thoth, anubis, osiris, amun):
+        try:
+            fn()
+            found[fn.__name__.upper()] = None
+        except Exception as exc:  # pylint: disable=broad-exception-caught  # reported as the module's state
+            found[fn.__name__.upper()] = f"{type(exc).__name__}: {exc}"[:200]
+    return found
+
+
 _probe: dict = {}
 _probe_lock = threading.Lock()
 
@@ -90,6 +133,9 @@ def self_check(max_age: float = 300) -> dict:
                 ok[role] = ok.get(role, 0) + 1
             except Exception as exc:  # pylint: disable=broad-exception-caught  # reported as the agent's state
                 failed.setdefault(role, []).append(f"{name}: {type(exc).__name__}: {exc}"[:200])
+        for name, problem in _services().items():
+            if problem:
+                failed.setdefault(name, []).append(problem)
         _probe.update(at=time.time(), ms=round((time.perf_counter() - t0) * 1000, 1), ok=ok, failed=failed)
         return _probe
 
@@ -97,15 +143,16 @@ def self_check(max_age: float = 300) -> dict:
 def agents(model_ready: bool) -> list[dict]:
     probe = self_check()
     out = []
-    for name in ORDER:
-        area, kind, text = AGENTS[name]
-        tools = [n for n, c in CALCS.items() if c.role == name]
-        if probe["failed"].get(name):
+    for name, (area, kind, text) in AGENTS.items():
+        tools = [n for n, c in CALCS.items() if name in (c.role, "PTAH")]
+        failures = sum((probe["failed"].get(r, []) for r in DISCIPLINE), []) if name == "PTAH" else probe["failed"].get(name, [])
+        passed = sum(probe["ok"].values()) if name == "PTAH" else probe["ok"].get(name, 0)
+        if failures:
             state = "degraded"
         elif kind == "model":
             state = "ready" if model_ready else "needs_model"
         else:
             state = "ready"
-        out.append({"id": name, "area": area, "kind": kind, "summary": text, "brief": BRIEFS[name], "state": state,
-                    "tools": tools, "checks_passed": probe["ok"].get(name, 0), "failures": probe["failed"].get(name, [])})
+        out.append({"id": name, "area": area, "kind": kind, "summary": text, "brief": BRIEFS.get(name, ""), "state": state,
+                    "tools": tools, "checks_passed": passed, "failures": failures})
     return out

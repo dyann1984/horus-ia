@@ -100,6 +100,11 @@ export function save(name: string, data: Blob | string, type = "application/json
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Titles of a conversation: its first words, cut at a word. */
+export function titleOf(text: string): string {
+  const s = text.replace(/\s+/g, " ").trim();
+  return s.length <= 60 ? s || "Conversación" : `${s.slice(0, 60).replace(/\s\S*$/, "")}…`;
+}
 export const when = (seconds: number) =>
   new Date(seconds * 1000).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
 export const duration = (ms: number | null | undefined) =>

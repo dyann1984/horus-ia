@@ -4,7 +4,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 120,
-      "excludeFiles": "{node_modules,.next,app,components,lib}/**"
+      "excludeFiles": "{node_modules,.next,app,components,lib,public}/**"
     }
   },
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }]

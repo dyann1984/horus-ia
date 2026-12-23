@@ -91,3 +91,24 @@ La web usa `openai/gpt-oss-20b` en Groq para no consumir la cuota de `gpt-oss-12
 - **Cancelar** solo funciona si la petición llega a la misma instancia. El botón Detener del chat cierra la conexión y no depende de eso.
 - **Sin fuente por dato.** El formulario no pide la fuente de cada valor, así que la puerta de evidencia queda en "Sin dato".
 - **Plan Hobby de Vercel.** Es gratuito y para uso personal no comercial. Un uso comercial exige otro plan.
+
+## Experiencia 7.1
+
+| Archivo | Qué hace |
+|---|---|
+| `amonra/trace.py` | Eventos `step` de cada ejecución: módulo, fase, estado, duración. La interfaz solo dibuja estos eventos. |
+| `amonra/reader.py` | Lee problemas completos sin modelo. Si falta o sobra un dato, no resuelve. |
+| `amonra/mathlab.py` | Estudio numérico de una función, sin `eval`: solo admite una lista cerrada de operaciones. |
+| `amonra/spaces.py` | Módulos de trabajo y su estado real: `ready`, `model` o `pending`. |
+| `amonra/accounts.py` | Cuentas y conversaciones en Supabase con el token de cada persona. |
+| `web/lib/talks.ts` | Conversaciones en el navegador (IndexedDB) y en la cuenta. |
+| `brand/build.py` | Genera los recortes del logotipo oficial desde `brand/horus-ia-original.webp`. |
+
+### Activar cuentas (opcional, plan gratuito)
+
+1. Crea un proyecto en Supabase y ejecuta `deploy/supabase.sql` en su editor SQL.
+2. En el servidor, define `SUPABASE_URL` y `SUPABASE_ANON_KEY` (la clave pública). Una clave `service_role` o secreta se rechaza.
+3. Vuelve a desplegar. Cada persona con cuenta tiene `HORUS_MEMBER_CHAT_PER_DAY` mensajes con modelo al día.
+
+`web/tests/supabase.test.ts` prueba esas reglas SQL en un Postgres en memoria. Todavía no se han probado contra un proyecto
+real de Supabase.

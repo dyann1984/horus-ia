@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import collections
 import hashlib
 import json
 import logging
@@ -10,16 +11,17 @@ import threading
 import time
 from typing import Any, Literal
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import Cookie, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.exceptions import HTTPException as BaseHTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from amonra import RELEASE, VERSION, bench, chat, config, documents, engine, report
+from amonra import RELEASE, VERSION, accounts, bench, chat, config, documents, engine, mathlab, report, spaces
 from amonra.security import GUEST, OPERATOR, RANK, Limiter, TooMuch, identify, issue, session_key
 from amonra.store import Store
+from amonra.trace import Trace
 from phoenix.guard import SECRET
 
 log = logging.getLogger("horus.ra")
@@ -35,6 +37,32 @@ app = FastAPI(title=RELEASE, version=VERSION, docs_url="/api/docs", redoc_url=No
                           "Los resultados no son puntuaciones oficiales de PLE.")
 
 
+class Traffic:
+    """What this instance served: counts and latency per route. No addresses, no bodies."""
+
+    def __init__(self):
+        self.routes: dict = {}
+        self.recent: collections.deque = collections.deque(maxlen=60)
+
+    def add(self, method: str, route: str, status: int, ms: float) -> None:
+        r = self.routes.setdefault(f"{method} {route}", {"n": 0, "errors": 0, "ms": collections.deque(maxlen=200)})
+        r["n"] += 1
+        r["errors"] += status >= 500
+        r["ms"].append(ms)
+        self.recent.append({"at": time.time(), "method": method, "route": route, "status": status, "ms": round(ms, 1)})
+
+    def summary(self) -> list:
+        out = []
+        for name, r in sorted(self.routes.items(), key=lambda kv: -kv[1]["n"]):
+            ms = sorted(r["ms"])
+            out.append({"route": name, "requests": r["n"], "errors": r["errors"], "median_ms": round(ms[len(ms) // 2], 1),
+                        "p95_ms": round(ms[int(0.95 * (len(ms) - 1))], 1)})
+        return out[:20]
+
+
+traffic = Traffic()
+
+
 class Shield:
     """Body limit and security headers, as plain ASGI so that streaming is not buffered."""
 
@@ -47,7 +75,7 @@ class Shield:
         length = dict(scope["headers"]).get(b"content-length", b"0")
         if not length.isdigit() or int(length) > config.MAX_BODY:
             return await JSONResponse({"error": "La petición es demasiado grande."}, 413)(scope, receive, send)
-        size, docs = 0, scope["path"] == "/api/docs"
+        size, docs, t0 = 0, scope["path"] == "/api/docs", time.perf_counter()
 
         async def limited():
             nonlocal size
@@ -59,6 +87,9 @@ class Shield:
 
         async def secured(msg):
             if msg["type"] == "http.response.start":
+                route = getattr(scope.get("route"), "path", None)
+                if route:  # an unknown path is not recorded, so nobody can fill the table with invented ones
+                    traffic.add(scope["method"], route, msg["status"], (time.perf_counter() - t0) * 1000)
                 csp = b"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' " \
                       b"'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://fastapi.tiangolo.com" \
                       if docs else b"default-src 'none'"
@@ -72,7 +103,7 @@ class Shield:
 
 app.add_middleware(Shield)
 if config.ORIGINS:  # by default only the site's own origin can call the API
-    app.add_middleware(CORSMiddleware, allow_origins=config.ORIGINS, allow_methods=["GET", "POST"],
+    app.add_middleware(CORSMiddleware, allow_origins=config.ORIGINS, allow_methods=["GET", "POST", "PUT", "DELETE"],
                        allow_headers=["authorization", "content-type", "x-horus-session"])
 
 
@@ -111,6 +142,26 @@ class Message(Strict):
 class ChatRequest(Strict):
     messages: list[Message] = Field(min_length=1, max_length=12)
     documents: list[Document] = Field(default_factory=list, max_length=config.MAX_DOCS)
+    space: str = Field("general", max_length=30)
+    specialists: list[str] = Field(default_factory=list, max_length=9)
+
+
+class CurveRequest(Strict):
+    expression: str = Field(min_length=1, max_length=200)
+    a: float = -10
+    b: float = 10
+
+
+class Credentials(Strict):
+    email: str = Field(max_length=250)
+    password: str = Field(max_length=200)
+
+
+class Stored(Strict):
+    title: str = Field(min_length=1, max_length=160)
+    space: str = Field("general", max_length=30)
+    updated: int = Field(ge=0, le=10 ** 14)
+    body: dict[str, Any]
 
 
 class CalcRequest(Strict):
@@ -120,6 +171,18 @@ class CalcRequest(Strict):
     limits: list[Any] | None = None
     rules: list[Any] | None = None
     claim_tol: float | None = None
+
+
+class ReportMessage(Strict):
+    role: Literal["user", "assistant"]
+    text: str = Field(max_length=20_000)
+    calcs: list[CalcRequest] = Field(default_factory=list, max_length=12)
+
+
+class ReportRequest(Strict):
+    title: str = Field(min_length=1, max_length=160)
+    format: Literal["docx", "xlsx"] = "docx"
+    messages: list[ReportMessage] = Field(min_length=1, max_length=60)
 
 
 class SolveRequest(Strict):
@@ -205,11 +268,12 @@ async def calculation(body, session) -> dict:
     return out
 
 
-def chat_permission(role: str) -> str | None:
+def chat_permission(role: str, member: bool = False) -> str | None:
     """None when the model may be used, or the reason why not."""
     if not chat.model_state()["usable"]:
         return "no_model"
-    return None if config.PUBLIC_CHAT or RANK[role] >= RANK[GUEST] else "needs_access"
+    allowed = config.PUBLIC_CHAT or RANK[role] >= RANK[GUEST] or (member and config.MEMBER_CHAT_PER_DAY > 0)
+    return None if allowed else "needs_access"
 
 
 async def load_documents(docs):
@@ -219,14 +283,37 @@ async def load_documents(docs):
         raise HTTPException(422, str(exc)) from exc
 
 
-async def converse(messages, idx, role, emit) -> dict:
-    why = chat_permission(role)
+async def converse(messages, idx, docs, role, trace, space=None, chosen=(), member=None) -> dict:
+    """member: the access token of a signed-in person, already validated, or None."""
+    why = chat_permission(role, bool(member))
+    if why is None and member and not config.PUBLIC_CHAT and RANK[role] < RANK[GUEST]:
+        try:
+            why = None if await accounts.take_message(member) else "allowance"
+        except accounts.AccountError:
+            why = "no_model"  # the allowance could not be counted, so the quota is not spent
     if why is None and not limiter.allow("chat-day", config.CHAT_PER_DAY, 86400)[0]:
         why = "no_model"
     if why:
-        return chat.guide(messages[-1]["content"], why, idx)
+        return await compute(chat.solve_local, messages, why, idx, docs, trace, chosen)
     async with chat_slots:
-        return await chat.answer(messages, idx, emit)
+        return await chat.answer(messages, idx, docs, trace, space, chosen)
+
+
+def specialists(names) -> tuple:
+    bad = [n for n in names if n not in chat.SPECIALISTS]
+    if bad:
+        raise HTTPException(422, f"Especialista desconocido: {bad[0][:40]}.")
+    return tuple(dict.fromkeys(names))
+
+
+async def member_of(token: str | None) -> str | None:
+    """The access token when Supabase confirms it belongs to somebody; None otherwise."""
+    if not token or not accounts.configured() or accounts.expired(token):
+        return None
+    try:
+        return token if await accounts.user(token) else None
+    except accounts.AccountError:
+        return None
 
 
 # ---------------------------------------------------------------- read
@@ -249,6 +336,7 @@ async def status():
             "budget": {"max_usd": 0, "spent_usd": 0 if not chat.router().budget.spent_usd else
                        chat.router().budget.spent_usd, "tokens": chat.router().budget.tokens,
                        "tokens_per_day": config.TOKENS_PER_DAY},
+            "accounts": accounts.configured(), "member_chat_per_day": config.MEMBER_CHAT_PER_DAY,
             "access": {"operator_configured": identify(f"Bearer {config.ADMIN_TOKEN}")[0] == OPERATOR,
                        "public_chat": config.PUBLIC_CHAT},
             "runs": {"total": m["runs"], "active": m["active"]}, "official_ple_result": False}
@@ -264,6 +352,12 @@ def tools():
     return {"calculators": engine.catalog(), "documents": {"types": documents.TYPES, "max_files": config.MAX_DOCS,
                                                              "max_bytes": config.MAX_DOC_BYTES},
             "model_tools": ["ptah_calc", "calculate_apu", "thoth_search"]}
+
+
+@app.get("/api/spaces", tags=["motor"])
+def workspaces():
+    """Los módulos de trabajo y lo que cada uno puede hacer hoy."""
+    return {"spaces": spaces.catalog(chat.model_state()["usable"]), "specialists": list(chat.SPECIALISTS)}
 
 
 @app.get("/api/evidence", tags=["benchmark"])
@@ -288,11 +382,21 @@ def job(run_id: str, x_horus_session: str | None = Header(None), authorization: 
     return run
 
 
+def usage() -> dict:
+    """What this process has used. Memory is only known where the system reports it."""
+    try:
+        import resource  # pylint: disable=import-outside-toplevel  # not on Windows
+        memory = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
+    except ImportError:
+        memory = None
+    return {"cpu_s": round(time.process_time(), 1), "peak_memory_mb": memory, "threads": threading.active_count()}
+
+
 @app.get("/api/metrics", tags=["sistema"])
 def metrics():
     traces = chat.router().tracer.records
     ok = sorted(r["latency_ms"] for r in traces if r["status"] == "ok")
-    return {"since": STARTED, "scope": "esta instancia", **store.metrics(),
+    return {"since": STARTED, "scope": "esta instancia", **store.metrics(), "traffic": traffic.summary(), "process": usage(),
             "model_calls": {"total": len(traces), "ok": len(ok), "median_ms": ok[len(ok) // 2] if ok else None,
                             "tokens_in": sum(r["tokens_in"] for r in traces), "tokens_out": sum(r["tokens_out"] for r in traces)},
             "providers": [{k: p[k] for k in ("name", "model", "free", "configured", "usable", "requests_today", "tokens_today",
@@ -313,10 +417,10 @@ async def solve(body: SolveRequest, request: Request, x_horus_session: str | Non
         return await calculation(body, session)
     limit(request, "chat", config.CHAT_PER_MIN)
     no_secrets(body.problem)
-    idx, _ = await load_documents(body.documents)
+    idx, docs = await load_documents(body.documents)
     rid = store.start("solve", body.problem, session)
     try:
-        out = await converse([{"role": "user", "content": body.problem}], idx, role_of(authorization), lambda *_: None)
+        out = await converse([{"role": "user", "content": body.problem}], idx, docs, role_of(authorization), Trace(lambda *_: None))
     except chat.PROVIDER_ERRORS as exc:
         store.finish(rid, "failed", error=f"{type(exc).__name__}")
         raise HTTPException(503, chat.public_error(exc)) from exc
@@ -336,34 +440,44 @@ async def plan(body: PlanRequest, request: Request):
 
 @app.post("/api/chat", tags=["motor"], response_class=StreamingResponse)
 async def chat_stream(body: ChatRequest, request: Request, x_horus_session: str | None = Header(None),
-                      authorization: str | None = Header(None)):
-    """Eventos SSE: run, plan, turn, token, tool, final, error."""
+                      authorization: str | None = Header(None), horus_at: str | None = Cookie(None)):
+    """Eventos SSE: run, step, plan, turn, token, tool, final, error. Cada step es trabajo que ya ocurrió o está en curso."""
     limit(request, "chat", config.CHAT_PER_MIN)
     messages = [m.model_dump() for m in body.messages]
     if messages[-1]["role"] != "user":
         raise HTTPException(422, "El último mensaje debe ser del usuario.")
     no_secrets(*(m["content"] for m in messages))
+    chosen, space = specialists(body.specialists), body.space if body.space in spaces.SPACES else None
     idx, docs = await load_documents(body.documents)
+    member = await member_of(horus_at if isinstance(horus_at, str) else None)
     rid = store.start("chat", messages[-1]["content"], session_key(x_horus_session))
     queue: asyncio.Queue = asyncio.Queue()
 
     def emit(event, data):
-        queue.put_nowait((event, data))
+        if threading.get_ident() == here:
+            queue.put_nowait((event, data))
+        else:  # the deterministic path runs in a worker thread
+            loop.call_soon_threadsafe(queue.put_nowait, (event, data))
+    here, loop = threading.get_ident(), asyncio.get_running_loop()
+    trace = Trace(emit)
 
     async def work():
         try:
-            out = await converse(messages, idx, role_of(authorization), emit)
+            out = await converse(messages, idx, docs, role_of(authorization), trace, space, chosen, member)
             store.finish(rid, "done", result=out, verdict=out["verdict"], tools=out["tools"], tokens=out["tokens"])
             emit("final", {**out, "run_id": rid, "documents": docs})
         except asyncio.CancelledError:
             store.finish(rid, "cancelled")
+            trace.fail("Ejecución cancelada.")
             emit("error", {"error": "Ejecución cancelada.", "cancelled": True})
         except chat.PROVIDER_ERRORS as exc:
             store.finish(rid, "failed", error=type(exc).__name__)
+            trace.fail(chat.public_error(exc))
             emit("error", {"error": chat.public_error(exc)})
         except Exception as exc:  # pylint: disable=broad-exception-caught  # the stream must close with a reason
             log.error("chat failed: %s", type(exc).__name__)
             store.finish(rid, "failed", error=type(exc).__name__)
+            trace.fail("Error interno.")
             emit("error", {"error": "Error interno. No hay respuesta válida."})
         finally:
             cancels.pop(rid, None)
@@ -467,13 +581,118 @@ async def word_report(body: CalcRequest, request: Request):
                     headers={"Content-Disposition": f'attachment; filename="horus-{out["calc"]}.docx"'})
 
 
+@app.post("/api/report/conversation", tags=["motor"], response_class=Response)
+async def conversation_report(body: ReportRequest, request: Request):
+    """Informe de una conversación en Word o Excel. Los cálculos se repiten aquí: no se confía en cifras enviadas."""
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    if sum(len(m.calcs) for m in body.messages) > 40:
+        raise HTTPException(413, "La conversación tiene más de 40 cálculos. Divídela en dos informes.")
+    try:
+        data = await compute(report.conversation, body.title, [m.model_dump(exclude_none=True) for m in body.messages], body.format)
+    except (ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(413 if isinstance(exc, TooMuch) else 422, str(exc)[:300] or "No se pudo crear el informe.") from exc
+    kind = "wordprocessingml.document" if body.format == "docx" else "spreadsheetml.sheet"
+    return Response(data, media_type=f"application/vnd.openxmlformats-officedocument.{kind}",
+                    headers={"Content-Disposition": f'attachment; filename="horus-informe.{body.format}"'})
+
+
+@app.post("/api/math", tags=["motor"])
+async def curve_study(body: CurveRequest, request: Request):
+    """Estudio numérico de una función de x: curva, raíces, extremos e integral."""
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    try:
+        return await compute(mathlab.study, body.expression, body.a, body.b)
+    except mathlab.MathError as exc:
+        raise HTTPException(422, f"{str(exc)[:1].upper()}{str(exc)[1:]}.") from exc
+
+
+# ---------------------------------------------------------------- accounts (Supabase; inactive without its variables)
+@app.exception_handler(accounts.AccountError)
+async def account_error(_req, exc):
+    return JSONResponse({"error": str(exc)}, exc.status)
+
+
+def set_session(response: Response, request: Request, session: dict | None) -> Response:
+    secure = config.SERVERLESS or request.url.scheme == "https"
+    for name, key, age in ((accounts.ACCESS, "access", 3600), (accounts.REFRESH, "refresh", 30 * 86400)):
+        if session:
+            response.set_cookie(name, session[key], max_age=age, path="/api", httponly=True, secure=secure, samesite="lax")
+        else:
+            response.delete_cookie(name, path="/api", httponly=True, secure=secure, samesite="lax")
+    return response
+
+
+@app.get("/api/account", tags=["cuentas"])
+async def account(request: Request, horus_at: str | None = Cookie(None), horus_rt: str | None = Cookie(None)):
+    """Quién ha entrado. También renueva la sesión cuando está por caducar."""
+    if not accounts.configured():
+        return {"configured": False, "user": None}
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    session = None
+    if (not horus_at or accounts.expired(horus_at)) and horus_rt:
+        session = await accounts.refresh(horus_rt)
+        horus_at = session["access"] if session else None
+    who = await accounts.user(horus_at) if horus_at else None
+    out = JSONResponse({"configured": True, "user": {"email": who["email"]} if who else None})
+    return set_session(out, request, session) if session or not who else out
+
+
+@app.post("/api/account/{action}", tags=["cuentas"])
+async def account_enter(action: Literal["login", "signup"], body: Credentials, request: Request):
+    limit(request, "auth", config.AUTH_PER_MIN)
+    got = await accounts.enter(action, body.email.strip(), body.password)
+    if got.get("confirm"):
+        return {"confirm": True, "user": None}
+    return set_session(JSONResponse({"confirm": False, "user": {"email": got["email"]}}), request, got)
+
+
+@app.delete("/api/account", tags=["cuentas"])
+async def account_leave(request: Request, horus_at: str | None = Cookie(None)):
+    if horus_at and accounts.configured():
+        await accounts.logout(horus_at)
+    return set_session(JSONResponse({"user": None}), request, None)
+
+
+def signed(token: str | None) -> str:
+    if not token or accounts.expired(token):
+        raise HTTPException(401, "Entra en tu cuenta para usar el historial guardado.")
+    return token
+
+
+@app.get("/api/conversations", tags=["cuentas"])
+async def conversations(horus_at: str | None = Cookie(None)):
+    return {"conversations": await accounts.listing(signed(horus_at))}
+
+
+@app.get("/api/conversations/{cid}", tags=["cuentas"])
+async def conversation(cid: str, horus_at: str | None = Cookie(None)):
+    found = await accounts.load(signed(horus_at), cid)
+    if not found:
+        raise HTTPException(404, "No existe esa conversación en tu cuenta.")
+    return found
+
+
+@app.put("/api/conversations/{cid}", tags=["cuentas"])
+async def conversation_save(cid: str, body: Stored, request: Request, horus_at: str | None = Cookie(None)):
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    await accounts.save(signed(horus_at), cid, body.title, body.space, body.updated, body.body)
+    return {"saved": True}
+
+
+@app.delete("/api/conversations/{cid}", tags=["cuentas"])
+async def conversation_delete(cid: str, horus_at: str | None = Cookie(None)):
+    await accounts.remove(signed(horus_at), cid)
+    return {"deleted": True}
+
+
 # ---------------------------------------------------------------- operator
 @app.get("/api/me", tags=["acceso"])
-def me(request: Request, authorization: str | None = Header(None)):
+async def me(request: Request, authorization: str | None = Header(None), horus_at: str | None = Cookie(None)):
     if authorization:  # guesses are limited; a visitor without a token is not guessing
         limit(request, "auth", config.AUTH_PER_MIN)
     role, name = identify(authorization)
-    return {"role": role, "name": name, "can_chat": chat_permission(role) is None}
+    why = chat_permission(role, bool(await member_of(horus_at)))
+    return {"role": role, "name": name, "can_chat": why is None, "reason": why}
 
 
 @app.get("/api/admin/overview", tags=["acceso"])
@@ -482,7 +701,9 @@ def overview(request: Request, authorization: str | None = Header(None)):
     return {"limits": {"compute_per_min": config.COMPUTE_PER_MIN, "chat_per_min": config.CHAT_PER_MIN,
                        "chat_per_day": config.CHAT_PER_DAY, "chat_used_today": limiter.used("chat-day", 86400),
                        "tokens_per_day": config.TOKENS_PER_DAY, "chat_seconds": config.CHAT_SECONDS},
-            "providers": chat.router().status(), "errors": store.errors(), "runs": store.history(None, True, 50),
+            "providers": chat.router().status(), "errors": store.errors(), "requests": list(traffic.recent)[::-1],
+            "model_calls": [{k: r.get(k) for k in ("provider", "model", "status", "latency_ms", "tokens_in", "tokens_out")}
+                            for r in chat.router().tracer.records[-30:]][::-1], "runs": store.history(None, True, 50),
             "infrastructure": {"serverless": config.SERVERLESS, "durable_history": config.DURABLE,
                                "allowed_origins": config.ORIGINS or ["mismo origen"]}}
 

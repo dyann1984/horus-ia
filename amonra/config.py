@@ -34,6 +34,7 @@ COMPUTE_PER_MIN = _int("HORUS_COMPUTE_PER_MIN", 60)
 CHAT_PER_MIN = _int("HORUS_CHAT_PER_MIN", 6)
 BENCH_PER_MIN = _int("HORUS_BENCH_PER_MIN", 4)
 AUTH_PER_MIN = 10
+MEMBER_CHAT_PER_DAY = _int("HORUS_MEMBER_CHAT_PER_DAY", 15)  # model messages per signed-in person; counted in Supabase
 CHAT_PER_DAY = _int("HORUS_CHAT_PER_DAY", 80)       # per instance, all visitors together
 TOKENS_PER_DAY = _int("HORUS_TOKENS_PER_DAY", 100_000)  # per instance; below the provider's own free quota
 CHAT_SECONDS = _int("HORUS_CHAT_SECONDS", 110)

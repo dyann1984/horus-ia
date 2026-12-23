@@ -5,7 +5,7 @@ import { download, type CalcResult } from "@/lib/api";
 import { csv, duration, isQuantity, label, num, quantity, reading, save } from "@/lib/format";
 import { Problem } from "./Bits";
 import { Beam, Truss } from "./Diagram";
-import { Eye, GateList } from "./Eye";
+import { GateBar, GateList } from "./Gates";
 
 const TEXT: Record<string, string> = {
   tension: "tensión", compression: "compresión", zero: "cero", "positive = downward": "positivo hacia abajo",
@@ -39,7 +39,8 @@ function Table({ rows }: { rows: Record<string, unknown>[] }) {
 
 const isTable = (v: unknown) => typeof v === "object" && v !== null && !isQuantity(v);
 
-export function Result({ r, request }: { r: CalcResult; request: unknown }) {
+/** compact: inside a reply, where the drawing and the numbers lead and the checks open on demand. */
+export function Result({ r, request, compact = false }: { r: CalcResult; request: unknown; compact?: boolean }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const said = reading(r.aegis.gates), entries = Object.entries(r.result.outputs);
@@ -49,14 +50,18 @@ export function Result({ r, request }: { r: CalcResult; request: unknown }) {
     catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   };
+  const checks = (
+    <>
+      <p className="mb-2 text-[0.95rem] text-ash">Abre una para leer el detalle técnico, que el motor escribe en inglés.</p>
+      <GateList gates={r.aegis.gates} detail />
+    </>
+  );
   return (
-    <article aria-label={`Resultado: ${r.title}`} className="space-y-8">
-      <div className="flex items-center gap-5 border-b border-seam pb-6">
-        <Eye gates={r.aegis.gates} className="w-24 shrink-0" />
-        <div className="min-w-0">
-          <h2>{r.title}</h2>
-          <p className={said.tone === "fail" ? "text-fail" : "text-ash"}>{said.text}</p>
-        </div>
+    <article aria-label={`Resultado: ${r.title}`} className={compact ? "space-y-5" : "space-y-8"}>
+      <div className={compact ? "" : "border-b border-seam pb-6"}>
+        <h2 className={compact ? "!text-lg" : ""}>{r.title}</h2>
+        <p className={`mb-4 mt-1 ${said.tone === "fail" ? "text-fail" : "text-ash"}`}>{said.text}</p>
+        <GateBar gates={r.aegis.gates} />
       </div>
       {r.diagram?.kind === "beam" && <Beam d={r.diagram} />}
       {r.diagram?.kind === "truss" && <Truss d={r.diagram} />}
@@ -71,17 +76,13 @@ export function Result({ r, request }: { r: CalcResult; request: unknown }) {
         {entries.filter(([, v]) => isTable(v)).map(([k, v]) => <div key={k}><h3 className="mb-2">{label(k)}</h3><Value v={v} /></div>)}
       </div>
       <div className="flex flex-wrap gap-2">
-        <button className="btn" onClick={word} disabled={busy}>{busy ? "Preparando…" : "Descargar Word"}</button>
-        <button className="btn" onClick={() => save(`horus-${r.calc}.csv`, csv(r), "text/csv")}>Descargar CSV</button>
-        <button className="btn" onClick={() => save(`horus-${r.calc}.json`, JSON.stringify(r, null, 2))}>Descargar JSON</button>
+        <button className="btn btn-small" onClick={word} disabled={busy}>{busy ? "Preparando…" : "Descargar Word"}</button>
+        <button className="btn btn-small" onClick={() => save(`horus-${r.calc}.csv`, csv(r), "text/csv")}>Descargar CSV</button>
+        <button className="btn btn-small" onClick={() => save(`horus-${r.calc}.json`, JSON.stringify(r, null, 2))}>Descargar JSON</button>
       </div>
       {error && <Problem>{error}</Problem>}
-      <section>
-        <h3>Comprobaciones de AEGIS</h3>
-        <p className="mb-2 text-[0.95rem] text-ash">Abre una para leer el detalle técnico, que el motor escribe en inglés.</p>
-        <GateList gates={r.aegis.gates} detail />
-      </section>
-      <details>
+      {compact ? <details><summary className="min-h-11 py-2 font-semibold">Detalle de las comprobaciones</summary>{checks}</details> : <section><h3>Comprobaciones de AEGIS</h3>{checks}</section>}
+      <details className={compact ? "!mt-0" : ""}>
         <summary className="min-h-11 py-2 font-semibold">Método, supuestos y referencias</summary>
         <div lang="en" className="space-y-3 text-ash [overflow-wrap:anywhere]">
           <p>{r.result.formula}</p>

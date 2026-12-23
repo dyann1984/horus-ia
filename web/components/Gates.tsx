@@ -1,25 +1,54 @@
-"use client";
+import type { Gates, GateStatus } from "@/lib/api";
+import { GATES, gate, STATUS } from "@/lib/format";
 
-import { useState } from "react";
-import { GATES } from "@/lib/format";
-import { Eye } from "./Eye";
+const TONE: Record<GateStatus, string> = {
+  PASS: "border-gold bg-gold/15 text-gold", FAIL: "border-fail bg-fail/15 text-fail",
+  UNKNOWN: "border-dashed border-[#6b7f9f] text-ash", "NOT APPLICABLE": "border-seam text-[#8494ad]",
+};
+const statusOf = (gates: Gates, key: string) => gate(gates, key)?.status ?? "UNKNOWN"; // a gate that did not arrive is not assumed to pass
 
-/** Which part of the eye is which gate. Pointing at or focusing a gate lights its part. */
-export function GatesKey() {
-  const [on, setOn] = useState<number | null>(null);
+/** The six checks of AEGIS at a glance: a mark and a word for each, never colour alone. */
+export function GateBar({ gates }: { gates: Gates }) {
   return (
-    <div className="grid items-center gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <Eye active={on} className="mx-auto w-full max-w-md" title="El Ojo de Horus dividido en seis partes, una por comprobación" />
-      <ol className="divide-y divide-seam" onMouseLeave={() => setOn(null)}>
-        {GATES.map((g, i) => (
-          <li key={g.key}>
-            <button className="w-full py-3 text-left" onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)} onBlur={() => setOn(null)} onClick={() => setOn(i)}>
-              <span className={`font-display text-lg ${on === i ? "text-gold" : ""}`}>{g.name}</span>
-              <span className="block text-ash">{g.text}</span>
-            </button>
+    <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-6" aria-label="Las seis comprobaciones de AEGIS">
+      {GATES.map((g) => {
+        const s = statusOf(gates, g.key);
+        return (
+          <li key={g.key} className={`cut flex min-w-0 flex-col border px-2 py-1.5 ${TONE[s]}`}>
+            <span className="text-sm font-semibold leading-tight"><span aria-hidden>{STATUS[s].mark}</span> {STATUS[s].text}</span>
+            <span className="mt-0.5 text-[0.8rem] leading-tight text-platinum">{g.name}</span>
           </li>
-        ))}
-      </ol>
-    </div>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function GateList({ gates, detail = false }: { gates: Gates; detail?: boolean }) {
+  return (
+    <ul className="divide-y divide-seam">
+      {GATES.map((g) => {
+        const v = gate(gates, g.key), s = STATUS[v?.status ?? "UNKNOWN"];
+        const tone = v?.status === "PASS" ? "text-gold" : v?.status === "FAIL" ? "text-fail" : "text-ash";
+        const row = (
+          <span className="flex items-baseline justify-between gap-4 py-2">
+            <span>{g.name}</span>
+            <span className={`shrink-0 ${tone}`}><span aria-hidden>{s.mark}</span> {s.text}</span>
+          </span>
+        );
+        return (
+          <li key={g.key}>
+            {detail && v?.findings.length ? (
+              <details>
+                <summary className="list-none">{row}</summary>
+                <ul lang="en" className="space-y-1 pb-3 text-[0.9rem] text-ash [overflow-wrap:anywhere]">
+                  {v.findings.map((f) => <li key={f}>{f}</li>)}
+                </ul>
+              </details>
+            ) : row}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

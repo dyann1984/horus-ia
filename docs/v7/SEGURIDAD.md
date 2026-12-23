@@ -31,3 +31,12 @@ Fecha: 22-12-2026.
 3. **Documentación de la API.** `/api/docs` carga Swagger desde un CDN externo.
 4. **Sin cuentas de usuario.** El control se basa en códigos. Es suficiente para una demostración, no para datos confidenciales de clientes.
 5. **Sin auditoría externa.** Esta revisión la hizo el mismo proceso que escribió el código.
+
+## Cambios de 7.1
+
+- La sesión de una cuenta vive en cookies HttpOnly, Secure y SameSite=Lax: el código de la página no puede leerla.
+- Cada consulta a Supabase usa el token de la persona, y las reglas de fila de Postgres limitan lo que ve. El servidor no tiene clave de servicio.
+- El único HTML insertado es el que genera KaTeX, con `trust: false`. El texto del modelo se muestra como texto.
+- Los informes repiten los cálculos en el servidor y escriben como texto lo que una hoja de cálculo ejecutaría como fórmula.
+- Las métricas de tráfico guardan la ruta, el código y el tiempo. No guardan direcciones ni contenidos.
+- Las conversaciones quedan en el navegador: en un equipo compartido, bórralas o usa una cuenta y sal al terminar.

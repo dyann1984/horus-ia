@@ -6,10 +6,9 @@ import type { Calculator } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { Problem, Waiting } from "./Bits";
 import { Calculate } from "./Calculate";
-import { Chat } from "./Chat";
 import { Documents } from "./Documents";
 
-const TABS = [["calcular", "Calcular"], ["conversar", "Conversar"], ["documentos", "Documentos"]] as const;
+const TABS = [["calcular", "Calcular"], ["documentos", "Documentos"]] as const;
 
 export function Lab() {
   const query = useSearchParams(), router = useRouter();
@@ -32,11 +31,10 @@ export function Lab() {
             className="btn aria-selected:border-gold aria-selected:bg-ledge">{name}</button>
         ))}
       </div>
-      {/* the three stay mounted, so changing tab never loses a conversation or the data typed */}
+      {/* both stay mounted, so changing tab never loses the data typed */}
       <div role="tabpanel" id="panel-calcular" aria-labelledby="tab-calcular" hidden={tab !== "calcular"}>
         {error ? <Problem retry={reload}>{error}</Problem> : data ? <Calculate list={data.calculators} chosen={calc} choose={open} /> : <Waiting />}
       </div>
-      <div role="tabpanel" id="panel-conversar" aria-labelledby="tab-conversar" hidden={tab !== "conversar"}><Chat open={open} /></div>
       <div role="tabpanel" id="panel-documentos" aria-labelledby="tab-documentos" hidden={tab !== "documentos"}><Documents /></div>
     </>
   );
