@@ -74,6 +74,9 @@ export function Markdown({ text }: { text: string }) {
     } else if (/^\s*\|.*\|\s*$/.test(l)) {
       const rows = take((x) => /^\s*\|/.test(x)).filter((x) => !/^[\s|:-]+$/.test(x)).map(cells);
       if (rows.length) out.push(<Table key={i} rows={rows} />);
+    } else if (/^\s*> ?/.test(l)) {
+      const quoted = take((x) => /^\s*> ?/.test(x)).map((x) => x.replace(/^\s*> ?/, "")).join("\n");
+      out.push(<blockquote key={i} className="border-l border-seam pl-4"><Markdown text={quoted} /></blockquote>);
     } else if (/^#{1,6} /.test(l)) {
       i++; out.push(<h3 key={i}>{inline(l.replace(/^#+ /, ""))}</h3>);
     } else if (/^\s*[-*] /.test(l)) {
@@ -82,7 +85,7 @@ export function Markdown({ text }: { text: string }) {
       out.push(<ol key={i} start={parseInt(l.trim())}>{take((x) => /^\s*\d+[.)] /.test(x)).map((x, k) => <li key={k}>{inline(x.replace(/^\s*\d+[.)] /, ""))}</li>)}</ol>);
     } else {
       const from = i++;
-      while (i < lines.length && lines[i].trim() && !/^(\s*[-*] |\s*\d+[.)] |#{1,6} |```|\s*\||\s*\$\$|\s*\\\[)/.test(lines[i])) i++;
+      while (i < lines.length && lines[i].trim() && !/^(\s*[-*] |\s*\d+[.)] |#{1,6} |```|\s*>|\s*\||\s*\$\$|\s*\\\[)/.test(lines[i])) i++;
       out.push(<p key={i}>{inline(lines.slice(from, i).join(" "))}</p>);
     }
   }

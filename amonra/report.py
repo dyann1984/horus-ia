@@ -135,7 +135,7 @@ def _formula(tex: str) -> str:
 
 
 def _readable(text: str) -> str:
-    text = FORMULA.sub(lambda m: _formula(next(g for g in m.groups() if g is not None)), text)
+    text = re.sub(r"(?m)^\s*> ?", "", FORMULA.sub(lambda m: _formula(next(g for g in m.groups() if g is not None)), text))
     return "\n".join(l for l in re.sub(r"<br\s*/?>", " ", text).split("\n") if not re.fullmatch(r"\s*([-*_])(\s*\1){2,}\s*", l))
 
 

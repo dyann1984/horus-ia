@@ -226,7 +226,7 @@ class Worksheet(unittest.TestCase):
 
     def test_formulas_are_readable_in_reports(self):
         self.assertEqual(report._formula(r"P_{eje} = \frac{\rho g Q H}{\eta_{b}} = 19.62\;\text{kW}"), "P_eje = (ρ g Q H)/(η_b) = 19.62 kW")
-        self.assertEqual(report._readable("---\nRaíz $x = \\sqrt{3}$ y \\(a^{-n}\\), cuesta $50 y $60"), "Raíz x = √3 y a^-n, cuesta $50 y $60")
+        self.assertEqual(report._readable("---\n> Raíz $x = \\sqrt{3}$ y \\(a^{-n}\\), cuesta $50 y $60"), "Raíz x = √3 y a^-n, cuesta $50 y $60")
 
     def test_reports_calculate_the_sheet_again(self):
         values, steps = self.PUMP
