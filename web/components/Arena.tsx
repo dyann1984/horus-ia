@@ -107,7 +107,7 @@ export function Arena() {
             <Scroll label="Prueba OSIRIS">
               <table className="data min-w-[34rem]">
                 <thead><tr><th scope="col">Versión</th><th scope="col">Superados</th><th scope="col" className="num">Llamadas al modelo</th><th scope="col" className="num">Tokens</th><th scope="col" className="num">Tiempo</th></tr></thead>
-                <tbody>{d.osiris.map((o) => <tr key={o.version}><th scope="row" className="!text-platinum">{o.version}</th><td>{o.passed} de {o.problems} ejecutados</td><td className="num">{o.model_calls}</td><td className="num">{num(o.tokens)}</td><td className="num">{duration(o.seconds_median * 1000)}</td></tr>)}</tbody>
+                <tbody>{d.osiris.map((o) => <tr key={o.version}><th scope="row" className="!text-platinum">{o.version}</th><td>{`${o.passed} de ${o.problems} ejecutados`}</td><td className="num">{o.model_calls}</td><td className="num">{num(o.tokens)}</td><td className="num">{duration(o.seconds_median * 1000)}</td></tr>)}</tbody>
               </table>
             </Scroll>
           </section>

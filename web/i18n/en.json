@@ -2040,5 +2040,8 @@
 "Recorre las 36 combinaciones de muro, losa, niveles y cuadrillas, y señala las mejores.": "Goes through the 36 combinations of wall, slab, storeys and crews, and points out the best.",
 "Repite el proyecto, escribe el archivo, lo vuelve a abrir y lo entrega solo si coincide.": "Repeats the project, writes the file, opens it again and delivers it only if it matches.",
 "Quién ha entrado. También renueva la sesión cuando está por caducar.": "Who is signed in. It also renews the session when it is about to expire.",
-"Firma un código de invitado con caducidad. Cambiar el token de operador los revoca todos.": "Signs a guest code that expires. Changing the operator token revokes them all."
+"Firma un código de invitado con caducidad. Cambiar el token de operador los revoca todos.": "Signs a guest code that expires. Changing the operator token revokes them all.",
+"Navegador a servidor": "Browser to server",
+"determinista": "deterministic",
+"{0} de {1} ejecutados": "{0} of {1} run"
 }

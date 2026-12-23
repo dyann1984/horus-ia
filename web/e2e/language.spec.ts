@@ -113,3 +113,30 @@ for (const [lang, words] of [["en", SPANISH], ["es", ENGLISH]] as const)
     }
     expect(left).toEqual({});
   });
+
+/** Brands, module names, routes, model names and file names: the only words allowed to be equal in both languages. */
+const SHARED = /^(?:[A-Z][A-Z\d ]+|HORUS .*|Engineering Intelligence|Scenario Lab|Benchmark Arena|Powered by ANURYX SYSTEMS|Español|English|Admin|Gas|Tokens|Total|min|(?:GET|POST|DELETE) \/\S+|V\d AMUN.*|\S*[\d/:.@_]\S*|\d[\d.,]* ?\S{1,7}|groq\S*|openrouter)$/;
+const words = (page: Page) => page.evaluate(() => {
+  const out = new Set<string>(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) if (!walk.currentNode.parentElement?.closest("[translate=no], script, style, noscript, .katex, code, pre, textarea")) out.add((walk.currentNode.textContent ?? "").replace(/\s+/g, " ").trim());
+  return [...out].filter((x) => /[a-záéíóúñ]{3}/i.test(x));
+});
+
+test("no text of a page is the same in both languages, other than names", async ({ browser, baseURL }) => {
+  test.setTimeout(150_000);
+  const [es, en] = await Promise.all(["es", "en"].map(async (lang) => {
+    const context = await browser.newContext({ baseURL, locale: lang }), page = await context.newPage(), seen = new Set<string>(), all: Record<string, string[]> = {};
+    for (const path of ["/", "/projects", "/projects/new", "/scenarios", "/spaces", "/network", "/command-center", "/consulta", "/lab", "/arena", "/admin"]) {
+      await page.goto(path);
+      await ready(page);
+      await expect(page.locator("html.wait-lang")).toHaveCount(0);
+      await page.waitForLoadState("networkidle");
+      all[path] = await words(page);
+      all[path].forEach((x) => seen.add(x));
+    }
+    await context.close();
+    return { seen, all };
+  }));
+  const left = Object.entries(en.all).flatMap(([path, list]) => list.filter((x) => es.seen.has(x) && !SHARED.test(x)).map((x) => `${path}: ${x}`));
+  expect(left).toEqual([]);
+});
