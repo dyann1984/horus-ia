@@ -327,7 +327,12 @@ async def converse(messages, idx, docs, role, trace, space=None, chosen=(), memb
     if why:
         return await compute(chat.solve_local, messages, why, idx, docs, trace, chosen)
     async with chat_slots:
-        return await chat.answer(messages, idx, docs, trace, space, chosen)
+        try:
+            return await chat.answer(messages, idx, docs, trace, space, chosen)
+        except chat.PROVIDER_ERRORS as exc:  # HORUS still has its engine: it solves what it reads exactly and says that no model took part
+            log.warning("model unavailable: %s", type(exc).__name__)
+            trace.end_turn()
+            return await compute(chat.solve_local, messages, "quota" if isinstance(exc, chat.OutOfQuota) else "busy", idx, docs, trace, chosen)
 
 
 def specialists(names) -> tuple:

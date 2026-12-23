@@ -79,6 +79,11 @@ async def _pause(seconds: float) -> None:
     await asyncio.sleep(seconds)
 
 
+class OutOfQuota(Exception):
+    """No free model has quota left today. The harness does not retry it: insisting cannot help and only makes the person wait."""
+    status_code = 402
+
+
 class Router(RouterClient):
     """The harness's router for conversations: it takes the free route that is ready first, and it counts the tokens per
     minute the way Groq does, as an allowance that refills all the time (measured from its x-ratelimit headers)."""
@@ -120,7 +125,10 @@ class Router(RouterClient):
             try:
                 return await super().create(**request)
             except openai.APIError as exc:
-                if attempt == 3 or getattr(exc, "status_code", None) not in (429, 503) or isinstance(exc, QuotaExhausted):
+                now = self.clock()
+                if all(self.health[p.name].exhausted_until > now or len(self.health[p.name].day) >= p.rpd for p in self.providers if p.key()):
+                    raise OutOfQuota(type(exc).__name__) from exc
+                if attempt == 3 or getattr(exc, "status_code", None) not in (402, 429, 503):  # 402: that model is done for today, the other is only busy
                     raise
                 if request.get("tool_choice") == "required" and exc.status_code == 503:  # the model did not comply: insisting only spends quota
                     request["tool_choice"] = "auto"
@@ -179,7 +187,7 @@ class _Tap:
             emit("turn", {})
         try:
             stream = await router().create(**request)
-        except openai.APIError as exc:
+        except (openai.APIError, OutOfQuota) as exc:
             if emit:
                 emit("finish", {"reason": "error", "kind": type(exc).__name__, "status": getattr(exc, "status_code", None)})
             raise
@@ -840,10 +848,31 @@ def solve_local(messages: list[dict], why: str, idx, docs: list, trace: Trace, c
     """HORUS without a model: it solves what it can read exactly, and says which tool fits the rest."""
     problem = messages[-1]["content"]
     p = intake(trace, problem, docs, chosen)
-    cards, curves, sources, tools, text = [], [], [], [], []
-    got, curve = reader.read(problem), reader.read_curve(problem)
+    cards, curves, sources, tools, text, sheets = [], [], [], [], [], []
+    got, curve, price = reader.read(problem), reader.read_curve(problem), reader.apu(problem)
     verdict, ground = "NO_MODEL", None
-    if got:
+    if price:
+        said = apu.terms(problem)
+        raw, factor = real_wages(json.dumps({"calc": "apu_matrix", "inputs": price}), problem)
+        card = record_calculation(trace, "apu_matrix", json.loads(raw)["inputs"], cards)
+        job = job_in(problem, price["output_unit"])
+        card["assumed"], card["job"] = [], {k: v for k, v in {**said, "wage_factor": factor, "quantity": apu.amount(job, price["output_unit"])}.items() if v is not None}
+        content = [json.dumps({"calc": "apu_matrix", "aegis": card["aegis"]["overall"], "result": card["result"]}, default=str)]
+        whole = job_total(content[0], job, problem, said["vat_pct"]) if job else None
+        if whole:
+            mark_given(whole, problem, content)
+            sheets.append(whole)
+            content.append(json.dumps(worksheet.content(whole), ensure_ascii=False))
+        tools.append("ptah_calc")
+        text += [f"Leí de tu mensaje {sum(len(price.get(k, [])) for k in ('materials', 'labor', 'equipment'))} conceptos con su cantidad y su precio, y no añadí ningún dato.",
+                 facts_of(cards, sheets)]
+        if factor:
+            text.append(f"Apliqué a los salarios el factor de salario real que diste, {factor:g}.")
+        ground = grounding("\n".join(text), content, problem)
+        verdict = verdict_of(content, ground)
+        trace.step("AMUN", "verify", "Rastrea las cantidades", WARN if ground["untraced"] else DONE,
+                   f"{ground['traced']} de {ground['quantities']} coinciden con el cálculo o con tus datos", ground)
+    elif got:
         card = record_calculation(trace, got["calc"], got["inputs"], cards)
         tools.append("ptah_calc")
         text.append("Leí de tu mensaje: " + "; ".join(f"{k}, {v}" for k, v in got["read"]) + ".")
@@ -878,10 +907,12 @@ def solve_local(messages: list[dict], why: str, idx, docs: list, trace: Trace, c
                     "buscar en los documentos que adjuntes.")
     reason = {"no_model": "Este servidor no tiene ahora un modelo de lenguaje disponible.",
               "needs_access": "La conversación con modelo necesita una cuenta o un código de acceso.",
+              "quota": "La cuota gratuita del modelo se agotó por hoy, así que respondo solo con el motor de cálculo.",
+              "busy": "El modelo gratuito no respondió esta vez, así que respondo solo con el motor de cálculo.",
               "allowance": "Ya usaste tus mensajes con modelo de hoy."}[why]
     trace.step("HORUS CORE", "answer", "Entrega la respuesta", WARN if verdict == "NO_MODEL" else DONE, "Sin modelo de lenguaje")
     return {"text": "\n\n".join(t for t in text if t), "note": reason, "mode": "deterministic", "reason": why, "verdict": verdict,
-            "grounding": ground, "plan": p, "tokens": 0, "tools": tools, "cards": cards, "curves": curves, "sheets": [], "sources": sources,
+            "grounding": ground, "plan": p, "tokens": 0, "tools": tools, "cards": cards, "curves": curves, "sheets": sheets, "sources": sources,
             "steps": trace.steps}
 
 
@@ -899,10 +930,10 @@ def describe(c: dict) -> str:
     return " ".join(out)
 
 
-def facts_of(tools) -> str:
+def facts_of(cards: list, sheets: list) -> str:
     """The results already calculated, in plain words, for when the model does not write its answer."""
     out = []
-    for c in tools.cards:
+    for c in cards:
         o, job = c["result"]["outputs"], c.get("job") or {}
         if c["calc"] == "apu_matrix":
             code, u = job.get("currency", ""), o["output_unit"]
@@ -910,7 +941,7 @@ def facts_of(tools) -> str:
         else:
             out += [f"- {c['title']}, {k.replace('_', ' ')}: **{_shown(c, k)}**" for k in list(o)[:12] if _shown(c, k)]
     names = {"total_obra": "Presupuesto sin IVA", "iva_obra": "IVA", "total_con_iva": "Presupuesto total con IVA"}
-    for h in tools.sheets:
+    for h in sheets:
         job = "precio_unitario" in {v["name"] for v in h["values"]}
         out += [f"- {names.get(r['name'], r['name'].replace('_', ' '))}: **{r['value']:,.2f} {r['unit']}**" if worksheet.MONEY.search(r["unit"]) else f"- {r['name'].replace('_', ' ')}: **{r['value']:.6g} {r['unit']}**"
                 for r in h["steps"] if not job or r["name"] in names]
@@ -996,14 +1027,14 @@ async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str
     except PROVIDER_ERRORS as exc:
         if not (tools.cards or tools.sheets):
             raise
-        text, unfinished = facts_of(tools), type(exc).__name__  # the calculation is done: it is not lost with the model's prose
+        text, unfinished = facts_of(tools.cards, tools.sheets), type(exc).__name__  # the calculation is done: it is not lost with the model's prose
     finally:
         _sink.reset(token)
         _must.reset(forced)
     trace.end_turn()
     text = text or session.final_message
     if not (text or "").strip() and (tools.cards or tools.sheets):
-        text, unfinished = facts_of(tools), "empty"
+        text, unfinished = facts_of(tools.cards, tools.sheets), "empty"
     if unfinished:
         trace.step("HORUS CORE", "reason", "El modelo no terminó la redacción", WARN, "Se entrega el resultado calculado", {"reason": unfinished})
     given = [m["content"] for m in messages if m["role"] == "user"] + [str(h.get("text") or "") for h in tools.sources]
@@ -1035,7 +1066,7 @@ async def answer(messages: list[dict], idx, docs: list, trace: Trace, space: str
 
 
 _TAP = _Tap()
-PROVIDER_ERRORS = (openai.APIError, StreamCut, StreamBadRequest, asyncio.TimeoutError)
+PROVIDER_ERRORS = (openai.APIError, OutOfQuota, StreamCut, StreamBadRequest, asyncio.TimeoutError)
 
 
 def public_error(exc: Exception) -> str:

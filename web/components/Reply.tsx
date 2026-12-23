@@ -98,7 +98,7 @@ export function Reply({ t, talk, turn, again }: { t: Turn; talk: string; turn: n
         </section>
       )}
       {t.error && <Problem retry={again}>{t.error}</Problem>}
-      {a?.note && <p className="text-ash">{a.note} {a.reason && a.reason !== "no_model" && <button className="underline hover:text-platinum" onClick={openAccess}>Abrir acceso</button>}</p>}
+      {a?.note && <p className="text-ash">{a.note} {(a.reason === "needs_access" || a.reason === "allowance") && <button className="underline hover:text-platinum" onClick={openAccess}>Abrir acceso</button>}</p>}
       {a && check && (
         <div className="space-y-3 border-t border-seam pt-3 text-[0.95rem]">
           <p><span aria-hidden className={`mr-2 font-bold ${check.tone}`}>{check.mark}</span>{check.text}</p>

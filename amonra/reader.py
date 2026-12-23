@@ -118,3 +118,80 @@ def read(problem: str) -> dict | None:
 
 def read_curve(problem: str) -> dict | None:
     return curve(" ".join(fold(problem.replace("−", "-").replace("π", "pi")).split()))
+
+
+# ---------------------------------------------------------------- unit prices
+FIG = r"(\d+(?:,\d{3})*(?:\.\d+)?)"
+CODE = r"(?:MXN|USD|EUR|COP|CLP|PEN|ARS|BRL|GBP|CAD)"
+UNIT = r"([A-Za-zñ]+[²³23]?)"
+PERIOD = r"(jornada|jornal|d[ií]a|hora)"
+MATERIAL = re.compile(rf"^(.+?)\s*[:,]?\s+{FIG}\s*{UNIT}\s+(?:a|x|@)\s+\$?{FIG}\s*{CODE}?\s*(?:/|por)\s*{UNIT}(?:\s*,?\s*con\s+{FIG}\s*%\s+de\s+desperdicio)?$", re.I)
+WORKER = re.compile(rf"^{FIG}\s+(.+?)\s+a\s+\$?{FIG}\s*{CODE}?\s*(?:/|por)\s*{PERIOD}(?:\s+cada\s+un[oa])?$", re.I)
+PACE = re.compile(rf"^rendimiento\s*:?\s*(?:de\s+)?{FIG}\s*{UNIT}\s*(?:/|por)\s*{PERIOD}$", re.I)
+SHARES = (("minor_tools_pct", r"herramienta\s+menor"), ("indirect_pct", r"(?:costos\s+)?indirectos"), ("financing_pct", r"financiamiento"), ("profit_pct", r"utilidad"))
+SHARE = r"\s*:?\s*(?:de\s+|del\s+)?" + FIG + r"\s*%(?:\s+de\s+la\s+mano\s+de\s+obra)?"
+HEADS = re.compile(r"^(?:(?:por\s+cada|para\s+cada)\s+" + UNIT + r"|(materiales)(?:\s+por\s+[^:]{1,12})?|(cuadrilla|mano\s+de\s+obra)|(equipo|maquinaria))\s*:\s*", re.I)
+TERMS = re.compile(rf"^(?:factor\s+(?:de\s+)?salario\s+real(?:\s*\(\s*FSR\s*\))?|F\.?S\.?R\.?|FASAR|I\.?V\.?A\.?)\s*:?\s*(?:de\s+|del\s+)?{FIG}\s*%?$", re.I)
+GRADE = re.compile(r"\d")
+
+
+def apu(text: str) -> dict | None:
+    """The inputs of a unit price when every clause of the statement is one this module knows; None otherwise."""
+    m = re.search(r"\bpor\s+(m[²³23]|ml|m|kg|pza|pieza|ton|lote)(?![\w²³])", text, re.I)
+    if not m or not re.search(r"precio\s+unitario|\bAPU\b", text, re.I):
+        return None
+    flat = lambda u: u.lower().replace("²", "2").replace("³", "3")
+    number = lambda t: float(t.replace(",", ""))
+    out, rows, group, started = {"output_unit": flat(m.group(1))}, {"materials": [], "labor": [], "equipment": []}, None, False
+    for sentence in re.split(r"(?<=[^\d])\.\s+|(?<=\d)\.\s+(?=[A-ZÁÉÍÓÚ])|\n+", text.strip().rstrip(".")):
+        sentence = sentence.strip()
+        head = HEADS.match(sentence)
+        if head:
+            started, sentence = True, sentence[head.end():]
+            group = "labor" if head.group(3) else "equipment" if head.group(4) else "materials"
+            if head.group(1) and flat(head.group(1)) != out["output_unit"]:
+                return None
+        shares = [(k, re.search(p + SHARE, sentence, re.I)) for k, p in SHARES]
+        if any(x for _, x in shares):
+            rest = sentence
+            for k, x in shares:
+                if x:
+                    if k in out:
+                        return None
+                    out[k], rest = number(x.group(1)), rest.replace(x.group(0), " ")
+            parts = [p for p in re.split(r",|;|\by\b", rest) if p.strip()]
+            if any(not TERMS.match(p.strip()) for p in parts):
+                return None
+            continue
+        if not sentence or TERMS.match(sentence) or all(TERMS.match(p.strip()) for p in re.split(r"\s+[ey]\s+|,\s+", sentence)):
+            continue
+        pace = PACE.match(sentence)
+        if pace:
+            if "productivity" in out or flat(pace.group(2)) != out["output_unit"]:
+                return None
+            out["productivity"] = {"value": number(pace.group(1)), "per": "hour" if pace.group(3).lower() == "hora" else "day"}
+            continue
+        if not started:  # the request itself: it may size the job, not price it
+            if re.search(CODE + r"|\$|%", sentence):
+                return None
+            continue
+        if not head:
+            return None
+        for part in (p.strip() for p in re.split(r";|,\s+(?=\d+\s+[^\W\d])|\s+y\s+(?=\d+\s+[^\W\d])", sentence)):
+            row = (MATERIAL if group == "materials" else WORKER).match(part)
+            if not row:
+                return None
+            if group == "materials":
+                name, qty, unit, cost, per, waste = row.groups()
+                if flat(unit) != flat(per) or GRADE.search(name):
+                    return None
+                rows[group].append({"description": name[0].upper() + name[1:], "unit": flat(unit) if unit != "L" else unit, "quantity": number(qty), "unit_price": number(cost),
+                                    **({"waste_pct": number(waste)} if waste else {})})
+            else:
+                count, name, rate, per = row.groups()
+                rows[group].append({"description": name[0].upper() + name[1:], "quantity": number(count), "rate": number(rate), "rate_per": "hour" if per.lower() == "hora" else "day"})
+    crew = rows["labor"] + rows["equipment"]
+    if not (crew or rows["materials"]) or crew and "productivity" not in out or any(r["rate_per"] != out["productivity"]["per"] for r in crew):
+        return None
+    out.setdefault("productivity", {"value": 1, "per": "day"})
+    return {**out, **{k: v for k, v in rows.items() if v}}

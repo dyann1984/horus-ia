@@ -194,6 +194,20 @@ class UnitPrice(unittest.TestCase):
 
 
 class Reader(unittest.TestCase):
+    def test_a_complete_unit_price_is_read_exactly(self):
+        read = json.loads(json.dumps(SLAB))
+        read["labor"][2]["description"] = "Ayudantes"  # the word of the statement
+        for more in ("", " Factor de salario real 1.65. IVA 16 %.", " FSR 1.65 e IVA 16 %."):
+            self.assertEqual(reader.apu(SLAB_TEXT + more), read, more)
+
+    def test_a_unit_price_with_anything_unread_is_not_guessed(self):
+        for a, b in (("Rendimiento: 15 m² por jornada. ", ""), ("a 145 MXN/m²", ""), ("2450 MXN/m³", "2450 MXN/kg"), ("curado 0.2 L a 38 MXN/L", "curado incluido"),
+                     ("Rendimiento: 15 m²", "Rendimiento: 15 m³"), ("concreto premezclado", "concreto f'c 250"), ("Indirectos 15 %", "Indirectos 15 % y descuento 5 %"),
+                     ("Equipo: 1 vibrador a 450 MXN por jornada", "Equipo: 1 vibrador a 450 MXN por hora")):
+            self.assertIn(a, SLAB_TEXT)
+            self.assertIsNone(reader.apu(SLAB_TEXT.replace(a, b)), b or a)
+        self.assertIsNone(reader.apu("Dame el precio unitario por m² de una losa"))
+
     def test_reads_complete_problems(self):
         r = reader.read("Una viga simplemente apoyada de 6 m lleva 12 kN/m. ¿Cuál es el momento máximo?")
         self.assertEqual((r["calc"], r["inputs"]["L"], r["inputs"]["loads"]), ("beam", "6 m", [{"type": "udl", "w": "12 kN/m"}]))
@@ -503,6 +517,25 @@ class Experience(Base):
                          ["HORUS CORE", "HORUS CORE", "ORACLE", "HORUS CORE", "ATLAS", "AEGIS", "AMUN", "HORUS CORE", "AMUN", "HORUS CORE"])
         self.assertIn("L: 6 m", final["cards"][0]["assumed"])  # the message only said "viga"
         self.assertTrue(all(s["state"] != "running" for s in final["steps"]))
+
+    def test_without_quota_the_engine_answers_at_once(self):
+        head = self.operator()
+        fake = self.model([])
+        asked = []
+
+        async def spent(**request):
+            asked.append(1)
+            raise openai.RateLimitError("Rate limit reached for model `m` on tokens per day (TPD): Limit 200000, Used 199000, Requested 3000. Please try again in 14m24s.",
+                                        response=httpx.Response(429, request=httpx.Request("POST", "https://x")), body=None)
+        fake.create = spent
+        chat._router = chat.Router([Provider("groq", "http://unused", "TEST_MODEL_KEY", "test-model")], budget=Budget(max_usd=0), factory=lambda p: fake)
+        t0 = time.monotonic()
+        final = dict(self.say(SLAB_TEXT + " FSR 1.65. IVA 16 %.", head))["final"]
+        self.assertLess(time.monotonic() - t0, 5)
+        self.assertEqual((len(asked), final["mode"], final["reason"], final["verdict"]), (1, "deterministic", "quota", "TRACED"))
+        for shown in ("**1,346.56 MXN/m2**", "**161,587.59 MXN**", "**187,441.60 MXN**"):
+            self.assertIn(shown, final["text"])
+        self.assertEqual(final["cards"][0]["job"], {"currency": "MXN", "wage_factor": 1.65, "vat_pct": 16.0, "quantity": 120.0})
 
     def test_a_calculation_survives_a_model_that_does_not_answer(self):
         head = self.operator()
