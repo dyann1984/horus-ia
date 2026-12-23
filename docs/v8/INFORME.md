@@ -1,5 +1,7 @@
 # HORUS V8: informe de la evolución a plataforma de proyectos
 
+La auditoría posterior, con sus correcciones y las cifras de prueba vigentes, está en [CERTIFICACION.md](CERTIFICACION.md).
+
 Base: `v7-ra-experience` (86a4e64). Rama: `v8-command-center`. Respaldo: rama `respaldo-pre-v8-86a4e64`.
 
 ## Qué cambió
@@ -14,7 +16,7 @@ HORUS tenía un motor de cálculo verificado y una conversación. Ahora tiene **
 | Proyecto desde lenguaje natural | Hecho, vivienda de 1 o 2 niveles | `/projects/new` |
 | HORUS Agent Network | Hecho | `/network` |
 | Doce especialidades con su estado | Hecho | `/spaces` |
-| PDF, DOCX, XLSX, CSV, SVG y JSON, más DXF | Hecho | Entregables |
+| PDF, DOCX, XLSX, CSV, SVG y JSON, más DXF y ZIP | Hecho | Entregables |
 | HORUS Scenario Lab | Hecho | `/scenarios` |
 | Portada y proyecto demostrativo | Hecho | `/` |
 | Fotografías de construcción | Pendiente | Ver Pendientes |
