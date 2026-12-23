@@ -19,6 +19,9 @@ from starlette.exceptions import HTTPException as BaseHTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from amonra import RELEASE, VERSION, accounts, bench, chat, config, documents, engine, mathlab, report, spaces
+from amonra.project import brief, disciplines, files, scenarios
+from amonra.project import run as projects
+from amonra.project.layout import LayoutError
 from amonra.security import GUEST, OPERATOR, RANK, Limiter, TooMuch, identify, issue, session_key
 from amonra.store import Store
 from amonra.trace import Trace
@@ -246,6 +249,65 @@ class SearchRequest(Strict):
 class AccessRequest(Strict):
     name: str = Field(min_length=1, max_length=40)
     days: int = Field(7, ge=1, le=90)
+
+
+class BriefRequest(Strict):
+    text: str = Field(min_length=1, max_length=config.MAX_PROMPT)
+
+
+Number = float | None
+
+
+class ProjectSpec(Strict):
+    """La especificación de una vivienda. Lo que falte toma el valor de partida de HORUS."""
+    name: str = Field("Vivienda", max_length=120)
+    place: str = Field("", max_length=80)
+    start: str | None = Field(None, max_length=10)
+    area: Number = None
+    levels: Number = None
+    bedrooms: Number = None
+    bathrooms: Number = None
+    lot_width: Number = None
+    lot_depth: Number = None
+    height: Number = None
+    soil_kpa: Number = None
+    crews: Number = None
+    budget: Number = None
+    indirect_pct: Number = None
+    profit_pct: Number = None
+    wage_factor: Number = None
+    wall: str | None = Field(None, max_length=20)
+    roof: str | None = Field(None, max_length=20)
+    finish: str | None = Field(None, max_length=20)
+    prices: dict[str, float] = Field(default_factory=dict, max_length=60)
+
+
+Origins = dict[str, Literal["texto", "tuyo", "supuesto"]]
+
+
+class ProjectRequest(Strict):
+    spec: ProjectSpec
+    origins: Origins = Field(default_factory=dict, max_length=40)
+    version: int = Field(1, ge=1, le=9999)
+
+
+class Variant(Strict):
+    name: str = Field(min_length=1, max_length=60)
+    change: dict[str, str | float] = Field(max_length=12)
+
+
+class CompareRequest(Strict):
+    spec: ProjectSpec
+    variants: list[Variant] = Field(max_length=scenarios.MAX_VARIANTS)
+
+
+class SearchAlternatives(Strict):
+    spec: ProjectSpec
+
+
+class ProjectFile(ProjectRequest):
+    format: Literal["pdf", "docx", "xlsx", "csv", "svg", "gantt", "dxf", "json"]
+    progress: dict[str, float] = Field(default_factory=dict, max_length=40)
 
 
 # ---------------------------------------------------------------- helpers
@@ -643,6 +705,92 @@ async def curve_study(body: CurveRequest, request: Request):
         return await compute(mathlab.study, body.expression, body.a, body.b)
     except mathlab.MathError as exc:
         raise HTTPException(422, f"{str(exc)[:1].upper()}{str(exc)[1:]}.") from exc
+
+
+# ---------------------------------------------------------------- projects (deterministic; no model takes part)
+@app.exception_handler(brief.BriefError)
+@app.exception_handler(LayoutError)
+async def project_error(_req, exc):
+    return JSONResponse({"error": str(exc)}, 422)
+
+
+@app.get("/api/disciplines", tags=["proyectos"])
+def areas():
+    """Las doce áreas de trabajo y lo que cada una hace hoy."""
+    return {"areas": disciplines.catalog(chat.model_state()["usable"], engine.TITLES)}
+
+
+@app.get("/api/project/options", tags=["proyectos"])
+def project_options():
+    """Los datos de un proyecto, sus límites y los precios de partida con su fuente."""
+    return {"fields": {k: dict(zip(("label", "unit", "default", "min", "max", "question"), v), whole=k in brief.WHOLE) for k, v in brief.FIELDS.items()},
+            "choices": {k: {"label": n, "options": o, "default": d} for k, (n, o, d) in brief.CHOICES.items()}, "prices": projects.prices.table(),
+            "formats": {k: v[0] for k, v in files.FORMATS.items()}, "scenario_changes": list(scenarios.CHANGES),
+            "tasks": [{"id": k, "agent": a, "title": t, "after": after, "tools": tools} for k, (a, t, after, tools) in projects.TASKS.items()]}
+
+
+@app.post("/api/project/brief", tags=["proyectos"])
+async def project_brief(body: BriefRequest, request: Request):
+    """Lee un encargo en español: qué dice, qué se supone y qué conviene preguntar. No guarda el texto."""
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    no_secrets(body.text)
+    return await compute(brief.analyse, body.text)
+
+
+@app.post("/api/project/run", tags=["proyectos"], response_class=StreamingResponse)
+async def project_run(body: ProjectRequest, request: Request, x_horus_session: str | None = Header(None)):
+    """Ejecuta el proyecto. Eventos SSE: task y handoff cuando ocurren, y final o error."""
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    spec = body.spec.model_dump()
+    brief.normal(spec)  # a wrong datum answers 422 before the stream opens
+    rid, queue, loop = store.start("project", spec["name"], session_key(x_horus_session)), asyncio.Queue(), asyncio.get_running_loop()
+    emit = lambda event, data: loop.call_soon_threadsafe(queue.put_nowait, (event, data))
+
+    async def work():
+        try:
+            out = await compute(projects.execute, spec, body.origins, emit)
+            s = out["summary"]
+            store.finish(rid, "done", result=s, verdict=f"{s['passed']}/{s['checks']}", tools=sorted({c["calc"] for c in out["calcs"]}))
+            emit("final", {**out, "run_id": rid, "drawings": {k: v.svg(spec["name"]) for k, v in files.sheets(out, body.version).items()}})
+        except LayoutError as exc:
+            store.finish(rid, "failed", error=str(exc))
+            emit("error", {"error": str(exc)})
+        except Exception as exc:  # pylint: disable=broad-exception-caught  # the stream must close with a reason
+            log.error("project failed: %s", type(exc).__name__)
+            store.finish(rid, "failed", error=type(exc).__name__)
+            emit("error", {"error": "Error interno. El proyecto no se calculó."})
+        finally:
+            emit(None, None)
+
+    async def events():
+        task = asyncio.create_task(work())
+        background.add(task)
+        task.add_done_callback(background.discard)
+        while (item := await queue.get())[0] is not None:
+            yield f"event: {item[0]}\ndata: {json.dumps(item[1], ensure_ascii=False, default=str)}\n\n"
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
+
+
+@app.post("/api/project/compare", tags=["proyectos"])
+async def project_compare(body: CompareRequest, request: Request):
+    """El proyecto y hasta cinco alternativas, cada una calculada completa."""
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    return {"alternatives": await compute(scenarios.compare, body.spec.model_dump(), [v.model_dump() for v in body.variants])}
+
+
+@app.post("/api/project/search", tags=["proyectos"])
+async def project_search(body: SearchAlternatives, request: Request):
+    """Recorre las 36 combinaciones de muro, losa, niveles y cuadrillas, y señala las mejores."""
+    limit(request, "bench", config.BENCH_PER_MIN)
+    return await compute(scenarios.search, body.spec.model_dump())
+
+
+@app.post("/api/project/file", tags=["proyectos"], response_class=Response)
+async def project_file(body: ProjectFile, request: Request):
+    """Repite el proyecto, escribe el archivo, lo vuelve a abrir y lo entrega solo si coincide."""
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    data, seal, name = await compute(files.write, body.spec.model_dump(), body.origins, body.format, body.version, body.progress)
+    return Response(data, media_type=files.FORMATS[body.format][1], headers={"Content-Disposition": f'attachment; filename="{name}"', "X-Horus-Integrity": json.dumps(seal, separators=(",", ":"))})
 
 
 # ---------------------------------------------------------------- accounts (Supabase; inactive without its variables)

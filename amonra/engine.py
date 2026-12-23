@@ -33,7 +33,7 @@ AGENTS = {
     "TESLA": ("Eléctrica", "deterministic", "Potencia, caída de tensión, redes de CC, balance de fases y ampacidad."),
     "VULCAN": ("Mecánica y térmica", "deterministic", "Flujo en tuberías, calor, intercambiadores, gases y aire húmedo."),
     "MIDAS": ("Costos", "deterministic", "Precios unitarios, valor presente y comparación de alternativas."),
-    "DAEDALUS": ("CAD y BIM", "model", "Lee y produce geometría con las herramientas ANUBIS: IFC4, DXF y planos."),
+    "DAEDALUS": ("CAD y BIM", "model", "En proyectos genera la planta y su DXF sin modelo. En consultas lee y produce geometría con ANUBIS."),
     "PTAH": ("Motor de cálculo", "deterministic", "Ejecuta todos los cálculos de los especialistas, con unidades, fórmula y referencias."),
     "AEGIS": ("Verificación", "deterministic", "Seis puertas: evidencia, fórmulas, física, normas, geometría y entregables."),
     "AMUN": ("Rastreo de cifras", "deterministic", "Compara cada cantidad de la respuesta con los cálculos y con tus datos."),
