@@ -47,7 +47,7 @@ test("a sentence becomes a project that can be changed, compared, followed and k
 
   // files, checked by the server and compared here by their hash
   await tab(page, "Entregables");
-  for (const [name, ext] of [["Memoria de cálculo", "pdf"], ["Expediente técnico", "docx"], ["Presupuesto con fórmulas", "xlsx"], ["Planta para CAD", "dxf"], ["Datos completos", "json"]]) {
+  for (const [name, ext] of [["Memoria de cálculo", "pdf"], ["Expediente técnico", "docx"], ["Presupuesto con fórmulas", "xlsx"], ["Planta para CAD", "dxf"], ["Datos completos", "json"], ["Paquete completo", "zip"]]) {
     const wait = page.waitForEvent("download");
     await page.getByRole("button", { name: `Descargar ${name}` }).click();
     expect((await wait).suggestedFilename()).toBe(`horus-vivienda-de-100-m2-puebla-${ext === "dxf" ? "planta-" : ""}v2.${ext}`);

@@ -1,7 +1,10 @@
 """HORUS projects: reading a request, the plan, the design, the budget, the programme, the alternatives and the files."""
+import hashlib
+import io
 import json
 import random
 import unittest
+import zipfile
 
 try:
     import docx  # noqa: F401
@@ -36,9 +39,35 @@ class Brief(unittest.TestCase):
         self.assertIsNone(a["spec"])
 
     def test_wrong_data_are_refused(self):
-        for bad in ({"area": 5}, {"area": float("nan")}, {"levels": 1.5}, {"wall": "oro"}, {"prices": {"cemento": -1}}, {"prices": {"x": 1}}, {"nope": 1}, {"start": "ayer"}, {"area": True}):
+        for bad in ({"area": 5}, {"area": float("nan")}, {"levels": 1.5}, {"wall": "oro"}, {"prices": {"cemento": -1}}, {"prices": {"x": 1}}, {"nope": 1}, {"start": "ayer"}, {"start": "2026-02-31"}, {"start": "2027-02-29"}, {"area": True}):
             with self.assertRaises(brief.BriefError, msg=bad):
                 brief.normal(bad)
+
+
+    def test_the_plot_is_not_the_house(self):
+        for text, area in (("Quiero una casa en un terreno de 200 m2 con 120 m2 de construcción", 120), ("Terreno de 300 m2, casa de 150 m2", 150), ("En mi terreno quiero una casa de 95 m2", 95),
+                           ("Vivienda de 110 m2 en un lote de 160 metros cuadrados", 110), ("120 m2 de construcción en 200 m2 de terreno", 120), ("Casa en un terreno de 200 m2", None)):
+            self.assertEqual(brief.read(text).get("area"), area, text)
+
+    def test_what_is_not_wanted_is_not_read(self):
+        self.assertNotIn("roof", brief.read("casa de 100 m2, no quiero losa maciza"))
+        self.assertEqual(brief.read("casa de 100 m2 sin tabique, de block")["wall"], "block")
+        self.assertEqual(brief.read("casa de 100 m2, no quiero tabique sino block")["wall"], "block")
+        self.assertEqual(brief.read("casa de 100 m2 con losa maciza")["roof"], "maciza")
+
+    def test_the_budget_is_found_after_another_limit(self):
+        self.assertEqual(brief.read("Casa de hasta 2 niveles, 140 m2, presupuesto de 900 mil pesos")["budget"], 900_000)
+        self.assertNotIn("budget", brief.read("Casa de hasta 2 niveles, tengo 3 hijos"))
+
+    def test_half_a_bathroom_is_asked_and_not_dropped(self):
+        a = brief.analyse("Casa de 100 m2 con 1 baño y medio")
+        self.assertNotIn("bathrooms", a["said"])
+        self.assertIn("1.5", " ".join(a["notes"]))
+
+    def test_work_on_an_existing_building_is_not_faked(self):
+        for text in ("Ampliación de casa: agregar 40 m2", "Remodelar mi casa de 120 m2"):
+            self.assertFalse(brief.analyse(text)["supported"], text)
+        self.assertTrue(brief.analyse("Casa de 90 m2 que se pueda ampliar en el futuro")["supported"])
 
 
 class Plan(unittest.TestCase):
@@ -119,11 +148,25 @@ class Execution(unittest.TestCase):
     def test_solid_slab_deflection_and_steel(self):
         r = run.execute({"area": 120, "roof": "maciza"})
         x, h, L = r["design"]["slab"]["levels"][0], r["design"]["slab"]["thickness_cm"] / 100, r["plan"]["span"]
-        by_hand = 5 * x["service"] * 1e3 * L ** 4 / (384 * 4700 * run.FC ** 0.5 * 1e6 * 0.35 * h ** 3 / 12) * 1000
-        self.assertAlmostEqual(x["sag_mm"], by_hand, delta=0.1)
-        self.assertGreater(x["sag_mm"], 1)
+        # uncracked and fully cracked strips bound the immediate deflection; the total adds twice that of the dead load and 0.15 kPa
+        whole = 5 * x["service"] * 1e3 * L ** 4 / (384 * 4700 * run.FC ** 0.5 * 1e6 * h ** 3 / 12) * 1000
+        self.assertTrue(whole < x["sag_now_mm"] < 7 * whole)
+        self.assertAlmostEqual(x["sag_mm"] / x["sag_now_mm"], 1 + 2 * (x["dead"] + 0.15) / x["service"], delta=0.03)
         a, d = x["As"] * run.FY / (0.85 * run.FC * 1000), h * 1000 - 25
         self.assertGreaterEqual(0.9 * x["As"] * run.FY * (d - a / 2) / 1e6, x["Mu"] - 0.01)
+
+    def test_deflection_against_a_worked_example(self):
+        # L 4.67 m, h 170, d 145, As 426.5 mm2, 6.08 kPa, 5.23 kPa kept: Ig 409.4e6, Icr 63.2e6, Mcr 13.22 and Ms 16.57 kN.m, Ie 239e6 mm4
+        now, total = run.deflection(4.67, 0.17, 0.145, 426.5, 6.08, 5.23)
+        self.assertAlmostEqual(now, 7.57, delta=0.08)
+        self.assertAlmostEqual(total, 7.57 * (1 + 2 * 5.23 / 6.08), delta=0.2)
+        self.assertAlmostEqual(run.deflection(3, 0.2, 0.175, 400, 2, 2)[0], 5 * 2 * 3000 ** 4 / (384 * 4700 * 19.6 ** 0.5 * 1000 * 200 ** 3 / 12), places=6)  # it does not crack
+
+    def test_the_breaker_is_sold_and_protects_the_cable(self):
+        for area in range(60, 401, 20):
+            e = run.execute({"area": area, "bedrooms": 2, "bathrooms": 1})["design"]["electric"]
+            self.assertIn(e["breaker"], run.BREAKERS)
+            self.assertTrue(e["amps"] * 1.25 <= e["breaker"] <= e["ampacity"], (area, e))
 
     def test_critical_path(self):
         s = self.r["schedule"]
@@ -181,6 +224,23 @@ class Files(unittest.TestCase):
                 self.assertEqual(seal["passed"], seal["of"])
                 self.assertRegex(name, r"^horus-casa-nandu-b[\w-]*v3\.\w+$")
                 self.assertGreater(len(data), 1000)
+
+    def test_the_package_holds_every_format_and_its_hashes(self):
+        data, seal, name = files.write({"area": 100}, {}, "zip", 2)
+        self.assertTrue(name.endswith("v2.zip") and seal["passed"] == seal["of"] == 4)
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            listed = json.loads(z.read("MANIFEST.json"))
+            self.assertEqual(len(listed["files"]), len(files.FORMATS) - 1)
+            for f in listed["files"]:
+                self.assertEqual(hashlib.sha256(z.read(f["path"])).hexdigest(), f["sha256"])
+            doc = json.loads(z.read(next(n for n in z.namelist() if n.endswith("v2.json"))))
+        self.assertEqual(doc["budget"]["total"], listed["meta"]["total_mxn"])
+        self.assertLess(len(data), 4_000_000)  # what a serverless host can answer
+
+    def test_control_characters_do_not_reach_the_files(self):
+        for fmt in files.FORMATS:
+            data, _, name = files.write({"area": 90, "name": "Casa\x0b\x00\u200b\ufffeuno", "place": "Pue\x1bbla"}, {}, fmt, 1)
+            self.assertTrue(data and name.startswith("horus-casa-"), fmt)
 
     def test_spreadsheet_formulas_cannot_be_injected(self):
         data, *_ = files.write({"area": 90, "name": "=HYPERLINK(1)"}, {}, "xlsx", 1)
