@@ -72,6 +72,20 @@ class UnitPrice(unittest.TestCase):
         self.assertEqual({m["rate_per"] for m in got["labor"]}, {"day"})
         self.assertIsNone(job)
 
+    def test_figures_with_their_units_are_read(self):
+        said = json.loads(json.dumps(SLAB))
+        for row in said["materials"]:  # what a real run sent, and PTAH refuses
+            unit = row.pop("unit")
+            row["unit_price"], row["quantity"] = f"{row['unit_price']:,} MXN/{unit}", f"{row['quantity']} {unit}"
+        for row in said["labor"] + said["equipment"]:
+            row["rate"] = f"${row['rate']} MXN por jornada"
+            del row["rate_per"]
+        said["productivity"] = "15 m²/jornada"
+        got = json.loads(chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": said}), SLAB_TEXT)[0])["inputs"]
+        self.assertEqual([m["unit"] for m in got["materials"]], ["m3", "kg", "m2", "L"])
+        self.assertAlmostEqual(float(chat.engine.calculate("apu_matrix", got)["result"]["outputs"]["direct"]), 926.7325, 9)
+        self.assertEqual(chat.not_given(got, SLAB_TEXT), [])
+
     def test_the_job_total_comes_with_the_unit_price(self):
         raw, job = chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": {**SLAB, "job_quantity": "120 m2"}}))
         self.assertEqual((json.loads(raw)["inputs"], job), (SLAB, "120 m2"))

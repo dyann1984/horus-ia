@@ -276,6 +276,7 @@ class SafeTools(ToolBox):
                 unit = str((_load(json.loads(canonical).get("inputs")) or {}).get("output_unit") or "")
                 job = job_in(self.given, unit) or job
                 said = apu.terms(self.given)
+                self.session.deadline = min(self.session.deadline, time.monotonic() + 60)  # the result is ready: the prose may not hold it back
                 self.job = {k: v for k, v in {**said, "wage_factor": factor, "quantity": apu.amount(job, unit)}.items() if v is not None}
                 whole = job_total(content, job, self.given, said["vat_pct"]) if job else None
         try:
@@ -442,6 +443,23 @@ def complete_units(calc: str, inputs):
 PER = {**dict.fromkeys(("jornada", "jornal", "día", "dia", "shift", "jor", "jor."), "day"), **dict.fromkeys(("hora", "h", "hr"), "hour")}
 
 
+FIGURE = re.compile(r"^\s*\$?\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:MXN|USD|EUR|COP|CLP|PEN|ARS|BRL|GBP|CAD|%)?\s*(?:/|por\s+)?\s*([^\s\d/%]*[²³23]?)\s*$", re.I)
+
+
+def plain_row(row: dict) -> dict:
+    """A row whose figures came with their unit ("2450 MXN/m3", "850 MXN/jornada", "0.12 m3"), as the bare numbers PTAH takes."""
+    for key in ("quantity", "unit_price", "rate", "waste_pct"):
+        m = FIGURE.match(row[key]) if isinstance(row.get(key), str) else None
+        if not m or re.fullmatch(r"\s*\d+(?:\.\d+)?\s*", row[key]):
+            continue
+        row[key], unit = m.group(1).replace(",", "") + (" %" if key == "waste_pct" and "%" in row[key] else ""), m.group(2)
+        if unit and key == "rate" and unit.lower() in PER:
+            row.setdefault("rate_per", unit)
+        elif unit and key in ("quantity", "unit_price") and "rate" not in row:
+            row["unit"] = row.get("unit") or unit
+    return row
+
+
 def tidy_apu(inputs: dict, given: str) -> dict:
     """The words of the trade in PTAH's terms: "jornada" is a day, and a material without unit takes the one the visitor wrote next to
     its quantity. The quantity itself is not repeated in the description. No value changes."""
@@ -461,7 +479,7 @@ def tidy_apu(inputs: dict, given: str) -> dict:
         rows = []
         for row in out.get(group) or []:
             if isinstance(row, dict):
-                row, name = dict(row), str(row.get("description") or "")
+                row, name = plain_row(dict(row)), str(row.get("description") or "")
                 number = re.escape(str(row.get("quantity") or ""))
                 if "rate_per" in row:
                     row["rate_per"] = per(row["rate_per"])
