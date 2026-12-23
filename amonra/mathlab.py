@@ -101,6 +101,30 @@ def _simpson(fn, a, b, n):
     return total * h / 3
 
 
+def _turning(fn, xs, ys, scale) -> list:
+    """Interior local extremes: three neighbouring points bracket one and golden-section search refines it."""
+    out, ratio = [], (math.sqrt(5) - 1) / 2
+    for i in range(1, len(xs) - 1):
+        l, m, r = ys[i - 1:i + 2]
+        if l is None or m is None or r is None:
+            continue
+        sign = 1 if m > l and m >= r else -1 if m < l and m <= r else 0
+        if not sign or max(abs(m - l), abs(m - r)) <= 1e-12 * max(1.0, scale):
+            continue
+        a, b = xs[i - 1], xs[i + 1]
+        for _ in range(60):
+            c, d = b - ratio * (b - a), a + ratio * (b - a)
+            fc, fd = fn(c), fn(d)
+            if fc is None or fd is None:
+                break
+            a, b = (a, d) if sign * fc >= sign * fd else (c, b)
+        x = (a + b) / 2
+        y = fn(x)
+        if y is not None and abs(y - m) <= max(abs(m - l), abs(m - r)):  # next to a pole the value runs away instead
+            out.append({"kind": "max" if sign > 0 else "min", "x": round(x, 7) + 0.0, "y": round(y, 9) + 0.0})
+    return out
+
+
 def study(expr: str, a: float = -10.0, b: float = 10.0) -> dict:
     fn, shown = compile_expr(expr)
     if not (math.isfinite(a) and math.isfinite(b)) or b <= a or max(abs(a), abs(b)) > 1e9:
@@ -123,9 +147,11 @@ def study(expr: str, a: float = -10.0, b: float = 10.0) -> dict:
     whole = all(y is not None for y in ys)
     coarse, exact = (_simpson(fn, a, b, 1000), _simpson(fn, a, b, 2000)) if whole else (None, None)
     settled = exact is not None and coarse is not None and abs(exact - coarse) <= 1e-6 * max(1.0, abs(exact))
+    turning = _turning(fn, xs, ys, scale)
     lo, hi = min(good, key=lambda p: p[1]), max(good, key=lambda p: p[1])
     return {"kind": "curve", "expression": shown, "a": a, "b": b, "x": xs[::8], "y": ys[::8],
             "roots": [round(r, 10) + 0.0 for r in roots[:20]], "more_roots": len(roots) > 20,
+            "extrema": turning[:20],
             "min": {"x": lo[0], "y": lo[1]}, "max": {"x": hi[0], "y": hi[1]},
             "integral": exact if settled else None, "integral_error": abs(exact - coarse) if settled else None,
             "notes": ["Cálculo numérico, no simbólico. Una raíz que solo toca el eje puede no aparecer.",

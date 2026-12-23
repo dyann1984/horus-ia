@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { save } from "@/lib/format";
-import { MATH } from "@/lib/math";
+import { cells, MATH } from "@/lib/math";
 
 /** A formula. KaTeX is fetched the first time a reply has one. Its HTML is the only one inserted: it escapes its input,
  *  and links, images and custom classes are off (trust: false). */
@@ -24,7 +24,7 @@ function inline(text: string): ReactNode[] {
     if (i % 2) return <Tex key={i} source={s.replace(/^(\$|\\\()|(\$|\\\))$/g, "")} />;
     return <Fragment key={i}>{s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((p, k) =>
       p.startsWith("**") && p.length > 4 ? <strong key={k}>{p.slice(2, -2)}</strong>
-      : p.startsWith("`") && p.length > 2 ? <code key={k}>{p.slice(1, -1)}</code> : <Fragment key={k}>{p}</Fragment>)}</Fragment>;
+      : p.startsWith("`") && p.length > 2 ? <code key={k}>{p.slice(1, -1)}</code> : <Fragment key={k}>{p.split(/<br\s*\/?>/i).map((t, m) => <Fragment key={m}>{m > 0 && <br />}{t}</Fragment>)}</Fragment>)}</Fragment>;
   });
 }
 
@@ -71,7 +71,7 @@ export function Markdown({ text }: { text: string }) {
       i++; const body = take((x) => !x.startsWith("```")); i++;
       out.push(<pre key={i}>{body.join("\n")}</pre>);
     } else if (/^\s*\|.*\|\s*$/.test(l)) {
-      const rows = take((x) => /^\s*\|/.test(x)).filter((x) => !/^[\s|:-]+$/.test(x)).map((x) => x.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim()));
+      const rows = take((x) => /^\s*\|/.test(x)).filter((x) => !/^[\s|:-]+$/.test(x)).map(cells);
       if (rows.length) out.push(<Table key={i} rows={rows} />);
     } else if (/^#{1,6} /.test(l)) {
       i++; out.push(<h3 key={i}>{inline(l.replace(/^#+ /, ""))}</h3>);

@@ -38,8 +38,12 @@ export type Step = {
   id: number; module: string; phase: string; title: string; state: StepState; detail: string; at: number; ms: number | null;
   data: Record<string, unknown> | null;
 };
+export type Sheet = {
+  values: { name: string; value: string; given?: boolean }[]; steps: { name: string; expr: string; value: number; unit: string }[];
+};
 export type CurveStudy = {
   kind: "curve"; expression: string; a: number; b: number; x: number[]; y: (number | null)[]; roots: number[]; more_roots: boolean;
+  extrema?: { kind: "min" | "max"; x: number; y: number }[];
   min: { x: number; y: number }; max: { x: number; y: number }; integral: number | null; notes: string[];
 };
 export type Capability = { name: string; by: string; state: "ready" | "model" | "pending"; available: boolean };
@@ -74,7 +78,7 @@ export type Hit = { path: string; lines: string; sha256_12: string; score: numbe
 export type Answer = {
   text: string; mode: "model" | "deterministic"; model?: string; verdict: string; reason?: string; plan: Plan; tokens: number;
   tools: string[]; note?: string; grounding?: { quantities: number; traced: number; untraced: string[] } | null; run_id?: string;
-  steps: Step[]; cards: CalcResult[]; curves: CurveStudy[]; sources: Hit[];
+  steps: Step[]; cards: CalcResult[]; curves: CurveStudy[]; sheets?: Sheet[]; sources: Hit[];
 };
 export type Doc = { name: string; data: string };
 export type BenchRow = { id: string; discipline: string; calc: string; ok: boolean; fault_detected: boolean; ms: number };

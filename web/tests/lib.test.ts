@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CalcResult, Gates, GateStatus } from "@/lib/api";
 import { csv, num, quantity, reading, unit } from "@/lib/format";
+import { cells } from "@/lib/math";
 import { SseParser } from "@/lib/sse";
 
 const gates = (...s: GateStatus[]): Gates =>
@@ -49,4 +50,11 @@ it("CSV neutralises formulas and keeps negative numbers", () => {
   const text = csv(r);
   expect(text).toContain(`"'=HYPERLINK(""x"")"`);
   expect(text).toContain("resultado,M,-36,kN*m");
+});
+
+describe("cells", () => {
+  it("keeps a bar that belongs to a formula", () => {
+    expect(cells("| $|V|_{max}$ | **85 kN** | a |")).toEqual(["$|V|_{max}$", "**85 kN**", "a"]);
+    expect(cells("| a | | c |")).toEqual(["a", "", "c"]);
+  });
 });

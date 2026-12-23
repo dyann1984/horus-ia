@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { api, type Answer, type Calculator, type CalcResult } from "@/lib/api";
+import { api, type Answer, type Calculator, type CalcResult, type Sheet } from "@/lib/api";
 import { addCard, type Turn } from "@/lib/talks";
 import { duration, num } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
@@ -21,7 +21,7 @@ function checked(a: Answer): { tone: string; mark: string; text: string } {
     case "TRACED": return { tone: "text-gold", mark: "✓", text: `Rastreada: ${some}` };
     case "PARTIAL": return { tone: "text-platinum", mark: "!", text: `Rastreo parcial. ${some}${g?.untraced.length ? ` Sin respaldo: ${g.untraced.join("; ")}.` : ""}` };
     case "FAIL": return { tone: "text-fail", mark: "✕", text: "AEGIS rechazó un cálculo de esta respuesta. No la uses." };
-    case "NUMERIC": return { tone: "text-gold", mark: "✓", text: "Valores obtenidos por cálculo numérico. Es una aproximación, no una demostración." };
+    case "NUMERIC": return { tone: "text-gold", mark: "✓", text: `Los valores coinciden con el cálculo numérico${g?.quantities ? ` (${g.traced} de ${g.quantities})` : ""}. Es una aproximación, no una demostración.` };
     case "SOURCED": return { tone: "text-platinum", mark: "!", text: "Consultó tus documentos. Compara la respuesta con los pasajes citados." };
     case "NO_MODEL": return { tone: "text-ash", mark: "–", text: "Sin cálculo que comprobar todavía." };
     default: return { tone: "text-platinum", mark: "!", text: "Ninguna herramienta comprobó esta respuesta. Revísala antes de usarla." };
@@ -54,6 +54,25 @@ function Fill({ talk, turn, offers }: { talk: string; turn: number; offers: Answ
   );
 }
 
+/** The arithmetic of a reply, step by step. A value the visitor did not give is marked as assumed. */
+function Worksheet({ h }: { h: Sheet }) {
+  return (
+    <section className="panel space-y-4 p-4 sm:p-5">
+      <h3>Hoja de cálculo</h3>
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Datos y pasos">
+        <table className="data">
+          <thead><tr><th scope="col">Nombre</th><th scope="col">Dato o fórmula</th><th scope="col">Valor</th></tr></thead>
+          <tbody>
+            {h.values.map((v) => <tr key={v.name}><td className="font-mono">{v.name}</td><td className={v.given === false ? "text-gold" : "text-ash"}>{v.given === false ? "Supuesto por el modelo" : "Dato"}</td><td className="tabular-nums">{v.value}</td></tr>)}
+            {h.steps.map((r) => <tr key={r.name}><td className="font-mono">{r.name}</td><td className="font-mono">{r.expr}</td><td className="tabular-nums font-semibold">{num(r.value)} {r.unit}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-[0.95rem] text-ash">Aritmética y unidades comprobadas. La elección de las fórmulas es del modelo: revísala.</p>
+    </section>
+  );
+}
+
 export function Reply({ t, talk, turn, again }: { t: Turn; talk: string; turn: number; again: () => void }) {
   const a = t.answer, [copied, setCopied] = useState(false), now = t.steps.at(-1);
   const total = t.steps.reduce((n, s) => n + (s.ms ?? 0), 0), check = a && checked(a);
@@ -66,6 +85,7 @@ export function Reply({ t, talk, turn, again }: { t: Turn; talk: string; turn: n
       </div>
       {t.text && <Markdown text={t.text} />}
       {a?.curves.map((c, i) => <div key={i} className="panel p-4 sm:p-5"><Curve d={c} /></div>)}
+      {a?.sheets?.map((h, i) => <Worksheet key={i} h={h} />)}
       {a?.cards.map((c, i) => <div key={i} className="panel p-4 sm:p-5"><Result r={c} request={c.request} compact /></div>)}
       {a && a.mode === "deterministic" && !a.cards.length && a.plan.calculators.length > 0 && !a.curves.length && <Fill talk={talk} turn={turn} offers={a.plan.calculators} />}
       {a && a.sources.length > 0 && (

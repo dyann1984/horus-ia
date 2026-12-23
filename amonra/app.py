@@ -173,10 +173,22 @@ class CalcRequest(Strict):
     claim_tol: float | None = None
 
 
+class SheetStep(Strict):
+    name: str = Field(max_length=31)
+    expr: str = Field(max_length=240)
+    unit: str = Field(default="", max_length=40)
+
+
+class SheetRequest(Strict):
+    values: dict[str, str | float] = Field(max_length=40)
+    steps: list[SheetStep] = Field(min_length=1, max_length=40)
+
+
 class ReportMessage(Strict):
     role: Literal["user", "assistant"]
     text: str = Field(max_length=20_000)
     calcs: list[CalcRequest] = Field(default_factory=list, max_length=12)
+    sheets: list[SheetRequest] = Field(default_factory=list, max_length=6)
 
 
 class ReportRequest(Strict):

@@ -1,4 +1,5 @@
 """V7 RA experience: problem reading, numerical maths, trace of events, workspaces, reports and accounts."""
+import asyncio
 import base64
 import json
 import math
@@ -8,8 +9,9 @@ import unittest
 from unittest import mock
 
 import httpx
+import openai
 
-from amonra import accounts, chat, mathlab, reader, spaces
+from amonra import accounts, chat, mathlab, reader, report, spaces, worksheet
 from anubis import ooxml
 from test_amonra import SID, Base, call, chunk, sse
 
@@ -64,6 +66,132 @@ class Maths(unittest.TestCase):
                     "open(x)", "1" + "+1" * 99, "", "x = 2", "sin(x, x)"):
             with self.subTest(bad), self.assertRaises(mathlab.MathError):
                 mathlab.study(bad)
+
+
+class Pace(unittest.TestCase):
+    """Free limits: the allowance refills all the time, and a second free model takes over when the first is full."""
+
+    def setUp(self):
+        with mock.patch.dict(os.environ, {"GROQ_API_KEY": "test"}), mock.patch.object(chat, "_router", None):
+            self.r = chat.router()
+        self.now = 1000.0
+        self.r.clock = lambda: self.now
+        self.first, self.relief = self.r.providers[0], next(p for p in self.r.providers if p.name == "groq-relief")
+        for name in ("OPENROUTER_API_KEY",):
+            os.environ.pop(name, None)
+
+    def test_refill(self):
+        self.r.health["groq"].tokens = [(1000.0, 8000)]
+        self.assertAlmostEqual(self.r._refill(self.first, 4000), 30.5)  # 4000 tokens come back in 30 s at 8000 a minute
+        self.now = 1030.0
+        self.assertEqual(self.r._refill(self.first, 4000), 0.0)
+
+    def test_the_free_model_that_is_ready_first_answers(self):
+        with mock.patch.dict(os.environ, {"GROQ_API_KEY": "test"}):
+            self.r.health["groq"].tokens = [(1000.0, 8000)]
+            self.assertIsNone(self.r._pace(self.first, 4000))
+            self.assertEqual(self.r._pace(self.relief, 4000), 0.0)
+            self.r.health["groq-relief"].tokens = [(1000.0, 6000)]
+            self.assertAlmostEqual(self.r._pace(self.relief, 4000), 15.5)
+
+    def test_a_momentary_limit_is_waited_out(self):
+        waits, calls = [], []
+
+        async def sleep(s):
+            waits.append(s)
+            self.now += s
+
+        class Client:
+            def __init__(self, p):
+                self.chat = self.completions = self
+                self.p = p
+
+            async def create(self, **_):
+                calls.append(self.p.name)
+                if len(calls) < 3:
+                    r = httpx.Response(429, headers={"retry-after": "4"}, request=httpx.Request("POST", "https://x"))
+                    raise openai.RateLimitError("Request too large: tokens per minute (TPM): Limit 8000, Used 7000, Requested 4000", response=r, body=None)
+                return mock.Mock(usage=None)
+        self.r.factory, self.r.sleep, self.r._clients = Client, sleep, {}
+        with mock.patch.dict(os.environ, {"GROQ_API_KEY": "test"}):
+            asyncio.run(self.r.create(messages=[{"role": "user", "content": "x"}]))
+        self.assertEqual((sorted(calls[:2]), len(calls)), (["groq", "groq-relief"], 3))
+        self.assertTrue(waits and all(0 < w <= 6 for w in waits), waits)
+
+    def test_the_campaign_model_is_never_used(self):
+        self.assertNotIn("openai/gpt-oss-120b", [p.model for p in self.r.providers])
+
+
+class Worksheet(unittest.TestCase):
+    PUMP = ({"rho": "1000 kg/m^3", "g": "9.81 m/s^2", "Q": "50 L/s", "H": "30 m", "nb": 0.75, "nm": 0.92, "t": "6000 h",
+             "price": "2.5 MXN/kWh", "i": "8 %", "n": 10},
+            [{"name": "P_eje", "expr": "rho*g*Q*H/nb", "unit": "kW"}, {"name": "P_el", "expr": "P_eje/nm", "unit": "kW"},
+             {"name": "cost", "expr": "P_el*t*price", "unit": "MXN"}, {"name": "pv", "expr": "cost*(1-(1+i)^(-n))/i", "unit": "MXN"}])
+
+    def test_a_chain_with_units_and_money(self):
+        out = {r["name"]: r["value"] for r in worksheet.run(*self.PUMP)["steps"]}
+        self.assertAlmostEqual(out["P_eje"], 19.62)
+        self.assertAlmostEqual(out["P_el"], 21.326087, places=5)
+        self.assertAlmostEqual(out["cost"], 319891.304, places=2)
+        self.assertAlmostEqual(out["pv"], 319891.304 * (1 - 1.08 ** -10) / 0.08, places=1)
+
+    def test_refuses_what_it_should(self):
+        one = lambda expr, unit="", **v: worksheet.run(v or {"a": "2 m"}, [{"name": "r", "expr": expr, "unit": unit}])
+        for expr in ("__import__('os')", "a.si", "a[0]", "(lambda: 1)()", "a if a else a", "10^10000", "9**9**9**9", "a + 1",
+                     "1/0", "sqrt(0-1)", "exp(a)", "b", "'x'*9", "exp(9999)", "("):
+            with self.subTest(expr), self.assertRaises(worksheet.SheetError):
+                one(expr)
+        with self.assertRaises(worksheet.SheetError):
+            one("a", "kN")  # metres are not a force
+        with self.assertRaises(worksheet.SheetError):
+            worksheet.run({"a": "1 MXN/USD"}, [{"name": "r", "expr": "a", "unit": ""}])
+
+    def test_assumed_values_are_named_and_the_reply_is_traced(self):
+        sheet = worksheet.run(*self.PUMP)
+        problem = "Una bomba mueve 50 L/s contra 30 m, eficiencias 0.75 y 0.92, 6000 h al año, 2.5 MXN/kWh, 10 años al 8 %"
+        chat.mark_given(sheet, problem)
+        self.assertEqual([v["name"] for v in sheet["values"] if not v["given"]], ["rho", "g"])
+        content = [json.dumps(worksheet.content(sheet))]
+        out = chat.grounding("Potencia 19.62 kW y 21.33 kW; costo **319,891 MXN**; valor presente 9,999,999 MXN", content, problem)
+        self.assertEqual((out["quantities"], out["untraced"]), (4, ["9,999,999 MXN"]))
+
+    def test_a_malformed_claim_does_not_reject_a_sound_calculation(self):
+        raw = {"calc": "ac_power", "inputs": {"P": "21.33 kW", "V": "480 V", "pf": 0.86, "phases": 3}, "claims": {"I": 29.83, "P_motor": 21.33}}
+        self.assertNotIn("claims", json.loads(chat.fair_claims(json.dumps(raw))))
+        raw["claims"] = {"I": "50 A"}
+        self.assertEqual(json.loads(chat.fair_claims(json.dumps(raw)))["claims"], {"I": "50 A"})  # a wrong claim still reaches AEGIS
+
+    def test_an_empty_optional_input_is_dropped(self):
+        self.assertEqual(json.loads(chat.fair_claims('{"calc": "beam", "inputs": {"L": "8 m", "EI": null}}'))["inputs"], {"L": "8 m"})
+
+    def test_reports_calculate_the_sheet_again(self):
+        values, steps = self.PUMP
+        for fmt in ("docx", "xlsx"):
+            data = report.conversation("Bomba", [{"role": "assistant", "text": "Listo", "sheets": [{"values": values, "steps": steps}]}], fmt)
+            self.assertGreater(len(data), 2000)
+
+
+class Grounding(unittest.TestCase):
+    def test_wrong_extremes_of_a_real_reply_are_caught(self):
+        """The model gave 1.099 and 3.901 for this cubic on 2026-12-22 and called them verified."""
+        problem = "Estudia f(x) = x^3 - 6x^2 + 11x - 6 entre 0 y 4"
+        c = mathlab.study("x^3 - 6x^2 + 11x - 6", 0, 4)
+        self.assertEqual([e["kind"] for e in c["extrema"]], ["max", "min"])
+        self.assertAlmostEqual(c["extrema"][0]["y"], 2 * math.sqrt(3) / 9, places=7)
+        self.assertAlmostEqual(c["extrema"][1]["x"], 2 + math.sqrt(3) / 3, places=5)
+        bad = chat.math_grounding("x1 = 1.422, x2 = 2.578; f(x1) = 1.099 y f(x2) = 3.901", [c], problem)
+        self.assertEqual(bad["untraced"], ["1.099", "3.901"])
+        good = chat.math_grounding("máximo 0.385 en 1.423; mínimo -0.3849 en 2.577", [c], problem)
+        self.assertEqual((good["quantities"], good["untraced"]), (4, []))
+
+    def test_poles_and_flat_lines_have_no_extremes(self):
+        self.assertEqual(mathlab.study("1/x^2", -1, 1.1)["extrema"], [])
+        self.assertEqual(mathlab.study("sin(x)^2 + cos(x)^2", 0, 5)["extrema"], [])
+
+    def test_reads_latex_and_bold_and_document_quantities(self):
+        text = r"Momento \(M = 91.875\;\text{kN}\cdot\text{m}\), carga **15 kN/m**, luz \(7\,{\rm m}\) y 99 kN"
+        out = chat.grounding(text, [], "Carga: 15 kN/m. Luz 7 m. Momento 91.875 kN·m")
+        self.assertEqual((out["quantities"], out["untraced"]), (4, ["99 kN"]))
 
 
 class Experience(Base):

@@ -60,6 +60,7 @@ export function Curve({ d }: { d: CurveStudy }) {
             {d.a < 0 && d.b > 0 && <path d={`M${X(0)} ${T}V${H - B}`} stroke="var(--color-seam)" />}
             <path d={path} fill="none" stroke="var(--color-volt-mark)" strokeWidth="2.25" strokeLinejoin="round" />
             {d.roots.map((r) => <circle key={r} cx={X(r)} cy={Y(0)} r="5" fill="var(--color-gold)" stroke="var(--color-obsidian)" strokeWidth="2"><title>{`Raíz: ${num(r)}`}</title></circle>)}
+            {d.extrema?.filter((e) => e.y >= lo && e.y <= hi).map((e) => <circle key={e.x} cx={X(e.x)} cy={Y(e.y)} r="4.5" fill="var(--color-obsidian)" stroke="var(--color-gold)" strokeWidth="2"><title>{`${e.kind === "max" ? "Máximo" : "Mínimo"} local: ${num(e.y)} en x = ${num(e.x)}`}</title></circle>)}
             {at !== null && <path d={`M${X(d.x[at])} ${T}V${H - B}`} stroke="var(--color-ash)" strokeDasharray="2 3" />}
             {at !== null && y != null && y >= lo && y <= hi && <circle cx={X(d.x[at])} cy={Y(y)} r="5" fill="var(--color-volt-mark)" stroke="var(--color-obsidian)" strokeWidth="2" />}
           </svg>
@@ -67,6 +68,7 @@ export function Curve({ d }: { d: CurveStudy }) {
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 tabular-nums">
         <dt className="text-ash">Raíces</dt><dd>{d.roots.length ? d.roots.map((r) => num(r)).join("; ") + (d.more_roots ? "…" : "") : "Ninguna con cambio de signo"}</dd>
+        {!!d.extrema?.length && <><dt className="text-ash">Extremos locales</dt><dd>{d.extrema.map((e) => `${e.kind === "max" ? "máximo" : "mínimo"} ${num(e.y)} en x = ${num(e.x)}`).join("; ")}</dd></>}
         <dt className="text-ash">Mínimo</dt><dd>{num(d.min.y)} en x = {num(d.min.x)}</dd>
         <dt className="text-ash">Máximo</dt><dd>{num(d.max.y)} en x = {num(d.max.x)}</dd>
         <dt className="text-ash">Integral</dt><dd>{d.integral === null ? "No calculada" : num(d.integral)}</dd>

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 import time
 
-from amonra import engine
+from amonra import engine, worksheet
 from anubis.docxw import write_docx
 from anubis.ooxml import write_xlsx
 from osiris import verify
@@ -98,6 +98,11 @@ def _calc_blocks(out: dict) -> list:
             {"type": "table", "rows": [["Puerta de AEGIS", "Estado"], *[[g, v["status"]] for g, v in out["aegis"]["gates"].items()]]}]
 
 
+def _sheet_rows(out: dict) -> list:
+    return [["Dato", "Fórmula", "Valor", "Unidad"], *[[v["name"], "dato", v["value"], ""] for v in out["values"]],
+            *[[r["name"], r["expr"], f"{r['value']:.9g}", r["unit"]] for r in out["steps"]]]
+
+
 def _safe(value):
     """Text that a spreadsheet would run as a formula is stored as text."""
     return "'" + value if isinstance(value, str) and value[:1] in "=+-@'" and value else value
@@ -107,14 +112,17 @@ def conversation(title: str, messages: list, fmt: str) -> bytes:
     """A conversation as a Word report or an Excel workbook. Every calculation is computed again here."""
     done = [[engine.calculate(c["calc"], c["inputs"], c.get("claims"), c.get("limits"), c.get("rules"), c.get("claim_tol"))
              for c in m.get("calcs", [])] for m in messages]
+    chains = [[worksheet.run(c["values"], c["steps"]) for c in m.get("sheets", [])] for m in messages]
     stamp = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
     if fmt == "docx":
         blocks = [{"type": "paragraph", "text": f"Informe generado por HORUS IA, de ANURYX SYSTEMS, el {stamp}."}]
-        for m, calcs in zip(messages, done):
+        for m, calcs, worked in zip(messages, done, chains):
             blocks.append({"type": "heading", "level": 1, "text": "Consulta" if m["role"] == "user" else "Respuesta de HORUS"})
             blocks += _blocks(m["text"]) or [{"type": "paragraph", "text": "(sin texto)"}]
             for out in calcs:
                 blocks += _calc_blocks(out)
+            for out in worked:
+                blocks += [{"type": "heading", "level": 2, "text": "Hoja de cálculo"}, {"type": "table", "rows": _sheet_rows(out)}]
         blocks.append({"type": "paragraph", "italic": True, "text": "Comprobación automática: no sustituye la revisión ni la firma "
                                                                     "de un profesional responsable."})
         data, _ = write_docx({"title": title, "author": "HORUS IA", "blocks": blocks})
@@ -129,6 +137,8 @@ def conversation(title: str, messages: list, fmt: str) -> bytes:
                 [out["title"]], ["Dato", "Valor", "Unidad"], *given, [], ["Resultado", "Valor", "Unidad"],
                 *[[_safe(k), cell(val), _safe(unit)] for k, val, unit in _rows(out["result"]["outputs"])], [],
                 ["Puerta de AEGIS", "Estado"], *[[g, v["status"]] for g, v in out["aegis"]["gates"].items()]]
+        for n, out in enumerate((o for worked in chains for o in worked), 1):
+            sheets[f"Hoja {n}"] = [[_safe(c) for c in row] for row in _sheet_rows(out)]
         data, _ = write_xlsx(sheets)
         problems = verify._xlsx(data)
     # OSIRIS opens the file again and AEGIS GATE 6 checks its container; words the visitor wrote are not our placeholders
