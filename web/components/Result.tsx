@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { download, type CalcResult } from "@/lib/api";
-import { csv, duration, isQuantity, label, num, quantity, reading, save } from "@/lib/format";
+import { csv, decimal, duration, isQuantity, label, num, quantity, reading, save } from "@/lib/format";
 import { Problem } from "./Bits";
 import { Beam, Truss } from "./Diagram";
 import { GateBar, GateList } from "./Gates";
@@ -22,7 +22,7 @@ function Value({ v }: { v: unknown }) {
   if (Array.isArray(v)) return <Table rows={v as Record<string, unknown>[]} />;
   if (typeof v === "object")
     return <dl className="grid grid-cols-[auto_1fr] gap-x-3">{Object.entries(v).map(([k, x]) => <div key={k} className="contents"><dt className="text-ash">{label(k)}</dt><dd><Value v={x} /></dd></div>)}</dl>;
-  return <>{TEXT[String(v)] ?? String(v)}</>;
+  return <>{TEXT[String(v)] ?? decimal(String(v))}</>;
 }
 
 function Table({ rows }: { rows: Record<string, unknown>[] }) {

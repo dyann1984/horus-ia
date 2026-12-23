@@ -14,6 +14,9 @@ export function num(v: number, unit = ""): string {
   return new Intl.NumberFormat("es-MX", { maximumSignificantDigits: a >= 1e5 ? 8 : 5 }).format(v);
 }
 
+/** The cost tools answer with exact decimals as text. Two places are enough to read; the files keep them all. */
+export const decimal = (v: string) => /^-?\d+\.\d+$/.test(v) ? new Intl.NumberFormat("es-MX", Math.abs(+v) >= 1 || +v === 0 ? { maximumFractionDigits: 2 } : { maximumSignificantDigits: 4 }).format(+v) : v;
+
 export const unit = (u: string) =>
   u.replace(/\^(-?\d+)/g, (_, d: string) => [...d].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join(""))
     .replace(/\*/g, "·").replace("ohm", "Ω").replace("degC", "°C").replace("deg", "°");
@@ -39,6 +42,9 @@ const WORDS: Record<string, string> = {
   output_unit: "Unidad de obra", indirect_pct: "Indirectos (%)", profit_pct: "Utilidad (%)", system: "Sistema", V: "Tensión V",
   I: "Corriente I", resistors: "Resistencias", voltage_sources: "Fuentes de tensión", correction_factors: "Factores de corrección",
   limit_pct: "Límite (%)", mode: "Modo", forces: "Fuerzas", geometry: "Geometría", flow: "Flujo",
+  present_value: "Valor presente", equivalent_annual_cost: "Costo anual equivalente", pv_initial: "Valor presente inicial",
+  pv_annual: "Valor presente de los costos anuales", pv_replacements: "Valor presente de los reemplazos", pv_salvage: "Valor presente del rescate",
+  S: "Potencia aparente S", Q: "Potencia reactiva Q", salvage: "Valor de rescate", escalation_pct: "Escalación (%)",
   allowable_bearing: "Capacidad admisible", ultimate_bearing: "Capacidad última", settlement: "Asentamiento",
 };
 

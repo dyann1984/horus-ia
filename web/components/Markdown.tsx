@@ -61,6 +61,7 @@ export function Markdown({ text }: { text: string }) {
     const take = (test: (l: string) => boolean) => { const from = i; while (i < lines.length && test(lines[i])) i++; return lines.slice(from, i); };
     const l = lines[i], open = l.trim().match(/^(\$\$|\\\[)/)?.[1];
     if (!l.trim()) { i++; continue; }
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { i++; out.push(<hr key={i} className="my-6 border-seam" />); continue; }
     if (open) {
       const close = open === "$$" ? "$$" : "\\]", first = l.trim().slice(2), body: string[] = [];
       i++;

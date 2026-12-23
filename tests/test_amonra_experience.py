@@ -86,6 +86,10 @@ class Pace(unittest.TestCase):
         self.now = 1030.0
         self.assertEqual(self.r._refill(self.first, 4000), 0.0)
 
+    def test_the_count_stated_by_the_provider_replaces_ours(self):
+        self.r._learn(self.first, Exception("Rate limit reached on tokens per minute (TPM): Limit 8000, Used 7000, Requested 3000. Please try again in 15s."))
+        self.assertAlmostEqual(self.r._refill(self.first, 3000), 15.5)
+
     def test_the_free_model_that_is_ready_first_answers(self):
         with mock.patch.dict(os.environ, {"GROQ_API_KEY": "test"}):
             self.r.health["groq"].tokens = [(1000.0, 8000)]
@@ -153,7 +157,7 @@ class Worksheet(unittest.TestCase):
         self.assertEqual([v["name"] for v in sheet["values"] if not v["given"]], ["rho", "g"])
         content = [json.dumps(worksheet.content(sheet))]
         out = chat.grounding("Potencia 19.62 kW y 21.33 kW; costo **319,891 MXN**; valor presente 9,999,999 MXN", content, problem)
-        self.assertEqual((out["quantities"], out["untraced"]), (4, ["9,999,999 MXN"]))
+        self.assertEqual((out["quantities"], out["untraced"]), (4, ["9999999 MXN"]))
 
     def test_a_malformed_claim_does_not_reject_a_sound_calculation(self):
         raw = {"calc": "ac_power", "inputs": {"P": "21.33 kW", "V": "480 V", "pf": 0.86, "phases": 3}, "claims": {"I": 29.83, "P_motor": 21.33}}
@@ -161,8 +165,17 @@ class Worksheet(unittest.TestCase):
         raw["claims"] = {"I": "50 A"}
         self.assertEqual(json.loads(chat.fair_claims(json.dumps(raw)))["claims"], {"I": "50 A"})  # a wrong claim still reaches AEGIS
 
+    def test_a_missing_unit_names_every_bare_value(self):
+        with self.assertRaisesRegex(worksheet.SheetError, "without a unit: Q, H, eta"):
+            worksheet.run({"Q": 0.05, "H": 30, "eta": 0.75, "rho": "1000 kg/m^3"}, [{"name": "P", "expr": "rho*Q*H/eta", "unit": "W"}])
+        self.assertEqual(worksheet.run({"pf": "0.86 {-}"}, [{"name": "r", "expr": "pf*2", "unit": "-"}])["steps"][0]["unit"], "")
+
     def test_an_empty_optional_input_is_dropped(self):
         self.assertEqual(json.loads(chat.fair_claims('{"calc": "beam", "inputs": {"L": "8 m", "EI": null}}'))["inputs"], {"L": "8 m"})
+
+    def test_formulas_are_readable_in_reports(self):
+        self.assertEqual(report._formula(r"P_{eje} = \frac{\rho g Q H}{\eta_{b}} = 19.62\;\text{kW}"), "P_eje = (ρ g Q H)/(η_b) = 19.62 kW")
+        self.assertEqual(report._readable("---\nRaíz $x = \\sqrt{3}$ y \\(a^{-n}\\), cuesta $50 y $60"), "Raíz x = √3 y a^-n, cuesta $50 y $60")
 
     def test_reports_calculate_the_sheet_again(self):
         values, steps = self.PUMP
@@ -172,11 +185,18 @@ class Worksheet(unittest.TestCase):
 
 
 class Grounding(unittest.TestCase):
+    def test_decimal_commas_and_grouped_thousands(self):
+        given = "19620 W, 21326.09 W, 29.83 A, 0.05 m^3/s, 319891.30 MXN y 12345 N"
+        text = r"\(19\,620\;\text{W}\), 21 326,09 W, 29,83 A, \(0{,}05\;\text{m}^{3}/\text{s}\), 319 891,30 MXN y 12,345 N; pero 29,93 A"
+        out = chat.grounding(text, [], given)
+        self.assertEqual((out["quantities"], out["untraced"]), (7, []))  # 29.93 is within 0.6 % of 29.83
+        self.assertEqual(chat.grounding("35,2 A", [], given)["untraced"], ["35.2 A"])
+
     def test_wrong_extremes_of_a_real_reply_are_caught(self):
         """The model gave 1.099 and 3.901 for this cubic on 2026-12-22 and called them verified."""
         problem = "Estudia f(x) = x^3 - 6x^2 + 11x - 6 entre 0 y 4"
         c = mathlab.study("x^3 - 6x^2 + 11x - 6", 0, 4)
-        self.assertEqual([e["kind"] for e in c["extrema"]], ["max", "min"])
+        self.assertEqual(([e["kind"] for e in c["extrema"]], c["integral"]), (["max", "min"], 0.0))
         self.assertAlmostEqual(c["extrema"][0]["y"], 2 * math.sqrt(3) / 9, places=7)
         self.assertAlmostEqual(c["extrema"][1]["x"], 2 + math.sqrt(3) / 3, places=5)
         bad = chat.math_grounding("x1 = 1.422, x2 = 2.578; f(x1) = 1.099 y f(x2) = 3.901", [c], problem)

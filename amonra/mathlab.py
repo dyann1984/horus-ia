@@ -147,6 +147,8 @@ def study(expr: str, a: float = -10.0, b: float = 10.0) -> dict:
     whole = all(y is not None for y in ys)
     coarse, exact = (_simpson(fn, a, b, 1000), _simpson(fn, a, b, 2000)) if whole else (None, None)
     settled = exact is not None and coarse is not None and abs(exact - coarse) <= 1e-6 * max(1.0, abs(exact))
+    if settled and abs(exact) <= 1e-13 * scale * (b - a):  # rounding noise around an exact zero
+        exact = coarse = 0.0
     turning = _turning(fn, xs, ys, scale)
     lo, hi = min(good, key=lambda p: p[1]), max(good, key=lambda p: p[1])
     return {"kind": "curve", "expression": shown, "a": a, "b": b, "x": xs[::8], "y": ys[::8],

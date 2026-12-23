@@ -25,7 +25,7 @@ const TRY: [string, string][] = [
 export function report(talk: Talk, format: "docx" | "xlsx") {
   const messages = talk.turns.filter((t) => t.text).slice(-60).map((t) => ({ role: t.who === "user" ? "user" : "assistant", text: t.text.slice(0, 20000),
     calcs: (t.answer?.cards ?? []).flatMap((c) => (c.request ? [c.request] : [])),
-      sheets: (t.answer?.sheets ?? []).map((h) => ({ values: Object.fromEntries(h.values.map((v) => [v.name, v.value])), steps: h.steps.map(({ name, expr, unit }) => ({ name, expr, unit })) })) }));
+      sheets: (t.answer?.sheets ?? []).map((h) => ({ values: Object.fromEntries(h.values.map((v) => [v.name, v.value])), steps: h.steps.map(({ name, expr, unit }) => ({ name, expr, unit })), assumed: h.values.filter((v) => v.given === false).map((v) => v.name) })) }));
   return download("report/conversation", { title: talk.title, format, messages }).then((b) => save(`horus-informe.${format}`, b));
 }
 

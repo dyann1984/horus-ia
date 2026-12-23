@@ -26,6 +26,7 @@ class SheetError(ValueError):
 
 def _unit(text: str) -> tuple[str, str]:
     """(unit without currency, currency code)."""
+    text = "" if re.fullmatch(r"[\s{}()\-\u2013\u2014]*|adim\w*\.?", text) else text  # the ways a model writes "no unit"
     codes = set(MONEY.findall(text))
     if len(codes) > 1:
         raise SheetError(f"two currencies in {text!r}")
@@ -118,7 +119,10 @@ def run(values: dict, steps: list) -> dict:
         except SyntaxError as exc:
             raise SheetError(f"{name}: cannot read {expr!r}; use names for quantities, not units inside the expression") from exc
         except (ZeroDivisionError, OverflowError, ValueError, RecursionError) as exc:  # UnitError and SheetError are ValueErrors
-            raise SheetError(f"{name}: {exc}") from exc
+            bare = [v["name"] for v in inputs if isinstance(exc, UnitError) and not re.search(r"[A-Za-z%]", v["value"])]
+            raise SheetError(f"{name}: {exc}" + (f". These values came without a unit: {', '.join(bare)}. Send again every physical one as "
+                                                 "text with its unit, such as \"50 L/s\", \"30 m\", \"1000 kg/m^3\", \"9.81 m/s^2\", \"480 V\""
+                                                 if bare else "")) from exc
         if not math.isfinite(value):
             raise SheetError(f"{name}: the result is not finite")
         names[name] = q

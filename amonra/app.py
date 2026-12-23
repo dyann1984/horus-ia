@@ -182,6 +182,7 @@ class SheetStep(Strict):
 class SheetRequest(Strict):
     values: dict[str, str | float] = Field(max_length=40)
     steps: list[SheetStep] = Field(min_length=1, max_length=40)
+    assumed: list[str] = Field(default_factory=list, max_length=40)
 
 
 class ReportMessage(Strict):
