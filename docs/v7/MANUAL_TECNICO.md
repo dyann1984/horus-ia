@@ -112,3 +112,20 @@ La web usa `openai/gpt-oss-20b` en Groq para no consumir la cuota de `gpt-oss-12
 
 `web/tests/supabase.test.ts` prueba esas reglas SQL en un Postgres en memoria. Todavía no se han probado contra un proyecto
 real de Supabase.
+
+
+## Proyectos (V8)
+
+| Archivo | Qué hace |
+|---|---|
+| `amonra/project/brief.py` | Lee el encargo en español. Lo que no está escrito queda como supuesto o pendiente. |
+| `amonra/project/layout.py` | Genera la planta, los muros y los vanos, y revisa medidas mínimas y terreno. |
+| `amonra/project/run.py` | Las doce tareas, sus entregas y la validación por segunda ruta. |
+| `amonra/project/costs.py`, `prices.py` | Matrices, explosión de insumos y precios con su fuente y fecha. |
+| `amonra/project/schedule.py` | Ruta crítica. |
+| `amonra/project/scenarios.py` | Comparación y búsqueda de alternativas. |
+| `amonra/project/files.py`, `drawings.py` | Los ocho entregables y sus comprobaciones. |
+| `amonra/project/disciplines.py` | Las doce especialidades y su estado real. |
+| `web/lib/projects.ts` | Proyectos en IndexedDB, versiones y avance. |
+
+Después de cambiar el motor de proyectos, ejecuta `python -m amonra.project.demo`: la portada muestra ese resultado y una prueba los compara.
