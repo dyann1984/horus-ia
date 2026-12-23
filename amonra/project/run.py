@@ -30,12 +30,14 @@ TASKS = {
 LIVE = {"entrepiso": 1.9, "azotea": 1.0}
 FINISH_LOAD = {"entrepiso": 1.2, "azotea": 1.0}
 DEAD_F, LIVE_F = 1.3, 1.5
-FC, FY = 19.6, 412.0  # MPa: f'c 200 kg/cm2 and grade 42 steel
+FC, FY, ES = 19.6, 412.0, 200_000.0  # MPa: f'c 200 kg/cm2 and grade 42 steel
+LIVE_MEAN = {"entrepiso": 0.8, "azotea": 0.15}  # kPa of the live load that stays for years
 GAMMA_C = 24.0
 ASSUMPTIONS = [
     "Cargas vivas de 1.9 kPa en entrepiso y 1.0 kPa en azotea, y factores 1.3 y 1.5: valores usuales de las NTC de la Ciudad de México. El reglamento local manda.",
     "Losas analizadas como franjas de 1 m simplemente apoyadas en el claro corto: resulta conservador.",
     "Concreto f'c 200 kg/cm² y acero fy 4,200 kg/cm².",
+    "Flecha de la losa maciza: inmediata con inercia efectiva (Branson) más la diferida a cinco años, dos veces la de la carga permanente, sin acero de compresión.",
     "Peso de muros: 2.4 kPa por m² de block aplanado y 2.7 kPa de tabique aplanado.",
     "No se hizo análisis sísmico ni de viento. La densidad de muros y los refuerzos los define un ingeniero estructurista.",
     "Terreno plano, sin nivel freático y sin rellenos. Desplante a 0.80 m.",
@@ -88,6 +90,21 @@ class Run:
 val = lambda o: o["value"] if isinstance(o, dict) else o
 
 
+def deflection(span: float, h: float, d: float, steel: float, service: float, sustained: float) -> tuple[float, float]:
+    """(immediate, total) deflection in mm of a simply supported strip 1 m wide: Branson's effective inertia, and the long-term
+    part as twice the immediate one of the load that stays. Lengths in m, steel in mm2, loads in kPa."""
+    ec, gross = 4700 * math.sqrt(FC), 1000 * (h * 1000) ** 3 / 12  # MPa, mm4
+    n, depth = ES / ec, d * 1000
+    r = n * steel / (1000 * depth)
+    c = depth * (math.sqrt(2 * r + r * r) - r)
+    cracked = 1000 * c ** 3 / 3 + n * steel * (depth - c) ** 2
+    moment = service * span ** 2 / 8 * 1e6
+    share = min(1.0, 0.62 * math.sqrt(FC) * gross / (h * 500) / moment) ** 3
+    inertia = min(gross, share * gross + (1 - share) * cracked)
+    now = 5 * service * (span * 1000) ** 4 / (384 * ec * inertia)
+    return now, now * (1 + 2 * sustained / service)
+
+
 def _slab(run: Run, plan: dict) -> dict:
     s, span = run.spec, plan["span"]
     solid = s["roof"] == "maciza"
@@ -115,12 +132,11 @@ def _slab(run: Run, plan: dict) -> dict:
             row["shear_ok"] = row["Vu"] <= 0.75 * 0.17 * math.sqrt(FC) * d
             if not row["shear_ok"]:
                 run.alert("alta", f"Cortante en la losa de {kind}", f"{row['Vu']:.1f} kN/m supera la resistencia del concreto con {h * 100:g} cm.")
-            sec = run.calc("section_properties", f"Losa de {kind}: sección de 1 m", {"shape": "rectangle", "b": "1 m", "h": f"{h:.2f} m"})
-            ec, inertia = 4700 * math.sqrt(FC), sec["I"]["si"]
-            sag = 5 * row["service"] * 1e3 * span ** 4 / (384 * ec * 1e6 * inertia * 0.35)
-            row["sag_mm"], row["sag_limit_mm"] = round(sag * 1000, 1), round(span * 1000 / 240 + 5, 1)
+            run.calc("section_properties", f"Losa de {kind}: sección de 1 m", {"shape": "rectangle", "b": "1 m", "h": f"{h:.2f} m"})
+            now, total = deflection(span, h, d / 1000, row["As"], dead + live, dead + LIVE_MEAN[kind])
+            row["sag_now_mm"], row["sag_mm"], row["sag_limit_mm"] = round(now, 1), round(total, 1), round(span * 1000 / 240 + 5, 1)
             if row["sag_mm"] > row["sag_limit_mm"]:
-                run.alert("media", f"Flecha de la losa de {kind}", f"{row['sag_mm']} mm estimados contra {row['sag_limit_mm']} mm de referencia (L/240 + 5 mm). Conviene una trabe, más espesor o un claro menor.")
+                run.alert("media", f"Flecha de la losa de {kind}", f"{row['sag_mm']} mm a cinco años contra {row['sag_limit_mm']} mm de referencia (L/240 + 5 mm). Conviene una trabe, más espesor o un claro menor.")
         out["levels"].append(row)
     if not solid and span > 5.0:
         run.alert("media", "Claro largo para vigueta y bovedilla", f"El claro es de {span:.2f} m. Confirma con el proveedor el peralte de la vigueta para {out['levels'][0]['Mu']:.1f} kN·m por metro.")
@@ -150,6 +166,7 @@ def _foundation(run: Run, plan: dict, slab: dict) -> dict:
             "depth": 0.8, "beam": [0.15, 0.40], "checked": bool(o)}
 
 
+BREAKERS = (30, 40, 50, 60, 70, 100, 125)  # sizes that are sold
 WIRES = ((10, 5.26, 30), (8, 8.37, 40), (6, 13.3, 55), (4, 21.2, 70), (2, 33.6, 95), ("1/0", 53.5, 125))
 
 
@@ -160,8 +177,9 @@ def _electric(run: Run, plan: dict) -> dict:
     volts, phases = (127, 1) if demand <= 5000 else (220, 1)
     p = run.calc("ac_power", "Corriente de la carga demandada", {"phases": phases, "V": f"{volts} V", "S": f"{demand / 1000:.5f} kVA", "pf": 0.9})
     amps, length = val(p["I"]), round(plan["depth"] * 0.5 + 12, 1)
+    breaker = next((b for b in BREAKERS if b >= amps * 1.25), BREAKERS[-1])
     for awg, area, table in WIRES:
-        if table < amps * 1.25:
+        if table < breaker:  # the breaker protects the conductor, so it cannot be larger than what the conductor carries
             continue
         drop = run.calc("voltage_drop", f"Alimentador de cobre calibre {awg}, {length:g} m", {"system": "single_phase", "V": f"{volts} V", "length": f"{length:g} m", "I": f"{amps:.4f} A", "pf": 0.9,
                         "material": "copper", "area": f"{area} mm^2", "temperature": "60 degC", "limit_pct": 3})
@@ -169,9 +187,8 @@ def _electric(run: Run, plan: dict) -> dict:
             break
     else:
         run.alert("alta", "Alimentador", "Ningún calibre de la lista cumple. Hace falta un proyecto eléctrico.")
-    breaker = next((b for b in (30, 40, 50, 60, 70, 100, 125) if b >= amps * 1.25), 125)
-    run.calc("cable_capacity", "Capacidad del conductor y su protección", {"Ib": f"{amps:.4f} A", "I_table": f"{table} A", "In": f"{min(breaker, table)} A"})
-    return {"installed_va": round(general), "demand_va": round(demand), "volts": volts, "amps": round(amps, 2), "awg": awg, "ampacity": table, "breaker": min(breaker, table), "drop_pct": round(val(drop["delta_V_pct"]), 3), "length_m": length}
+    run.calc("cable_capacity", "Capacidad del conductor y su protección", {"Ib": f"{amps:.4f} A", "I_table": f"{table} A", "In": f"{breaker} A"})
+    return {"installed_va": round(general), "demand_va": round(demand), "volts": volts, "amps": round(amps, 2), "awg": awg, "ampacity": table, "breaker": breaker, "drop_pct": round(val(drop["delta_V_pct"]), 3), "length_m": length}
 
 
 def _water(run: Run, plan: dict) -> dict:
