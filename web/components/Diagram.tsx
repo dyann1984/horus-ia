@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { BeamDrawing, TrussDrawing } from "@/lib/api";
+import type { BeamDrawing, SectionDrawing, TrussDrawing } from "@/lib/api";
 import { num } from "@/lib/format";
 
 export function useWidth() {
@@ -28,7 +28,7 @@ function Support({ x, y, type }: { x: number; y: number; type: string }) {
   );
 }
 
-/** Loads, shear and moment on one shared x axis. V in blue, M in gold; each panel is titled, so colour is never alone. */
+/** Loads, shear, moment and deflected shape on one shared x axis. V in blue, M in brass, the shape in red; each panel is titled, so colour is never alone. */
 export function Beam({ d }: { d: BeamDrawing }) {
   const [ref, w] = useWidth();
   const [at, setAt] = useState<number | null>(null);
@@ -36,8 +36,9 @@ export function Beam({ d }: { d: BeamDrawing }) {
   const beamY = 84, panels = [
     { key: "V", unit: "kN", name: "Cortante V (kN)", data: d.V, top: 150, color: "var(--color-volt-mark)", flip: 1 },
     { key: "M", unit: "kN·m", name: "Momento M (kN·m), positivo hacia abajo", data: d.M, top: 290, color: "var(--color-gold-mark)", flip: -1 },
+    ...(d.D ? [{ key: "D", unit: "mm", name: "Deformada (mm), exagerada, positiva hacia abajo", data: d.D, top: 430, color: "var(--color-fail)", flip: -1 }] : []),
   ];
-  const H = 104, spread = Math.max(...d.loads.flatMap((l) => [Math.abs(l.w1 ?? 0), Math.abs(l.w2 ?? 0)]), 1e-9);
+  const H = 104, tall = panels.length > 2 ? 552 : 412, spread = Math.max(...d.loads.flatMap((l) => [Math.abs(l.w1 ?? 0), Math.abs(l.w2 ?? 0)]), 1e-9);
   const move = (clientX: number, box: DOMRect) => {
     const x = Math.min(d.L, Math.max(0, ((clientX - box.left - PAD) / (w - 2 * PAD)) * d.L));
     let best = 0;
@@ -50,8 +51,8 @@ export function Beam({ d }: { d: BeamDrawing }) {
   return (
     <div ref={ref} className="w-full">
       {w > 0 && (
-        <svg width={w} height={412} className="block touch-pan-y" role="img"
-          aria-label={`Viga de ${num(d.L)} m. Cortante extremo ${num(d.V[peak(d.V)], "kN")} kN; momento extremo ${num(d.M[peak(d.M)], "kN*m")} kN·m.`}
+        <svg width={w} height={tall} className="block touch-pan-y" role="img"
+          aria-label={`Viga de ${num(d.L)} m. Cortante extremo ${num(d.V[peak(d.V)], "kN")} kN; momento extremo ${num(d.M[peak(d.M)], "kN*m")} kN·m.${d.D ? ` Flecha extrema ${num(Math.abs(d.D[peak(d.D)]))} mm.` : ""}`}
           onPointerMove={(e) => move(e.clientX, e.currentTarget.getBoundingClientRect())} onPointerLeave={() => setAt(null)}>
           {d.loads.map((l, i) => {
             if (l.type === "spread") {
@@ -107,11 +108,42 @@ export function Beam({ d }: { d: BeamDrawing }) {
               </g>
             );
           })}
-          {at !== null && <path d={`M${X(d.x[at])} ${beamY + 4}V396`} stroke="var(--color-ash)" strokeDasharray="2 3" />}
-          <text x={at === null ? PAD : Math.min(w - 60, Math.max(PAD, X(d.x[at]) - 24))} y={410} fill="var(--color-ash)" fontSize="14">{at === null ? "0" : `x = ${num(d.x[at])} m`}</text>
-          {at === null && <text x={w - PAD} y={410} textAnchor="end" fill="var(--color-ash)" fontSize="14">{num(d.L)} m</text>}
+          {at !== null && <path d={`M${X(d.x[at])} ${beamY + 4}V${tall - 16}`} stroke="var(--color-ash)" strokeDasharray="2 3" />}
+          <text x={at === null ? PAD : Math.min(w - 60, Math.max(PAD, X(d.x[at]) - 24))} y={tall - 2} fill="var(--color-ash)" fontSize="14">{at === null ? "0" : `x = ${num(d.x[at])} m`}</text>
+          {at === null && <text x={w - PAD} y={tall - 2} textAnchor="end" fill="var(--color-ash)" fontSize="14">{num(d.L)} m</text>}
         </svg>
       )}
+    </div>
+  );
+}
+
+/** The section to scale beside its normal and shear stress, each on its own axis and sharing the depth. */
+export function Section({ d }: { d: SectionDrawing }) {
+  const [ref, w] = useWidth(), [at, setAt] = useState<number | null>(null), H = 230, top = 46;
+  const wide = d.circle ? d.circle[0] : Math.max(...d.rects.map((r) => r[0])), slot = (w - 2 * PAD) / 3, k = Math.min(H / d.depth, (slot - 24) / wide), high = d.depth * k, y0 = top + (H - high) / 2;
+  const Y = (y: number) => y0 + (d.depth - y) * k, cx = PAD + slot / 2, mm = (v: number) => `${num(v * 1000)} mm`;
+  const move = (clientY: number, box: DOMRect) => { const y = d.depth - (clientY - box.top - y0) / k; let best = 0; d.y.forEach((v, i) => { if (Math.abs(v - y) < Math.abs(d.y[best] - y)) best = i; }); setAt(best); };
+  const panels = [{ name: "Esfuerzo normal (MPa)", data: d.sigma, color: "var(--color-gold-mark)" }, { name: "Esfuerzo cortante (MPa)", data: d.tau, color: "var(--color-volt-mark)" }];
+  return (
+    <div ref={ref} className="w-full">{w > 0 && (
+      <svg width={w} height={H + top + 40} className="block touch-pan-y" role="img" aria-label={`Sección de ${mm(d.depth)} de canto con sus esfuerzos`} onPointerMove={(e) => move(e.clientY, e.currentTarget.getBoundingClientRect())} onPointerLeave={() => setAt(null)}>
+        <text x={PAD} y={16} fontSize="14" fill="var(--color-ash)">Sección</text>
+        <g fill="var(--iso-left)" stroke="var(--color-platinum)" strokeWidth="1.4">
+          {d.circle ? <><circle cx={cx} cy={Y(d.depth / 2)} r={(d.circle[0] / 2) * k} />{d.circle[1] > 0 && <circle cx={cx} cy={Y(d.depth / 2)} r={(d.circle[1] / 2) * k} fill="var(--color-slab)" />}</>
+            : d.rects.map(([b, h, y], i) => <rect key={i} x={cx - (b * k) / 2} y={Y(y + h / 2)} width={b * k} height={h * k} />)}
+        </g>
+        <text x={cx} y={H + top + 30} textAnchor="middle" fontSize="13" fill="var(--color-ash)">{`${mm(wide)} × ${mm(d.depth)}`}</text>
+        <path d={`M${PAD} ${Y(d.axis)}H${w - PAD}`} stroke="var(--color-volt)" strokeDasharray="10 4 2 4" />
+        {panels.map((p, n) => {
+          const left = PAD + slot * (n + 1) + 14, room = slot - 28, lo = Math.min(0, ...p.data), hi = Math.max(0, ...p.data), span = Math.max(hi - lo, 1e-9), X = (v: number) => left + ((v - lo) / span) * room, ends = [...new Set(n ? [p.data.indexOf(hi)] : [0, p.data.length - 1])];
+          return (
+            <g key={n}><text x={left - 6} y={16} fontSize={w < 520 ? 11 : 14} fill="var(--color-ash)">{w < 520 ? (n ? "Cortante (MPa)" : "Normal (MPa)") : p.name}</text>
+              <path d={`M${X(0)} ${Y(0)}${d.y.map((y, i) => `L${X(p.data[i]).toFixed(1)} ${Y(y).toFixed(1)}`).join("")}L${X(0)} ${Y(d.depth)}Z`} fill={p.color} fillOpacity="0.22" stroke={p.color} strokeWidth="2" strokeLinejoin="round" />
+              <path d={`M${X(0)} ${Y(0)}V${Y(d.depth)}`} stroke="var(--color-platinum)" />
+              {(at === null ? ends : [at]).map((i) => { const x = X(p.data[i]), end = x > left + room / 2; return <g key={i}><circle cx={x} cy={Y(d.y[i])} r="4.5" fill={p.color} stroke="var(--color-slab)" strokeWidth="2" /><text x={x + (end ? -8 : 8)} y={Math.min(Y(0) + 17, Math.max(Y(d.depth) - 7, Y(d.y[i]) + (d.y[i] > d.axis ? -7 : 17)))} textAnchor={end ? "end" : "start"} fontSize="14" fontWeight="650" fill="var(--color-platinum)" paintOrder="stroke" stroke="var(--color-slab)" strokeWidth="4">{num(p.data[i])}</text></g>; })}
+            </g>);
+        })}
+      </svg>)}
     </div>
   );
 }

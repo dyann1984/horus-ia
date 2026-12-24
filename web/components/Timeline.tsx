@@ -7,7 +7,7 @@ import { GateList } from "./Gates";
 export const PHASE: Record<string, string> = {
   receive: "Recepción", classify: "Clasificación", select: "Selección", reason: "Razonamiento", work: "Trabajo", consult: "Consulta", verify: "Verificación", answer: "Respuesta",
 };
-const MARK = { running: "◌", done: "✓", warn: "!", failed: "✕" }, TONE = { running: "text-volt", done: "text-gold", warn: "text-platinum", failed: "text-fail" };
+const MARK = { running: "◌", done: "✓", warn: "!", failed: "✕" }, TONE = { running: "text-volt", done: "text-ok", warn: "text-platinum", failed: "text-fail" };
 const SAID = { running: "En curso", done: "Terminado", warn: "Con avisos", failed: "Falló" };
 
 /** What a step left behind, from its own data and the answer it belongs to. */

@@ -5,10 +5,12 @@ export type Quantity = { value: number; unit: string; si: number; si_unit: strin
 export type GateStatus = "PASS" | "FAIL" | "UNKNOWN" | "NOT APPLICABLE";
 export type Gates = Record<string, { status: GateStatus; findings: string[] }>;
 export type BeamDrawing = {
-  kind: "beam"; L: number; x: number[]; V: number[]; M: number[];
+  kind: "beam"; L: number; x: number[]; V: number[]; M: number[]; D?: number[];
   supports: { x: number; type: string }[];
   loads: { type: string; x?: number; value?: number; a?: number; b?: number; w1?: number; w2?: number }[];
 };
+/** A cross section to scale and its stresses over the depth, in m and MPa. */
+export type SectionDrawing = { kind: "section"; depth: number; axis: number; rects: [number, number, number][]; circle: [number, number] | null; y: number[]; sigma: number[]; tau: number[] };
 export type TrussDrawing = {
   kind: "truss"; nodes: Record<string, [number, number]>;
   members: { name: string; i: string; j: string; force: number }[];
@@ -34,7 +36,7 @@ export type CalcResult = {
   };
   aegis: { overall: string; gates: Gates };
   oracle: { engine_ms: number; cache_hit: boolean };
-  diagram: BeamDrawing | TrussDrawing | null;
+  diagram: BeamDrawing | SectionDrawing | TrussDrawing | null;
 };
 export type Calculator = {
   id: string; title: string; agent: string; discipline: string; summary: string; inputs: string; example: Record<string, unknown>;

@@ -48,7 +48,7 @@ test("a beam written in words is solved, checked, kept and exported", async ({ p
   if (info.project.name === "phone") await page.getByRole("button", { name: "Abrir menú" }).click();
   await page.getByRole("button", { name: /^Borrar Una viga/ }).click();
   await page.getByRole("button", { name: "Borrar", exact: true }).click();
-  await expect(page.getByText("Aquí quedarán tus conversaciones.")).toBeVisible();
+  await expect(page.getByText("Aquí quedarán tus conversaciones.").first()).toBeVisible();
 });
 
 test("a function is drawn in the conversation", async ({ page }, info) => {

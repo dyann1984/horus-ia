@@ -42,7 +42,7 @@ export function Facts({ rows }: { rows: [string, ReactNode][] }) {
 export function Share({ value, of }: { value: number; of: number }) {
   return (
     <span className="mt-1.5 block h-1.5 w-full max-w-40 bg-ledge" aria-hidden>
-      <span className="block h-full rounded-r-[3px] bg-gold-mark" style={{ width: `${(100 * value) / Math.max(1, of)}%` }} />
+      <span className="block h-full bg-volt-mark" style={{ width: `${(100 * value) / Math.max(1, of)}%` }} />
     </span>
   );
 }

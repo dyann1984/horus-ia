@@ -6,10 +6,11 @@ import { useEffect, useState } from "react";
 import type { Agent, Seal } from "@/lib/api";
 import { t } from "@/i18n/core";
 import { save, when } from "@/lib/format";
-import { advance, day, deliver, difference, dropProject, mxn, qty, runProject, setProgress, useProjects, type Origin, type Project, type Result, type Spec } from "@/lib/projects";
+import { advance, day, deliver, difference, dropProject, mxn, qty, runProject, setProgress, unit, useProjects, type Origin, type Project, type Result, type Spec } from "@/lib/projects";
 import { openFar } from "@/lib/sync";
 import { useApi } from "@/lib/useApi";
 import { Problem, Sealed, Waiting } from "./Bits";
+import { Bar, Chapters, HEAT, LEVEL as RISK, RiskMatrix } from "./Charts";
 import { Clash, Cloud, Moved } from "./Cloud";
 import { Director } from "./Director";
 import { Icon } from "./Icon";
@@ -18,31 +19,36 @@ import { PriceTable, ProjectForm, useOptions } from "./ProjectForm";
 import { CalcRow, ProjectNet } from "./ProjectNet";
 import { ScenarioLab } from "./ScenarioLab";
 
-const TABS = [["resumen", "Resumen"], ["amon", "AMON"], ["plano", "Modelo y planta"], ["calculos", "Cálculos"], ["presupuesto", "Presupuesto"], ["programa", "Programa"], ["red", "Especialistas"], ["escenarios", "Escenarios"], ["entregables", "Entregables"], ["editar", "Editar"]] as const;
-type Tab = (typeof TABS)[number][0];
-const MARK = { ok: ["✓", "text-volt", "Correcta"], aviso: ["!", "text-gold", "Aviso"], falla: ["✕", "text-fail", "Falla"] } as const;
+const GROUPS = [
+  ["Proyecto", [["resumen", "Resumen"], ["amon", "AMON"], ["editar", "Editar"]]],
+  ["Ingeniería", [["plano", "Modelo y planta"], ["calculos", "Cálculos"], ["red", "Especialistas"]]],
+  ["Obra", [["presupuesto", "Presupuesto"], ["generadores", "Generadores"], ["programa", "Programa"], ["riesgos", "Riesgos"]]],
+  ["Decidir", [["escenarios", "Escenarios"], ["entregables", "Entregables"]]],
+] as const;
+type Tab = (typeof GROUPS)[number][1][number][0];
+const TABS = GROUPS.flatMap(([, list]) => list.map(([k]) => k as Tab));
+const MARK = { ok: ["✓", "text-ok", "Correcta"], aviso: ["!", "text-gold", "Aviso"], falla: ["✕", "text-fail", "Falla"] } as const;
 const LEVEL = { alta: "text-fail", media: "text-gold", baja: "text-ash" }, SAID = { alta: "Alta", media: "Media", baja: "Baja" };
 const FROM: Record<Origin, string> = { texto: "Tu encargo", tuyo: "Editado por ti", supuesto: "Supuesto de HORUS", falta: "Sin definir" };
-
-function Bar({ value, of = 1, color = "bg-gold-mark" }: { value: number; of?: number; color?: string }) {
-  return <span aria-hidden className="block h-2 w-full bg-ledge"><span className={`block h-full ${color}`} style={{ width: `${Math.min(100, (100 * value) / (of || 1))}%` }} /></span>;
-}
 
 function Overview({ p, r, go }: { p: Project; r: Result; go: (t: Tab) => void }) {
   const a = advance(p);
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-6">
-        <section className="panel sheet p-4 sm:p-6"><Iso plan={r.plan} footing={r.design.foundation} slab={r.design.slab.thickness_cm / 100} height={440} /></section>
+        <section className="panel p-4 sm:p-6"><Iso plan={r.plan} footing={r.design.foundation} slab={r.design.slab.thickness_cm / 100} height={440} /></section>
         <section className="panel p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3"><h2>Costo por capítulo</h2><button className="underline" onClick={() => go("presupuesto")}>Ver presupuesto</button></div>
-          <ul className="space-y-3">{r.budget.chapters.map((c) => <li key={c.name}><span className="mb-1 flex justify-between gap-4"><span>{c.name}</span><span className="whitespace-nowrap tabular-nums">{mxn(c.amount)} <span className="ml-2 inline-block w-14 text-right text-ash">{(c.share * 100).toFixed(1)} %</span></span></span><Bar value={c.share} of={r.budget.chapters[0].share} /></li>)}</ul>
+          <Chapters list={r.budget.chapters} />
         </section>
       </div>
       <div className="min-w-0 space-y-6">
         <section className="panel p-5 sm:p-6"><h2 className="mb-3">Alertas técnicas</h2>
           {r.alerts.length ? <ul className="divide-y divide-seam">{r.alerts.map((x, i) => <li key={i} className="py-3"><span className="flex justify-between gap-3"><b className="font-semibold">{x.title}</b><span className={LEVEL[x.level]}>{SAID[x.level]}</span></span><span className="block text-ash">{x.detail}</span></li>)}</ul> : <p className="text-ash">Sin alertas con los datos actuales.</p>}
         </section>
+        {r.risk && <section className="panel p-5 sm:p-6"><div className="mb-2 flex flex-wrap items-baseline justify-between gap-3"><h2>Riesgos principales</h2><button className="underline" onClick={() => go("riesgos")}>Ver riesgos</button></div>
+          <ul className="divide-y divide-seam">{r.risk.items.slice(0, 4).map((x) => <li key={x.id} className="grid grid-cols-[4.6rem_minmax(0,1fr)_auto] items-center gap-3 py-2.5"><span className={`px-1.5 py-0.5 text-center text-[0.88rem] ${HEAT[x.level]}`}>{RISK[x.level]}</span><span>{x.title}</span><span className="tabular-nums">{x.cost ? `+${mxn(x.cost)}` : ""}</span></li>)}</ul>
+          <p className="mt-2 flex justify-between gap-4 border-t border-edge pt-3"><span>Reserva sugerida</span><b className="tabular-nums">{mxn(r.risk.reserve)}</b></p></section>}
         <section className="panel p-5 sm:p-6"><h2 className="mb-3">Avance de obra</h2>
           <p className="figure mb-2 text-3xl">{(a.done * 100).toFixed(1)} %</p><Bar value={a.done} />
           <p className="mt-3 text-ash">{a.planned === null ? "Pon una fecha de inicio para compararlo con el programa." : `El programa pide ${(a.planned * 100).toFixed(1)} % a hoy.`} {a.done === 0 && "Lo registras por actividad en Programa."}</p>
@@ -79,7 +85,7 @@ function PlanTab({ r }: { r: Result }) {
       {r.drawings.facades && <section className="panel p-4 sm:p-6"><h2 className="mb-4">Fachadas</h2><Drawing svg={r.drawings.facades} name="Fachadas" /></section>}
       {r.drawings.sections && <section className="panel p-4 sm:p-6"><h2 className="mb-4">Cortes</h2><Drawing svg={r.drawings.sections} name="Cortes" /><p className="mt-3 max-w-[70ch] text-ash">{r.elevations!.note}</p></section>}
       <div className="grid gap-6 xl:grid-cols-2">
-        <section className="panel sheet p-4 sm:p-6"><h2 className="mb-2">Modelo estructural</h2><Iso plan={r.plan} footing={r.design.foundation} slab={r.design.slab.thickness_cm / 100} height={430} start={0.9} /></section>
+        <section className="panel p-4 sm:p-6"><h2 className="mb-2">Modelo estructural</h2><Iso plan={r.plan} footing={r.design.foundation} slab={r.design.slab.thickness_cm / 100} height={430} start={0.9} /></section>
         <section className="panel min-w-0 p-5 sm:p-6"><h2 className="mb-3">Locales</h2><div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Locales"><table className="data"><thead><tr><th scope="col">Local</th><th scope="col" className="num">Nivel</th><th scope="col" className="num">Medida útil (m)</th><th scope="col" className="num">m²</th></tr></thead><tbody>{r.plan.rooms.map((x, i) => <tr key={i}><td>{x.name}</td><td className="num">{x.level}</td><td className="num whitespace-nowrap">{x.net_w.toFixed(2)} × {x.net_d.toFixed(2)}</td><td className="num">{x.area.toFixed(2)}</td></tr>)}</tbody></table></div></section>
       </div>
     </div>
@@ -117,14 +123,58 @@ function BudgetTab({ r }: { r: Result }) {
           <thead><tr><th scope="col">Concepto</th><th scope="col" className="max-md:hidden">Unidad</th><th scope="col" className="num max-md:hidden">Cantidad</th><th scope="col" className="num max-md:hidden">Precio unitario</th><th scope="col" className="num">Importe</th></tr></thead>
           {chapters.map((c) => <tbody key={c}><tr><th scope="rowgroup" className="!pt-5 !text-platinum">{c}</th><td colSpan={3} className="max-md:hidden" /><td className="num !pt-5 font-semibold">{mxn(r.budget.chapters.find((x) => x.name === c)!.amount, true)}</td></tr>
             {r.budget.items.filter((i) => i.chapter === c).flatMap((i) => [
-              <tr key={i.id}><td>{i.matrix.length ? <button className="min-h-8 text-left underline decoration-seam underline-offset-4 hover:decoration-gold-mark" aria-expanded={on === i.id} onClick={() => setOn(on === i.id ? null : i.id)}>{i.text}</button> : i.text}<span className="block text-[0.92rem] text-ash md:hidden">{qty(i.quantity)} {i.unit} × {mxn(i.price, true)}</span></td><td className="max-md:hidden">{i.unit}</td><td className="num max-md:hidden">{qty(i.quantity)}</td><td className="num max-md:hidden">{mxn(i.price, true)}</td><td className="num">{mxn(i.amount, true)}</td></tr>,
-              ...(on === i.id ? [<tr key={`${i.id}-m`}><td colSpan={5} className="max-w-[80vw] overflow-x-auto bg-ledge/60 !px-4 !py-4"><table className="data"><thead><tr><th scope="col">Recurso por {i.unit}</th><th scope="col">Unidad</th><th scope="col" className="num">Cantidad</th><th scope="col" className="num">Precio</th><th scope="col" className="num">Costo</th></tr></thead><tbody>{i.matrix.map((m, k) => <tr key={k}><td>{m.name.startsWith("minor tools") ? "Herramienta menor" : m.name}</td><td>{m.unit}</td><td className="num">{qty(m.quantity, 4)}</td><td className="num">{mxn(m.price, true)}</td><td className="num">{mxn(m.cost, true)}</td></tr>)}</tbody></table><p className="mt-2 text-ash">Más {r.spec.indirect_pct} % de indirectos, 1 % de financiamiento y {r.spec.profit_pct} % de utilidad.</p></td></tr>] : []),
+              <tr key={i.id}><td>{i.matrix.length ? <button className="min-h-8 text-left underline decoration-seam underline-offset-4 hover:decoration-gold-mark" aria-expanded={on === i.id} onClick={() => setOn(on === i.id ? null : i.id)}>{i.text}</button> : i.text}<span className="block text-[0.92rem] text-ash md:hidden">{qty(i.quantity)} {unit(i.unit)} × {mxn(i.price, true)}</span></td><td className="max-md:hidden">{unit(i.unit)}</td><td className="num max-md:hidden">{qty(i.quantity)}</td><td className="num max-md:hidden">{mxn(i.price, true)}</td><td className="num">{mxn(i.amount, true)}</td></tr>,
+              ...(on === i.id ? [<tr key={`${i.id}-m`}><td colSpan={5} className="max-w-[80vw] overflow-x-auto bg-ledge/60 !px-4 !py-4"><table className="data"><thead><tr><th scope="col">Recurso por {unit(i.unit)}</th><th scope="col">Unidad</th><th scope="col" className="num">Cantidad</th><th scope="col" className="num">Precio</th><th scope="col" className="num">Costo</th></tr></thead><tbody>{i.matrix.map((m, k) => <tr key={k}><td>{m.name.startsWith("minor tools") ? "Herramienta menor" : m.name}</td><td>{unit(m.unit)}</td><td className="num">{qty(m.quantity, 4)}</td><td className="num">{mxn(m.price, true)}</td><td className="num">{mxn(m.cost, true)}</td></tr>)}</tbody></table><p className="mt-2 text-ash">Más {r.spec.indirect_pct} % de indirectos, 1 % de financiamiento y {r.spec.profit_pct} % de utilidad.</p></td></tr>] : []),
             ])}</tbody>)}
         </table></div>
       </section>
       <section className="panel min-w-0 p-5 sm:p-6"><h2>Materiales</h2><p className="mb-3 mt-1 text-ash">Cantidades totales con desperdicio, y de dónde sale cada precio.</p>
         <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Materiales"><table className="data min-w-[44rem]"><thead><tr><th scope="col">Material</th><th scope="col">Unidad</th><th scope="col" className="num">Cantidad</th><th scope="col" className="num">Precio</th><th scope="col" className="num">Importe</th><th scope="col">Origen</th></tr></thead>
-          <tbody>{r.supplies.map((i) => <tr key={i.key}><td>{i.name}</td><td className="whitespace-nowrap">{i.unit}</td><td className="num">{qty(i.quantity)}</td><td className="num">{mxn(i.price, true)}</td><td className="num">{mxn(i.amount)}</td><td className="max-w-72 text-[0.92rem]">{i.url ? <><a href={i.url} target="_blank" rel="noreferrer" className="underline">{i.source}</a> <span className="text-ash">{i.date}</span></> : <span className={i.basis === "supuesto" ? "text-gold" : ""}>{i.source}</span>}</td></tr>)}</tbody></table></div></section>
+          <tbody>{r.supplies.map((i) => <tr key={i.key}><td>{i.name}</td><td className="whitespace-nowrap">{unit(i.unit)}</td><td className="num">{qty(i.quantity)}</td><td className="num">{mxn(i.price, true)}</td><td className="num">{mxn(i.amount)}</td><td className="max-w-72 text-[0.92rem]">{i.url ? <><a href={i.url} target="_blank" rel="noreferrer" className="underline">{i.source}</a> <span className="text-ash">{i.date}</span></> : <span className={i.basis === "supuesto" ? "text-gold" : ""}>{i.source}</span>}</td></tr>)}</tbody></table></div></section>
+    </div>
+  );
+}
+
+/** A project saved by an earlier version lacks what this one adds, until it is calculated again. */
+function Older({ p, title }: { p: Project; title: string }) {
+  return <section className="panel p-6"><h2>{title}</h2><p className="mt-2 max-w-[60ch] text-ash">Este proyecto se calculó antes de que HORUS hiciera esta parte. Calcúlalo otra vez para obtenerla.</p><button className="btn btn-main mt-4" disabled={!!p.live} onClick={() => void runProject(p.id, { spec: p.spec, origins: p.origins, note: "Vuelve a calcular" })}>{p.live ? "Calculando…" : "Calcular de nuevo"}</button></section>;
+}
+
+function TakeoffTab({ p, r }: { p: Project; r: Result }) {
+  const k = r.takeoff, [chapter, setChapter] = useState("");
+  if (!k) return <Older p={p} title="Generadores de obra" />;
+  const m = (v: number | null) => (v === null ? "" : v.toLocaleString("es-MX", { minimumFractionDigits: 3, maximumFractionDigits: 3 })), names = [...new Set(k.items.map((i) => i.chapter))], list = k.items.filter((i) => !chapter || i.chapter === chapter);
+  return (
+    <section className="panel min-w-0 p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4"><div><h2>Generadores de obra</h2><p className="mt-1 max-w-[70ch] text-ash">{k.note}</p></div>
+        <div><label htmlFor="chap" className="mb-1 block text-ash">Capítulo</label><select id="chap" className="field !w-auto" value={chapter} onChange={(e) => setChapter(e.target.value)}><option value="">Todos</option>{names.map((n) => <option key={n} value={n}>{n}</option>)}</select></div></div>
+      <p className="mb-3 tabular-nums">{`${k.items.length} conceptos, ${k.lines} renglones, ${k.items.filter((i) => i.ok).length} coinciden con el presupuesto`}</p>
+      {list.map((i) => (
+        <details key={i.id} className="border-t border-seam"><summary className="py-3"><span className="inline-grid w-[calc(100%-1.5rem)] grid-cols-[minmax(0,1fr)_auto] gap-x-5 align-top"><span>{i.text}<span className="block text-[0.92rem] text-ash">{i.chapter}</span></span><span className="text-right tabular-nums"><b className="font-semibold">{qty(i.total)}</b> {unit(i.unit)}<span className={`block text-[0.92rem] ${i.ok ? "text-ok" : "text-fail"}`}>{i.ok ? "Coincide" : `Presupuesto: ${qty(i.quantity)}`}</span></span></span></summary>
+          <div className="overflow-x-auto pb-5" tabIndex={0} role="group" aria-label={i.text}><table className="data min-w-[46rem]"><thead><tr><th scope="col">Lugar</th><th scope="col">Elemento</th>{["Piezas", "Largo", "Ancho", "Alto", "Factor", "Parcial"].map((h) => <th key={h} scope="col" className="num">{h}</th>)}</tr></thead>
+            <tbody>{i.rows.map((x, n) => <tr key={n}><td>{x[0]}</td><td>{x[1]}</td><td className="num">{qty(x[2])}</td><td className="num">{m(x[3])}</td><td className="num">{m(x[4])}</td><td className="num">{m(x[5])}</td><td className="num">{x[6] === null ? "" : qty(x[6], 4)}</td><td className="num">{m(x[7])}</td></tr>)}</tbody>
+            <tfoot><tr><th scope="row" colSpan={7} className="!pt-3 !text-platinum">Total</th><td className="num !pt-3 font-semibold">{m(i.total)} {unit(i.unit)}</td></tr></tfoot></table></div></details>
+      ))}
+    </section>
+  );
+}
+
+function RiskTab({ p, r }: { p: Project; r: Result }) {
+  const k = r.risk;
+  if (!k) return <Older p={p} title="Riesgos" />;
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <section className="panel min-w-0 p-5 sm:p-6"><h2 className="mb-4">Matriz de riesgos</h2><RiskMatrix items={k.items} chance={k.chance} /></section>
+        <section className="panel min-w-0 p-5 sm:p-6"><h2>Reserva sugerida</h2><p className="figure mt-2 text-4xl">{mxn(k.reserve)}</p><p className="mt-1">{`${(k.reserve_share * 100).toFixed(1)} % del presupuesto`}</p><p className="mt-3 text-ash">{k.note}</p></section>
+      </div>
+      <section className="panel min-w-0 p-5 sm:p-6"><h2 className="mb-2">Riesgos del proyecto</h2>
+        <ol className="divide-y divide-seam">{k.items.map((x, i) => (
+          <li key={x.id} className="grid gap-x-6 gap-y-2 py-4 md:grid-cols-[2rem_6rem_minmax(0,1fr)_10rem]">
+            <span className="figure text-lg max-md:hidden">{i + 1}</span><span><span className={`inline-block min-w-20 px-2 py-0.5 text-center text-[0.92rem] ${HEAT[x.level]}`}>{RISK[x.level]}</span></span>
+            <div className="min-w-0"><h3>{x.title}</h3><p className="text-ash">{x.cause}</p><p className="mt-2">{x.measure}</p><p className="mt-1 text-[0.92rem] text-ash">{x.basis} <span>{`Responsable: ${t(x.owner)}`}</span></p></div>
+            <p className="tabular-nums md:text-right">{x.cost === null ? "Costo sin definir" : x.cost ? `+${mxn(x.cost)}` : "Sin costo adicional"}<span className="block text-ash">{x.days === null ? "Plazo sin definir" : x.days ? `+${qty(x.days, 0)} días` : "Sin atraso"}</span></p>
+          </li>))}</ol></section>
     </div>
   );
 }
@@ -152,18 +202,18 @@ function ScheduleTab({ p, r }: { p: Project; r: Result }) {
         return (
           <li key={x.id} className="grid items-center gap-x-5 gap-y-1 border-t border-seam py-2.5 lg:grid-cols-[14rem_minmax(0,1fr)_13rem]">
             <span><b className="font-semibold">{x.name}</b><span className="block text-[0.9rem] text-ash">{x.days} {x.days === 1 ? "día" : "días"}{x.date_start ? `, desde el ${day(x.date_start)}` : `, desde el día ${x.start + 1}`}{x.critical ? ", crítica" : `, ${x.slack} de holgura`}</span></span>
-            <span className="relative block h-6 bg-ledge/50"><span className={`absolute inset-y-0 ${x.critical ? "bg-gold-mark/45" : "bg-edge/60"}`} style={{ left: `${(100 * x.start) / s.days}%`, width: `${(100 * x.days) / s.days}%` }}><span className={`block h-full ${x.critical ? "bg-gold-mark" : "bg-volt-mark"}`} style={{ width: `${v}%` }} /></span></span>
+            <span className="relative block h-6 bg-ledge/50"><span className={`absolute inset-y-0 ${x.critical ? "bg-fail/40" : "bg-edge/60"}`} style={{ left: `${(100 * x.start) / s.days}%`, width: `${(100 * x.days) / s.days}%` }}><span className={`block h-full ${x.critical ? "bg-fail" : "bg-volt-mark"}`} style={{ width: `${v}%` }} /></span></span>
             <label className="flex min-h-11 items-center gap-3"><span className="sr-only">Avance de {x.name}</span><input type="range" min={0} max={100} step={5} value={v} onChange={(e) => setProgress(p.id, x.id, +e.target.value)} className="min-w-0 flex-1" /><span className="w-12 text-right tabular-nums">{v} %</span></label>
           </li>
         );
       })}</ol>
       <div className="mt-5 flex flex-wrap items-baseline gap-x-8 gap-y-2 border-t border-seam pt-5"><p>Avance ponderado por costo <span className="figure ml-2 text-2xl">{(a.done * 100).toFixed(1)} %</span></p><p className="text-ash">Obra ejecutada por {mxn(a.earned)}</p>{a.planned !== null && <p className={a.done + 0.005 < a.planned ? "text-fail" : "text-ash"}>{a.done + 0.005 < a.planned ? `Atraso de ${((a.planned - a.done) * 100).toFixed(1)} puntos` : "En programa"}</p>}</div>
-      <p className="mt-3 text-ash">Los días festivos no se descuentan. En naranja, la ruta crítica: un retraso ahí mueve la entrega.</p>
+      <p className="mt-3 text-ash">Los días festivos no se descuentan. En rojo, la ruta crítica: un retraso ahí mueve la entrega.</p>
     </section>
   );
 }
 
-const FORMATS: [string, string, string, string][] = [["pdf", "PDF", "Memoria de cálculo", "Requisitos, plano, estructura, presupuesto, programa, comprobaciones y registro de cálculos."], ["docx", "DOCX", "Expediente técnico", "El mismo contenido en Word, para completarlo y firmarlo."], ["xlsx", "XLSX", "Presupuesto con fórmulas", "Cambias un precio y se recalculan las matrices y el total."], ["csv", "CSV", "Cantidades y precios", "Una fila por concepto."], ["svg", "SVG", "Planta arquitectónica", "Con cotas y cajetín."], ["gantt", "SVG", "Programa de obra", "Barras con ruta crítica y holguras."], ["dxf", "DXF", "Planta para CAD", "Muros, vanos, textos y cotas por capas, en metros."], ["facades", "SVG", "Fachadas", "Cuatro fachadas con cotas y cajetín."], ["sections", "SVG", "Cortes", "Corte longitudinal y transversal, con cimentación."], ["elevations_dxf", "DXF", "Fachadas y cortes para CAD", "Los seis dibujos por capas, a escala real y en metros."], ["single_line", "SVG", "Diagrama unifilar", "De la acometida a cada circuito, con conductor y protección."], ["single_line_dxf", "DXF", "Unifilar para CAD", "El mismo diagrama para editarlo."], ["cashflow", "CSV", "Flujo de efectivo", "Gasto y acumulado por semana, con sus actividades."], ["cash_curve", "SVG", "Curva de gasto", "Barras por semana y línea de acumulado."], ["json", "JSON", "Datos completos", "Respaldo del proyecto. Se vuelve a abrir desde Proyectos."], ["zip", "ZIP", "Paquete completo", "Los quince archivos anteriores y un manifiesto con sus huellas SHA-256."]];
+const FORMATS: [string, string, string, string][] = [["pdf", "PDF", "Memoria de cálculo", "Requisitos, plano, estructura, presupuesto, programa, comprobaciones y registro de cálculos."], ["docx", "DOCX", "Expediente técnico", "El mismo contenido en Word, para completarlo y firmarlo."], ["xlsx", "XLSX", "Presupuesto con fórmulas", "Cambias un precio y se recalculan las matrices y el total."], ["csv", "CSV", "Cantidades y precios", "Una fila por concepto."], ["takeoff", "PDF", "Generadores de obra", "Cada concepto con sus piezas, medidas y resultado, listo para firmar."], ["takeoff_csv", "CSV", "Generadores en tabla", "Una fila por renglón medido."], ["risk_matrix", "SVG", "Matriz de riesgos", "Probabilidad y efecto de cada riesgo, con su costo."], ["svg", "SVG", "Planta arquitectónica", "Con cotas y cajetín."], ["gantt", "SVG", "Programa de obra", "Barras con ruta crítica y holguras."], ["dxf", "DXF", "Planta para CAD", "Muros, vanos, textos y cotas por capas, en metros."], ["facades", "SVG", "Fachadas", "Cuatro fachadas con cotas y cajetín."], ["sections", "SVG", "Cortes", "Corte longitudinal y transversal, con cimentación."], ["elevations_dxf", "DXF", "Fachadas y cortes para CAD", "Los seis dibujos por capas, a escala real y en metros."], ["single_line", "SVG", "Diagrama unifilar", "De la acometida a cada circuito, con conductor y protección."], ["single_line_dxf", "DXF", "Unifilar para CAD", "El mismo diagrama para editarlo."], ["cashflow", "CSV", "Flujo de efectivo", "Gasto y acumulado por semana, con sus actividades."], ["cash_curve", "SVG", "Curva de gasto", "Barras por semana y línea de acumulado."], ["json", "JSON", "Datos completos", "Respaldo del proyecto. Se vuelve a abrir desde Proyectos."], ["zip", "ZIP", "Paquete completo", "Los dieciocho archivos anteriores y un manifiesto con sus huellas SHA-256."]];
 
 function FilesTab({ p, r }: { p: Project; r: Result }) {
   const [busy, setBusy] = useState(""), [error, setError] = useState(""), [seal, setSeal] = useState<Seal | null>(null), [version, setVersion] = useState(p.version), [view, setView] = useState("");
@@ -216,8 +266,8 @@ function EditTab({ p, done }: { p: Project; done: () => void }) {
 export function Workspace({ id }: { id: string }) {
   const { projects, loaded, problem } = useProjects(), router = useRouter(), p = projects.find((x) => x.id === id), agents = useApi<{ agents: Agent[] }>("agents").data?.agents, { options } = useOptions();
   const [tab, setTab] = useState<Tab>("resumen"), [asking, setAsking] = useState(false), [trouble, setTrouble] = useState("");
-  useEffect(() => { const read = () => { const h = location.hash.slice(1) as Tab; if (TABS.some(([k]) => k === h)) setTab(h); }; read(); window.addEventListener("hashchange", read); return () => window.removeEventListener("hashchange", read); }, []);
-  const go = (t: Tab) => { setTab(t); history.replaceState(null, "", `#${t}`); document.getElementById("tabs")?.scrollIntoView({ block: "nearest" }); };
+  useEffect(() => { const read = () => { const h = location.hash.slice(1) as Tab; if (TABS.includes(h)) setTab(h); }; read(); window.addEventListener("hashchange", read); return () => window.removeEventListener("hashchange", read); }, []);
+  const go = (t: Tab) => { setTab(t); history.replaceState(null, "", `#${t}`); document.getElementById("tabs")?.scrollIntoView({ block: "nearest" }); document.getElementById(`t-${t}`)?.scrollIntoView({ block: "nearest", inline: "center" }); };
   const far = p?.far && !p.live;
   useEffect(() => { if (far) void openFar(id); }, [far, id]);
   if (!loaded) return <div className="page"><h1>Proyecto</h1><Waiting>Abriendo el proyecto…</Waiting></div>;
@@ -227,18 +277,20 @@ export function Workspace({ id }: { id: string }) {
   const s = r.summary, a = advance(p);
   return (
     <div className="page !pt-0">
-      <header className="-mx-[1.15rem] border-b border-seam px-[1.15rem] pb-5 pt-6 lg:-mx-[2.25rem] lg:px-[2.25rem]">
+      <header className="pb-5 pt-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0"><h1 className="[overflow-wrap:anywhere]">{p.name}</h1><p className="mt-1.5 text-ash">{r.spec.place || "Ubicación por definir"}. Anteproyecto sin validez para construir. Versión {p.version}, {when(p.versions.at(-1)!.at / 1000)}</p><Cloud p={p} /></div>
           <div className="flex flex-wrap gap-2"><button className="btn btn-small" onClick={() => go("editar")}>Editar</button><button className="btn btn-small" onClick={() => go("entregables")}>Descargar</button>
             {asking ? <><button className="btn btn-small !border-fail text-fail" onClick={() => void dropProject(id).then(() => router.push("/projects"), (e: Error) => { setAsking(false); setTrouble(e.message); })}>Borrar proyecto</button><button className="btn btn-small" onClick={() => setAsking(false)}>Cancelar</button></> : <button className="btn btn-small" onClick={() => setAsking(true)} aria-label="Borrar"><Icon name="trash" className="size-4" /></button>}</div>
         </div>
-        <dl className="mt-5 grid grid-cols-2 gap-px border border-seam bg-seam sm:grid-cols-3 xl:grid-cols-6">{[["Costo sin IVA", mxn(s.total)], ["Por m²", mxn(s.per_m2)], ["Duración", `${s.days} días`], ["Avance real", `${(a.done * 100).toFixed(0)} %`], ["Comprobaciones", `${s.passed} de ${s.checks}`], ["Alertas", String(r.alerts.length)]].map(([k, v]) => <div key={k} className="bg-slab px-4 py-3"><dt className="text-[0.92rem] text-ash">{k}</dt><dd className="figure text-xl">{v}</dd></div>)}</dl>
+        <dl className="mt-4 grid grid-cols-2 gap-px border border-edge bg-edge sm:grid-cols-3 xl:grid-cols-6">{[["Costo sin IVA", mxn(s.total)], ["Por m²", mxn(s.per_m2)], ["Duración", `${s.days} días`], ["Avance real", `${(a.done * 100).toFixed(0)} %`], ["Comprobaciones", `${s.passed} de ${s.checks}`], ["Alertas", String(r.alerts.length)]].map(([k, v]) => <div key={k} className="bg-slab px-4 py-2.5"><dt className="text-[0.92rem] text-ash">{k}</dt><dd className="figure text-xl">{v}</dd></div>)}</dl>
       </header>
-      <div id="tabs" className="tabs sticky top-16 z-20 -mx-[1.15rem] mb-6 overflow-x-auto border-b border-seam bg-obsidian px-[1.15rem] lg:top-0 lg:-mx-[2.25rem] lg:px-[2.25rem]" role="tablist" aria-label="Partes del proyecto">
-        <div className="flex">{TABS.map(([k, name]) => <button key={k} role="tab" id={`t-${k}`} aria-selected={tab === k} aria-controls="tabpanel" tabIndex={tab === k ? 0 : -1} onClick={() => go(k)} onKeyDown={(e) => { const i = TABS.findIndex(([q]) => q === tab), n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -1; if (n >= 0 && n < TABS.length) { go(TABS[n][0]); document.getElementById(`t-${TABS[n][0]}`)?.focus(); } }}
-          className={`min-h-12 whitespace-nowrap border-b-[3px] px-3.5 ${tab === k ? "border-gold-mark font-semibold" : "border-transparent text-ash hover:text-platinum"}`}>{name}</button>)}</div>
+      <div className="xl:grid xl:grid-cols-[11.5rem_minmax(0,1fr)] xl:gap-x-8">
+      <div id="tabs" className="tabs sticky top-16 z-20 -mx-[1.15rem] mb-6 overflow-x-auto border-b border-seam bg-obsidian px-[1.15rem] lg:-mx-8 lg:px-8 xl:top-16 xl:mx-0 xl:max-h-[calc(100dvh-4rem)] xl:overflow-y-auto xl:pt-3 xl:mb-0 xl:self-start xl:border-0 xl:px-0" role="tablist" aria-label="Partes del proyecto">
+        <div className="flex xl:block">{GROUPS.map(([group, list]) => <div key={group} role="presentation" className="flex xl:mb-5 xl:block"><p aria-hidden className="border-b border-edge pb-1 text-[0.88rem] text-ash max-xl:hidden">{group}</p>{list.map(([k, name]) => <button key={k} role="tab" id={`t-${k}`} aria-selected={tab === k} aria-controls="tabpanel" tabIndex={tab === k ? 0 : -1} onClick={() => go(k)} onKeyDown={(e) => { const i = TABS.indexOf(tab), n = ["ArrowRight", "ArrowDown"].includes(e.key) ? i + 1 : ["ArrowLeft", "ArrowUp"].includes(e.key) ? i - 1 : -1; if (n >= 0 && n < TABS.length) { e.preventDefault(); go(TABS[n]); document.getElementById(`t-${TABS[n]}`)?.focus(); } }}
+          className={`min-h-12 whitespace-nowrap border-b-[3px] px-3.5 xl:block xl:min-h-10 xl:w-full xl:border-b-0 xl:border-l-[3px] xl:px-3 xl:text-left ${tab === k ? "border-gold-mark font-semibold xl:bg-slab" : "border-transparent text-ash hover:text-platinum"}`}>{name}</button>)}</div>)}</div>
       </div>
+      <div className="min-w-0">
       {(problem || trouble) && <div className="mb-5"><Problem>{problem || trouble}</Problem></div>}
       <Clash p={p} />
       <Moved p={p} />
@@ -249,11 +301,15 @@ export function Workspace({ id }: { id: string }) {
         {tab === "plano" && <PlanTab r={r} />}
         {tab === "calculos" && <div className="space-y-6"><CalcTab r={r} />{r.drawings.single_line && <section className="panel p-4 sm:p-6"><h2 className="mb-4">Diagrama unifilar</h2><Drawing svg={r.drawings.single_line} name="Diagrama unifilar" /><p className="mt-3 max-w-[70ch] text-ash">{r.single_line!.note}</p></section>}</div>}
         {tab === "presupuesto" && <div className="space-y-6"><BudgetTab r={r} /><Cash r={r} /></div>}
+        {tab === "generadores" && <TakeoffTab p={p} r={r} />}
+        {tab === "riesgos" && <RiskTab p={p} r={r} />}
         {tab === "programa" && <ScheduleTab p={p} r={r} />}
         {tab === "red" && options && <ProjectNet defs={options.tasks} tasks={p.live?.tasks ?? r.tasks} handoffs={p.live?.handoffs ?? r.handoffs} calcs={p.live ? [] : r.calcs} agents={agents} />}
         {tab === "escenarios" && <ScenarioLab p={p} />}
         {tab === "entregables" && <FilesTab key={p.version} p={p} r={r} />}
         {tab === "editar" && <EditTab key={p.version} p={p} done={() => go("resumen")} />}
+      </div>
+      </div>
       </div>
     </div>
   );

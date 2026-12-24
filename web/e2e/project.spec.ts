@@ -54,12 +54,22 @@ test("a sentence becomes a project that can be changed, compared, followed and k
   await expect(page.getByText(/^La semana de mayor gasto es la \d+/)).toBeVisible();
   expect(await wide(page)).toBeLessThanOrEqual(0);
 
+  await tab(page, "Generadores"); // every item measured line by line, against the same budget
+  await expect(page.getByText(/^(\d+) conceptos, \d+ renglones, \1 coinciden con el presupuesto$/)).toBeVisible();
+  await page.locator("summary", { hasText: "Excavación" }).first().click();
+  await expect(page.getByRole("columnheader", { name: "Parcial" }).first()).toBeVisible();
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+  await tab(page, "Riesgos");
+  await expect(page.getByRole("img", { name: /^Matriz de \d+ riesgos/ })).toBeVisible();
+  await expect(page.getByText("Revisión estructural pendiente")).toBeVisible();
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+
   // files, checked by the server and compared here by their hash
   await tab(page, "Entregables");
-  for (const [name, ext] of [["Memoria de cálculo", "pdf"], ["Expediente técnico", "docx"], ["Presupuesto con fórmulas", "xlsx"], ["Planta para CAD", "dxf"], ["Datos completos", "json"], ["Paquete completo", "zip"]]) {
+  for (const [name, ext, kind = ""] of [["Memoria de cálculo", "pdf"], ["Expediente técnico", "docx"], ["Presupuesto con fórmulas", "xlsx"], ["Planta para CAD", "dxf", "planta-"], ["Generadores de obra", "pdf", "generadores-"], ["Generadores en tabla", "csv", "generadores-"], ["Matriz de riesgos", "svg", "riesgos-"], ["Datos completos", "json"], ["Paquete completo", "zip"]]) {
     const wait = page.waitForEvent("download");
     await page.getByRole("button", { name: `Descargar ${name}` }).click();
-    expect((await wait).suggestedFilename()).toBe(`horus-vivienda-de-100-m2-puebla-${ext === "dxf" ? "planta-" : ""}v2.${ext}`);
+    expect((await wait).suggestedFilename()).toBe(`horus-vivienda-de-100-m2-puebla-${kind}v2.${ext}`);
     await expect(page.getByText(/Documento verificado por OSIRIS y AEGIS: (\d) de \1 /)).toBeVisible();
   }
   await page.getByRole("button", { name: "Restaurar" }).click();
@@ -69,7 +79,7 @@ test("a sentence becomes a project that can be changed, compared, followed and k
   await expect(page.getByText(/Versión 3,/)).toBeVisible();
   await page.goto("/command-center");
   await expect(page.getByRole("link", { name: "Vivienda de 100 m², Puebla" }).first()).toBeVisible();
-  await expect(page.getByText("horus-vivienda-de-100-m2-puebla-v2.pdf")).toBeVisible();
+  await expect(page.getByText("horus-vivienda-de-100-m2-puebla-v2.zip")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -105,7 +115,7 @@ test("a saved file opens as the same project, and another file does not", async 
 
 test("the demonstration opens from the welcome page and says what it is", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: /HORUS\s*ENGINEERING INTELLIGENCE/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "De una idea a un proyecto de ingeniería verificable" })).toBeVisible();
   await page.getByRole("button", { name: "Abrir demostración" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Casa Tecámac (demostración)" })).toBeVisible({ timeout: 30_000 });
   await page.goto("/projects");

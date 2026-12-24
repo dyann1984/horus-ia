@@ -20,7 +20,7 @@ const signed = (v: number, unit: string) => (v ? `${v > 0 ? "+" : "−"}${unit =
 function Card({ c, p, said }: { c: Proposal; p: Project; said: Said }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), old = said.version !== p.version;
   if (!c.after) return <section className="panel p-4 sm:p-5"><h3>{c.name}</h3><p className="mt-1 text-fail">{c.error}</p></section>;
-  const worse = (v = 0) => (v > 0 ? "text-fail" : v < 0 ? "text-volt" : "text-ash");
+  const worse = (v = 0) => (v > 0 ? "text-fail" : v < 0 ? "text-ok" : "text-ash");
   return (
     <section className="panel min-w-0 p-4 sm:p-5" aria-label={c.name}><h3>{c.name}</h3>
       <table className="data mt-3 w-full"><thead><tr><th scope="col"><span className="sr-only">Dato</span></th><th scope="col" className="num">Ahora</th><th scope="col" className="num">Con el cambio</th></tr></thead>

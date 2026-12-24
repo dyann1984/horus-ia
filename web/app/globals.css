@@ -1,52 +1,44 @@
 @import "tailwindcss";
 
-/* Industrial graphite, steel blue, technical white, safety orange and cyan. The names of the variables are older than the
-   palette: obsidian is the ground, slab a surface, ledge a raised one, seam a line, platinum the ink, ash the quiet ink,
-   gold the orange (gold-mark when it fills), volt the cyan. */
+/* The colours of ANURYX SYSTEMS: navy and brass from the logo, on the cool grey of a drawing table. Blueprint blue carries data,
+   red lead carries what is critical. The names of the variables are older than the palette: obsidian is the ground, slab a
+   surface, ledge a raised one, seam a line, platinum the ink, ash the quiet ink, gold the brass (gold-mark when it fills), volt
+   the blue, fail the red lead. */
 @theme {
-  --color-obsidian: #101820;
-  --color-slab: #16222d;
-  --color-ledge: #1d3448;
-  --color-seam: #2f475b;
-  --color-edge: #55718a;
-  --color-platinum: #f5f7fa;
-  --color-ash: #a9bac9;
-  --color-gold: #ff8a00;
-  --color-gold-mark: #ff8a00;
-  --color-volt: #00b8d9;
-  --color-volt-mark: #00b8d9;
-  --color-fail: #ff8f80;
-  --color-ink: #101820;
+  --color-navy: #0b1b33;
+  --color-ink: #0b1b33;
+  --color-obsidian: #e9edf1; --color-slab: #ffffff; --color-ledge: #dde4eb; --color-seam: #c3cdd7; --color-edge: #75869a; --color-platinum: #14202e; --color-ash: #4a596a;
+  --color-gold: #7d5809; --color-gold-mark: #c9962e; --color-volt: #1f5f99; --color-volt-mark: #1f5f99; --color-fail: #b23a17; --color-ok: #1b6e3c; --color-act: #0b1b33; --color-act-ink: #ffffff; --color-act-on: #1c3a63;
   --font-display: var(--font-archivo), "Segoe UI", sans-serif;
   --font-sans: var(--font-archivo), system-ui, sans-serif;
-  --breakpoint-wide: 82rem;
+  --breakpoint-wide: 90rem;
 }
-:root, [data-theme="dark"] { --grid: rgb(120 160 190 / 0.09); --iso-top: #3f617c; --iso-left: #2a465c; --iso-right: #1d3448; --iso-slab: #8fa9bd; --iso-slab-left: #67839a; --iso-slab-right: #4d687e; --iso-line: #0b1117; }
-:root[data-theme="light"] {
-  --color-obsidian: #f5f7fa; --color-slab: #ffffff; --color-ledge: #e4eaf0; --color-seam: #c6d1db; --color-edge: #6d8397; --color-platinum: #101820; --color-ash: #4a5d6e;
-  --color-gold: #a34e00; --color-gold-mark: #ff8a00; --color-volt: #006d85; --color-volt-mark: #0092ad; --color-fail: #b3261e;
-  --grid: rgb(29 52 72 / 0.07); --iso-top: #dfe7ee; --iso-left: #b4c4d2; --iso-right: #8ea4b6; --iso-slab: #f8fafc; --iso-slab-left: #cfdae3; --iso-slab-right: #aebfcd; --iso-line: #1d3448;
+:root, :root[data-theme="light"] {
+  --color-obsidian: #e9edf1; --color-slab: #ffffff; --color-ledge: #dde4eb; --color-seam: #c3cdd7; --color-edge: #75869a; --color-platinum: #14202e; --color-ash: #4a596a;
+  --color-gold: #7d5809; --color-gold-mark: #c9962e; --color-volt: #1f5f99; --color-volt-mark: #1f5f99; --color-fail: #b23a17; --color-ok: #1b6e3c; --color-act: #0b1b33; --color-act-ink: #ffffff; --color-act-on: #1c3a63;
+  --iso-top: #dce4ec; --iso-left: #a9b9ca; --iso-right: #7e92a8; --iso-slab: #f7f9fb; --iso-slab-left: #ccd6e0; --iso-slab-right: #a7b6c5; --iso-line: #14202e; --iso-glass: #5b9bd0;
 }
-/* the instrument rail keeps its graphite in both modes */
-[data-theme="dark"] {
-  --color-obsidian: #101820; --color-slab: #16222d; --color-ledge: #1d3448; --color-seam: #2f475b; --color-edge: #55718a; --color-platinum: #f5f7fa; --color-ash: #a9bac9;
-  --color-gold: #ff8a00; --color-gold-mark: #ff8a00; --color-volt: #00b8d9; --color-volt-mark: #00b8d9; --color-fail: #ff8f80;
+/* the bar at the top is navy in both modes, so the dark set also applies to a part of the page */
+:root[data-theme="dark"], [data-theme="dark"] {
+  --color-obsidian: #0a1422; --color-slab: #111f33; --color-ledge: #1b2d47; --color-seam: #2c4162; --color-edge: #5d779a; --color-platinum: #eef2f6; --color-ash: #a9b7c8;
+  --color-gold: #e2b454; --color-gold-mark: #c9962e; --color-volt: #82b4e6; --color-volt-mark: #5b9bd6; --color-fail: #ff9a7b; --color-ok: #74c795; --color-act: #d9a441; --color-act-ink: #0b1b33; --color-act-on: #e8bd66;
+  --iso-top: #48658a; --iso-left: #304a6b; --iso-right: #223753; --iso-slab: #93a9c2; --iso-slab-left: #6a83a0; --iso-slab-right: #4f6884; --iso-line: #0a1422; --iso-glass: #82b4e6;
 }
 
 @layer base {
-  html { color-scheme: dark; height: 100%; }
-  html[data-theme="light"] { color-scheme: light; }
-  body { min-height: 100%; background: var(--color-obsidian); color: var(--color-platinum); font-family: var(--font-sans); font-size: 1rem; line-height: 1.55; }
+  html { color-scheme: light; height: 100%; scroll-padding-top: 5rem; }
+  html[data-theme="dark"], [data-theme="dark"] { color-scheme: dark; }
+  body { min-height: 100%; background: var(--color-obsidian); color: var(--color-platinum); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; }
   h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; }
-  h1 { font-size: clamp(1.7rem, 1.35rem + 1.5vw, 2.5rem); font-weight: 650; font-stretch: 112%; letter-spacing: -0.012em; }
-  h2 { font-size: clamp(1.2rem, 1.08rem + 0.5vw, 1.45rem); font-weight: 650; font-stretch: 108%; }
-  h3 { font-size: 1.05rem; font-weight: 650; }
+  h1 { font-size: clamp(1.75rem, 1.45rem + 1.2vw, 2.4rem); font-weight: 680; font-stretch: 88%; letter-spacing: -0.008em; }
+  h2 { font-size: clamp(1.2rem, 1.08rem + 0.5vw, 1.45rem); font-weight: 660; font-stretch: 90%; }
+  h3 { font-size: 1.05rem; font-weight: 650; font-stretch: 94%; }
   p { text-wrap: pretty; }
   a { text-underline-offset: 0.2em; }
   button, summary, select, [role="tab"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; opacity: 0.5; }
   :focus-visible { outline: 2px solid var(--color-volt); outline-offset: 2px; }
-  ::selection { background: #ff8a00; color: var(--color-ink); }
+  ::selection { background: #c9962e; color: var(--color-ink); }
   * { scrollbar-color: var(--color-seam) transparent; }
 }
 
@@ -55,18 +47,18 @@
   .panel { border: 1px solid var(--color-seam); background: var(--color-slab); border-radius: 2px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0 1.05rem; border: 1px solid var(--color-edge); border-radius: 2px; font-weight: 600; background: var(--color-slab); color: var(--color-platinum); text-decoration: none; transition: border-color 0.15s, background 0.15s; }
   .btn:hover:not(:disabled) { border-color: var(--color-volt); background: var(--color-ledge); }
-  .btn-main { background: #ff8a00; border-color: #ff8a00; color: var(--color-ink); }
-  .btn-main:hover:not(:disabled) { background: #ffa033; border-color: #ffa033; }
+  .btn-main { background: var(--color-act); border-color: var(--color-act); color: var(--color-act-ink); }
+  .btn-main:hover:not(:disabled) { background: var(--color-act-on); border-color: var(--color-act-on); }
   .btn-small { min-height: 36px; padding: 0 0.75rem; font-size: 0.92rem; }
   .btn-bare { border-color: transparent; background: transparent; }
-  .field { width: 100%; min-height: 44px; padding: 0.45rem 0.75rem; background: var(--color-obsidian); border: 1px solid var(--color-edge); border-radius: 2px; color: var(--color-platinum); }
+  .field { width: 100%; min-height: 44px; padding: 0.45rem 0.75rem; background: var(--color-slab); border: 1px solid var(--color-edge); border-radius: 2px; color: var(--color-platinum); }
   .field::placeholder { color: var(--color-ash); opacity: 0.85; }
   .data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .data th { text-align: left; font-weight: 600; color: var(--color-ash); padding: 0.45rem 1rem 0.45rem 0; border-bottom: 1px solid var(--color-seam); vertical-align: bottom; }
   .data td { padding: 0.5rem 1rem 0.5rem 0; border-bottom: 1px solid var(--color-seam); vertical-align: top; }
   .data tbody th[scope="row"] { vertical-align: top; padding-block: 0.5rem; }
   .data .num { text-align: right; }
-  .page { max-width: 88rem; margin-inline: auto; padding: 1.75rem 1.15rem 5rem; }
+  .page { max-width: 98rem; margin-inline: auto; padding: 1.6rem 1.15rem 4rem; }
   .prose-answer > * + * { margin-top: 0.8rem; }
   .prose-answer ul, .prose-answer ol { padding-left: 1.3rem; }
   .prose-answer ul { list-style: disc; }
@@ -77,20 +69,20 @@
   .prose-answer .katex-display { margin: 0; overflow-x: auto; overflow-y: hidden; padding-block: 0.3rem; }
 }
 
-@media (min-width: 64rem) { .page { padding-inline: 2.25rem; padding-top: 2.25rem; } }
+@media (min-width: 64rem) { .page { padding-inline: 2rem; padding-top: 2rem; } }
 
-/* ---- the drawing sheet: squared paper, and the reference letters and numbers of its border */
-.sheet { background-color: var(--color-obsidian); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px), linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; }
-.caps { font-stretch: 118%; font-weight: 600; letter-spacing: 0.02em; }
-.figure { font-variant-numeric: tabular-nums; font-stretch: 92%; font-weight: 600; }
-.turn { transform-box: fill-box; transform-origin: center; animation: turn 90s linear infinite; }
-@keyframes turn { to { transform: rotate(360deg); } }
-.iris { position: absolute; width: 26%; aspect-ratio: 1.9; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgb(0 184 217 / 0.75), transparent); mix-blend-mode: screen; opacity: 0.45; pointer-events: none; }
-.iris-on { animation: breathe 1.5s ease-in-out infinite alternate; }
+/* ---- a drawing sheet: a double border, the references of its margin and the title block at its foot */
+.frame { position: relative; background: var(--color-slab); border: 1px solid var(--color-edge); padding: 1.35rem; }
+.frame > .frame-in { border: 1.5px solid var(--color-platinum); }
+.frame-ref { position: absolute; display: flex; justify-content: space-around; font-size: 0.72rem; line-height: 1; color: var(--color-ash); font-variant-numeric: tabular-nums; }
+.stamp > * { border-color: var(--color-platinum); }
+
+.caps { font-stretch: 86%; font-weight: 700; letter-spacing: 0.02em; }
+.figure { font-variant-numeric: tabular-nums; font-stretch: 84%; font-weight: 650; }
 @keyframes breathe { from { opacity: 0.35; } to { opacity: 1; } }
 .tabs { scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-input[type="range"] { accent-color: #ff8a00; }
+input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--color-volt-mark); }
 
 /* ---- the network */
 .node { transition: opacity 0.3s; }
@@ -103,7 +95,7 @@ input[type="range"] { accent-color: #ff8a00; }
 @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
 
 dialog { margin: auto; max-width: min(30rem, calc(100vw - 2rem)); width: 100%; color: inherit; }
-dialog::backdrop { background: rgb(8 13 18 / 0.72); }
+dialog::backdrop { background: rgb(11 27 51 / 0.6); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

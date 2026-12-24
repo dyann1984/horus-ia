@@ -18,7 +18,7 @@ import { JsonForm, blank, filled, type Json } from "./JsonForm";
 import { Result } from "./Result";
 
 const said = (c: Capability) => (c.state === "pending" ? "Pendiente" : c.available ? "Disponible" : "Necesita un modelo");
-const tone = (c: Capability) => (c.state === "pending" ? "border-dashed border-edge text-ash" : c.available ? "border-gold bg-gold/15 text-gold" : "border-volt text-volt");
+const tone = (c: Capability) => (c.state === "pending" ? "border-dashed border-edge text-ash" : c.available ? "border-ok bg-ok/10 text-ok" : "border-volt text-volt");
 
 export function SpaceList() {
   const { data, error, reload } = useApi<{ spaces: Space[] }>("spaces");
@@ -33,7 +33,7 @@ export function SpaceList() {
             <Link href={`/spaces/${s.id}`} className="group grid gap-x-8 gap-y-2 py-5 no-underline hover:bg-slab lg:grid-cols-[17rem_minmax(0,1fr)_11rem] lg:px-3">
               <h2 className="!text-xl group-hover:text-gold">{s.name}</h2>
               <div><p>{s.summary}</p><p className="mt-1 text-[0.95rem] text-ash">{s.capabilities.filter((c) => c.available).map((c) => c.name).join(". ")}.</p></div>
-              <p className="lg:text-right"><span className="text-gold">{now} {now === 1 ? "disponible" : "disponibles"}</span><span className="ml-3 text-ash lg:ml-0 lg:block">{[model ? `${model} con modelo` : "", later ? `${later} ${later === 1 ? "pendiente" : "pendientes"}` : ""].filter(Boolean).join(", ")}</span></p>
+              <p className="lg:text-right"><span className="text-ok">{now} {now === 1 ? "disponible" : "disponibles"}</span><span className="ml-3 text-ash lg:ml-0 lg:block">{[model ? `${model} con modelo` : "", later ? `${later} ${later === 1 ? "pendiente" : "pendientes"}` : ""].filter(Boolean).join(", ")}</span></p>
             </Link>
           </li>
         );

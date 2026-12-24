@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { download, type Agent, type Seal, type Status } from "@/lib/api";
+import { download, type Seal, type Status } from "@/lib/api";
 import { language, t as say } from "@/i18n/core";
 import { save } from "@/lib/format";
 import { choose, create, send, useTalks, type Talk } from "@/lib/talks";
@@ -11,8 +11,8 @@ import { useMe } from "./Access";
 import { Problem, Sealed, Waiting } from "./Bits";
 import { Composer } from "./Composer";
 import { Icon } from "./Icon";
-import { Orbit } from "./Orbit";
 import { Reply } from "./Reply";
+import { TalkList } from "./Talks";
 import { Timeline } from "./Timeline";
 
 /** Four problems HORUS can solve or read on this server with or without a model. */
@@ -47,7 +47,7 @@ function Opening({ pick }: { pick: (t: string) => void }) {
 export function Intelligence() {
   const s = useTalks(), talk = s.talks.find((t) => t.id === s.current), me = useMe();
   const [text, setText] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(""), [seal, setSeal] = useState<Seal | null>(null);
-  const agents = useApi<{ agents: Agent[] }>("agents").data?.agents, status = useApi<Status>("status").data;
+  const status = useApi<Status>("status").data;
   const end = useRef<HTMLDivElement>(null), asked = useRef<HTMLDivElement>(null), turns = talk?.turns ?? [], last = turns.at(-1), count = turns.length;
   const latest = turns.findLast((t) => t.who === "horus");
   useEffect(() => { asked.current?.scrollIntoView({ block: "start" }); }, [count, talk?.id]); // the question on top, its reply growing below
@@ -56,8 +56,9 @@ export function Intelligence() {
   }, [last]);
   const file = async (f: "docx" | "xlsx") => { setBusy(f); setError(""); setSeal(null); try { setSeal(await report(talk!, f)); } catch (e) { setError((e as Error).message); } finally { setBusy(""); } };
   return (
-    <div className="wide:grid wide:grid-cols-[minmax(0,1fr)_23.5rem]">
-      <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[56rem] flex-col px-4 sm:px-8 lg:min-h-dvh">
+    <div className="xl:grid xl:grid-cols-[17rem_minmax(0,1fr)] wide:grid-cols-[17rem_minmax(0,1fr)_22rem]">
+      <aside className="hidden border-r border-seam bg-slab xl:block"><div className="sticky top-16 flex h-[calc(100dvh-4rem)] flex-col px-4 py-5"><TalkList /></div></aside>
+      <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[56rem] flex-col px-4 sm:px-8">
         {count > 0 && talk && (
           <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-seam py-4">
             <h1 className="min-w-0 flex-1 basis-60 !text-xl [overflow-wrap:anywhere]" translate="no">{talk.title}</h1>
@@ -90,11 +91,10 @@ export function Intelligence() {
         <div ref={end} />
       </div>
       <aside aria-label="Actividad de los módulos" className="relative z-10 hidden border-l border-seam bg-slab wide:block">
-        <div className="sticky top-0 flex max-h-dvh flex-col overflow-y-auto px-5 py-5">
-          <div className="flex items-baseline justify-between"><h2 className="!text-lg">Módulos</h2><Link href="/network" className="text-ash hover:text-platinum">Ampliar</Link></div>
-          <Orbit compact steps={latest?.steps ?? []} agents={agents} />
-          <h2 className="mb-3 mt-5 border-t border-seam pt-5 !text-lg">{latest ? (latest.live ? "Trabajando ahora" : "Última respuesta") : "Actividad"}</h2>
+        <div className="sticky top-16 flex max-h-[calc(100dvh-4rem)] flex-col overflow-y-auto px-5 py-5">
+          <h2 className="mb-3 !text-lg">{latest ? (latest.live ? "Trabajando ahora" : "Última respuesta") : "Actividad"}</h2>
           {latest ? <Timeline steps={latest.steps} answer={latest.answer} open /> : <p className="text-ash">Al enviar un problema verás aquí cada paso que da el servidor, con su duración y su resultado.</p>}
+          <Link href="/network" className="mt-5 underline">Ver la red de agentes</Link>
         </div>
       </aside>
     </div>

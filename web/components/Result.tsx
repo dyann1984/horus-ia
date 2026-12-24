@@ -7,7 +7,7 @@ import { csv, decimal, duration, isQuantity, num, quantity, reading, save, unit 
 import { InCalc, useLabel } from "@/lib/names";
 import { Problem, Sealed } from "./Bits";
 import { Costs } from "./Costs";
-import { Beam, Truss } from "./Diagram";
+import { Beam, Section, Truss } from "./Diagram";
 import { GateBar, GateList } from "./Gates";
 
 const TEXT: Record<string, string> = {
@@ -125,6 +125,7 @@ function Sheet({ r, request, compact = false }: { r: CalcResult; request: unknow
       {lead.length > 0 && <dl aria-label="Resultados principales" className="grid gap-px border border-seam bg-seam sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">{lead.map(([k, v]) => <div key={k} className="bg-slab px-4 py-3"><dt className="text-[0.95rem] text-ash">{label(k)}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums text-platinum">{quantity(v)}</dd></div>)}</dl>}
       {r.scope && <p role="note" className="border-l-[3px] border-gold-mark bg-ledge px-4 py-3"><b className="font-semibold">Alcance</b>: <span>{r.scope}</span>{r.read_as && <span className="mt-1 block">{r.read_as}</span>}</p>}
       {r.diagram?.kind === "beam" && <Beam d={r.diagram} />}
+      {r.diagram?.kind === "section" && <Section d={r.diagram} />}
       {r.diagram?.kind === "truss" && <Truss d={r.diagram} />}
       {r.calc === "apu_matrix" ? <><Apu o={r.result.outputs} inputs={r.result.inputs} />{r.study && <Costs s={r.study} job={r.job ?? {}} unit={unit(String(r.result.outputs.output_unit))} />}</> : <div className="space-y-6">
         <dl className="divide-y divide-seam">

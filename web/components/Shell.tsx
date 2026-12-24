@@ -1,120 +1,90 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Status } from "@/lib/api";
-import { boot, choose, create, drop, useTalks } from "@/lib/talks";
+import { boot, useTalks } from "@/lib/talks";
 import { bootProjects, useProjects } from "@/lib/projects";
 import { useApi } from "@/lib/useApi";
 import { AccessDialog, openAccess } from "./Access";
 import { Icon, type IconName } from "./Icon";
 import { LanguageSwitch } from "./Language";
+import { TalkList } from "./Talks";
 import { Theme } from "./Theme";
 
 const PAGES: [string, string, IconName][] = [
-  ["/command-center", "Centro de operaciones", "center"], ["/projects", "Proyectos", "project"], ["/scenarios", "Scenario Lab", "scenarios"], ["/network", "Red de agentes", "network"],
-  ["/spaces", "Especialidades", "areas"], ["/consulta", "Consultas", "talk"], ["/lab", "Calculadoras", "lab"],
+  ["/command-center", "Operaciones", "center"], ["/projects", "Proyectos", "project"], ["/scenarios", "Escenarios", "scenarios"], ["/consulta", "Consultas", "talk"],
+  ["/lab", "Calculadoras", "lab"], ["/spaces", "Especialidades", "areas"], ["/network", "Agentes", "network"],
 ];
 const inside = (path: string, href: string) => path.startsWith(href) || (href === "/lab" && path.startsWith("/arena")) || (href === "/command-center" && path === "/admin");
 
 function Brand() {
   return (
-    <Link href="/" className="flex items-center gap-3 no-underline" aria-label="HORUS Engineering Intelligence, inicio">
-      <img src="/brand/emblem-small.webp" width={44} height={47} alt="" />
-      <span className="grid leading-none"><b className="caps text-[1.45rem]">HORUS</b><span className="mt-1.5 text-[0.8rem] text-ash">Engineering Intelligence</span></span>
+    <Link href="/" className="flex shrink-0 items-center gap-2.5 no-underline" aria-label="HORUS IA de ANURYX SYSTEMS, inicio">
+      <img src="/brand/emblem-small.webp" width={42} height={45} alt="" />
+      <span className="grid leading-none" translate="no"><b className="caps text-[1.35rem]">HORUS <span className="text-gold">IA</span></b><span className="mt-1 text-[0.72rem] tracking-[0.06em] text-ash">ANURYX SYSTEMS</span></span>
     </Link>
   );
 }
 
-function Side({ done }: { done: () => void }) {
-  const path = usePathname(), router = useRouter(), s = useTalks(), { projects } = useProjects();
-  const [asking, setAsking] = useState<string | null>(null), [error, setError] = useState("");
-  const status = useApi<Status>("status");
-  const talks = s.talks.filter((t) => t.turns.length || t.remote);
-  const go = (work: () => void) => { work(); router.push("/consulta"); done(); };
-  const engine = status.data?.engine, live = s.talks.some((t) => t.turns.at(-1)?.live);
+/** Whether the calculators answer, always in sight. */
+function Engine({ done, small = false }: { done?: () => void; small?: boolean }) {
+  const status = useApi<Status>("status"), engine = status.data?.engine, live = useTalks().talks.some((t) => t.turns.at(-1)?.live), good = engine?.state === "ready";
   return (
-    <>
-      <div className="px-5 pb-5 pt-5 max-lg:hidden"><Brand /></div>
-      <nav aria-label="Secciones" className="px-3 max-lg:pt-3">
-        <ul className="space-y-0.5">
-          {PAGES.map(([href, name, icon]) => {
-            const on = inside(path, href);
-            return (
-              <li key={href}>
-                <Link href={href} onClick={done} aria-current={on ? "page" : undefined}
-                  className={`cut flex min-h-11 items-center gap-3 border px-3 font-medium no-underline ${on ? "border-seam border-l-[3px] border-l-gold-mark bg-ledge text-platinum" : "border-transparent text-ash hover:bg-ledge hover:text-platinum"}`}>
-                  <Icon name={icon} className={`size-5 ${on ? "text-gold" : ""}`} />{name}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-      {projects.length > 0 && <div className="mt-5 px-3">
-        <h2 className="mb-1 px-2 !text-base text-ash">Proyectos recientes</h2>
-        <ul>{projects.slice(0, 4).map((p) => <li key={p.id}><Link href={`/projects/${p.id}`} onClick={done} aria-current={path === `/projects/${p.id}` ? "page" : undefined} className="block min-h-11 truncate px-2.5 py-2.5 text-[0.95rem] text-ash no-underline hover:bg-ledge hover:text-platinum aria-[current]:text-platinum">{p.name}</Link></li>)}</ul>
-      </div>}
-      <div className="mt-5 flex items-center justify-between px-5">
-        <h2 className="!text-base text-ash">Conversaciones</h2>
-        <button className="btn btn-small !px-2.5" onClick={() => go(() => create())} aria-label="Conversación nueva"><Icon name="plus" className="size-4" />Nueva</button>
-      </div>
-      <div className="mt-2 min-h-24 flex-1 overflow-y-auto px-3">
-        {!talks.length && <p className="px-2 py-2 text-[0.95rem] text-ash">Aquí quedarán tus conversaciones.</p>}
-        <ul>
-          {talks.map((t) => (
-            <li key={t.id} className="group relative">
-              {asking === t.id ? (
-                <div className="flex items-center gap-2 px-2 py-1.5">
-                  <button className="btn btn-small border-fail text-fail" onClick={() => { setAsking(null); drop(t.id).then(() => setError(""), (e: Error) => setError(e.message)); }}>Borrar</button>
-                  <button className="btn btn-small" onClick={() => setAsking(null)}>Cancelar</button>
-                </div>
-              ) : (
-                <>
-                  <button onClick={() => go(() => void choose(t.id))} aria-current={path === "/consulta" && s.current === t.id ? "true" : undefined}
-                    className="block min-h-11 w-full truncate py-2 pl-2.5 pr-10 text-left text-[0.95rem] text-ash hover:bg-ledge hover:text-platinum aria-[current]:bg-ledge aria-[current]:text-platinum" translate="no">{t.title}</button>
-                  <button onClick={() => setAsking(t.id)} aria-label={`Borrar ${t.title}`}
-                    className="absolute right-0 top-0 grid size-11 place-items-center text-ash hover:text-fail focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"><Icon name="trash" className="size-4" /></button>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      </div>
-      {(error || s.saving) && <p role="alert" className="px-5 py-2 text-[0.9rem] text-fail">{error || s.saving}</p>}
-      <div className="space-y-1 border-t border-seam px-3 py-3 text-[0.95rem]">
-        <Link href="/command-center" onClick={done} className="flex min-h-9 items-center gap-2.5 px-2 text-ash no-underline hover:text-platinum">
-          <span aria-hidden className={`size-2.5 rounded-full ${status.error ? "bg-fail" : engine?.state === "ready" ? "bg-gold" : "bg-ash"} ${live ? "node-run" : ""}`} />
-          {status.error ? "Motor sin conexión" : engine ? (engine.state === "ready" ? `Motor listo, ${engine.checks_passed}/${engine.calculators}` : "Motor con fallos") : "Comprobando el motor…"}
-        </Link>
-        <div className="flex items-center justify-between gap-2"><Theme /><LanguageSwitch className="max-lg:hidden" /></div>
-        <button onClick={() => { done(); openAccess(); }} className="flex min-h-11 w-full items-center gap-2.5 px-1.5 text-left hover:text-gold"><Icon name="user" /><span className="truncate">{s.user ?? "Acceso"}</span></button>
-      </div>
-    </>
+    <Link href="/command-center" onClick={done} className="flex min-h-11 items-center gap-2 whitespace-nowrap text-[0.92rem] text-ash no-underline hover:text-platinum">
+      <span aria-hidden className={`size-2.5 rounded-full ${status.error || (engine && !good) ? "bg-fail" : good ? "bg-ok" : "bg-edge"} ${live ? "node-run" : ""}`} />
+      <span className={small ? "sr-only wide:not-sr-only" : ""}>{status.error ? "Motor sin conexión" : engine ? (good ? `Motor ${engine.checks_passed}/${engine.calculators}` : "Motor con fallos") : "Comprobando…"}</span>
+    </Link>
+  );
+}
+
+const Account = ({ done }: { done?: () => void }) => {
+  const { user } = useTalks();
+  return <button onClick={() => { done?.(); openAccess(); }} className="flex min-h-11 max-w-44 items-center gap-2 text-left hover:text-gold"><Icon name="user" /><span className="truncate">{user ?? "Acceso"}</span></button>;
+};
+
+function Menu({ done }: { done: () => void }) {
+  const path = usePathname(), { projects } = useProjects();
+  return (
+    <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-6 px-4 py-4">
+      <nav aria-label="Secciones"><ul className="grid border-t border-seam sm:grid-cols-2 sm:gap-x-8">{PAGES.map(([href, name, icon]) => (
+        <li key={href}><Link href={href} onClick={done} aria-current={inside(path, href) ? "page" : undefined} className="flex min-h-12 items-center gap-3 border-b border-seam font-medium text-ash no-underline hover:text-platinum aria-[current]:text-gold"><Icon name={icon} />{name}</Link></li>))}</ul></nav>
+      {projects.length > 0 && <section><h2 className="mb-1 !text-base">Proyectos recientes</h2><ul>{projects.slice(0, 4).map((p) => <li key={p.id}><Link href={`/projects/${p.id}`} onClick={done} className="block min-h-11 truncate py-2.5 text-ash no-underline hover:text-platinum">{p.name}</Link></li>)}</ul></section>}
+      <TalkList done={done} />
+      <div className="flex flex-wrap items-center justify-between gap-x-6 border-t border-seam pt-2"><Account done={done} /><Theme /><Engine done={done} /></div>
+    </div>
   );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), path = usePathname();
   useEffect(() => { void boot(); void bootProjects(); }, []);
   useEffect(() => {
     if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false), wide = matchMedia("(min-width: 80rem)"), shut = () => setOpen(false);
+    window.addEventListener("keydown", esc); wide.addEventListener("change", shut);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", esc); wide.removeEventListener("change", shut); document.body.style.overflow = ""; };
   }, [open]);
   return (
-    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[17.5rem_minmax(0,1fr)]">
-      <header data-theme="dark" className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-seam bg-obsidian px-4 text-platinum lg:hidden">
+    <>
+      <header data-theme="dark" className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b-2 wide:gap-6 border-gold-mark bg-navy px-4 text-platinum lg:px-6">
         <Brand />
-        <div className="flex items-center gap-2"><LanguageSwitch /><button className="btn !px-3" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /><span className="sr-only">{open ? "Cerrar menú" : "Abrir menú"}</span></button></div>
+        <nav aria-label="Principal" className="h-full flex-1 max-xl:hidden">
+          <ul className="flex h-full">{PAGES.map(([href, name]) => (
+            <li key={href}><Link href={href} aria-current={inside(path, href) ? "page" : undefined} className="relative flex h-full items-center px-2 text-[0.93rem] wide:px-3 wide:text-[0.96rem] font-medium text-ash no-underline hover:text-platinum aria-[current]:text-platinum aria-[current]:after:absolute aria-[current]:after:inset-x-2 wide:aria-[current]:after:inset-x-3 aria-[current]:after:bottom-0 aria-[current]:after:h-[3px] aria-[current]:after:bg-gold-mark">{name}</Link></li>))}</ul>
+        </nav>
+        <div className="ml-auto flex items-center gap-2 wide:gap-3">
+          <span className="max-xl:hidden"><Engine small /></span><span className="max-xl:hidden"><Theme small /></span>
+          <LanguageSwitch />
+          <span className="max-xl:hidden"><Account /></span>
+          <button className="btn btn-bare !px-2 xl:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} className="size-6" /><span className="sr-only">{open ? "Cerrar menú" : "Abrir menú"}</span></button>
+        </div>
       </header>
-      <aside id="menu" data-theme="dark" className={`${open ? "flex" : "hidden"} fixed inset-x-0 bottom-0 top-16 z-40 flex-col overflow-y-auto bg-obsidian text-platinum lg:sticky lg:top-0 lg:flex lg:h-dvh lg:border-r lg:border-seam`}>
-        <Side done={() => setOpen(false)} />
-      </aside>
+      {open && <div id="menu" data-theme="dark" className="fixed inset-x-0 bottom-0 top-16 z-30 overflow-y-auto bg-navy text-platinum xl:hidden"><Menu done={() => setOpen(false)} /></div>}
       <main id="contenido" className="min-w-0 overflow-x-clip">{children}</main>
       <AccessDialog />
-    </div>
+    </>
   );
 }

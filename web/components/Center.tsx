@@ -72,7 +72,7 @@ function Pulse({ samples }: { samples: Sample[] }) {
 function Link2({ name, ok, text }: { name: string; ok: boolean | null; text: ReactNode }) {
   return (
     <li className="flex items-baseline justify-between gap-4 border-b border-seam py-2.5">
-      <span><span aria-hidden className={`mr-2.5 inline-block w-4 text-center font-bold ${ok === null ? "text-ash" : ok ? "text-gold" : "text-fail"}`}>{ok === null ? "–" : ok ? "✓" : "✕"}</span>{name}</span>
+      <span><span aria-hidden className={`mr-2.5 inline-block w-4 text-center font-bold ${ok === null ? "text-ash" : ok ? "text-ok" : "text-fail"}`}>{ok === null ? "–" : ok ? "✓" : "✕"}</span>{name}</span>
       <span className="text-right text-ash">{text}</span>
     </li>
   );
@@ -102,8 +102,7 @@ export function Center() {
   return (
     <div className="mt-6 space-y-6">
       {error && <Problem retry={refresh}>{error} Los datos de abajo son de la última respuesta.</Problem>}
-      <section className="panel grid items-center gap-x-8 gap-y-4 p-5 sm:grid-cols-[auto_1fr_auto] sm:p-6">
-        <span className="relative block w-24"><img src="/brand/emblem.webp" width={640} height={673} alt="" /><span className={`iris ${ok ? "iris-on" : "!opacity-0"}`} style={{ left: "70%", top: "32%" }} /></span>
+      <section className="panel grid items-center gap-x-8 gap-y-4 p-5 sm:grid-cols-[1fr_auto] sm:p-6">
         <div>
           <h2>{ok ? "Motor en servicio" : error ? "Sin conexión con el motor" : "El motor tiene fallos"}</h2>
           <p className="mt-1.5 max-w-[60ch] text-ash">{s.engine.checks_passed} de {s.engine.calculators} calculadoras respondieron bien en la comprobación de {when(s.engine.checked_at)}, que tardó {duration(s.engine.check_ms)}. {s.model.usable ? "El modelo gratuito está disponible." : "No hay modelo de lenguaje disponible: HORUS trabaja solo con herramientas deterministas."}</p>
@@ -142,7 +141,7 @@ export function Center() {
         {agents.error ? <Problem retry={agents.reload}>{agents.error}</Problem> : !list.length ? <Waiting /> : (
           <ul className="grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">{list.map((a) => (
             <li key={a.id} className="border-b border-seam py-3">
-              <div className="flex items-baseline justify-between gap-3"><h3>{a.id}</h3><span className={`text-[0.92rem] ${a.state === "ready" ? "text-gold" : a.state === "degraded" ? "text-fail" : "text-volt"}`}>{a.state === "ready" ? (a.tools.length ? `Listo, ${a.checks_passed}/${a.tools.length}` : "Listo") : a.state === "needs_model" ? "Listo en proyectos" : "Con fallos"}</span></div>
+              <div className="flex items-baseline justify-between gap-3"><h3>{a.id}</h3><span className={`text-[0.92rem] ${a.state === "ready" ? "text-ok" : a.state === "degraded" ? "text-fail" : "text-volt"}`}>{a.state === "ready" ? (a.tools.length ? `Listo, ${a.checks_passed}/${a.tools.length}` : "Listo") : a.state === "needs_model" ? "Listo en proyectos" : "Con fallos"}</span></div>
               <p className="text-[0.95rem] text-ash">{a.area}, {a.state === "needs_model" ? "en consultas necesita un modelo" : a.kind === "model" ? "con modelo" : "determinista"}</p>
             </li>
           ))}</ul>

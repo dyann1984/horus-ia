@@ -2,7 +2,7 @@ import type { Gates, GateStatus } from "@/lib/api";
 import { GATES, gate, STATUS } from "@/lib/format";
 
 const TONE: Record<GateStatus, string> = {
-  PASS: "border-gold bg-gold/15 text-gold", FAIL: "border-fail bg-fail/15 text-fail",
+  PASS: "border-ok bg-ok/10 text-ok", FAIL: "border-fail bg-fail/15 text-fail",
   UNKNOWN: "border-dashed border-edge text-ash", "NOT APPLICABLE": "border-seam text-[var(--color-edge)]",
 };
 const statusOf = (gates: Gates, key: string) => gate(gates, key)?.status ?? "UNKNOWN"; // a gate that did not arrive is not assumed to pass

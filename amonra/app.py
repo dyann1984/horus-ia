@@ -127,9 +127,10 @@ async def bad_request(_req, exc):
 
 
 @app.exception_handler(Exception)
-async def crash(_req, exc):
+async def crash(req, exc):
     log.error("unhandled %s", type(exc).__name__)
-    return JSONResponse({"error": "Error interno. El motor no devolvió ningún resultado."}, 500)
+    lang = i18n.pick(req.headers.get("x-horus-lang") or req.query_params.get("lang") or "")  # outside the middleware that sets it
+    return JSONResponse({"error": i18n.tr("Error interno. El motor no devolvió ningún resultado.", lang)}, 500)
 
 
 # ---------------------------------------------------------------- documentation of the API

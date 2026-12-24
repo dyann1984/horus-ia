@@ -21,7 +21,7 @@ function Pick({ list, value, set }: { list: { id: string; name: string }[]; valu
 }
 function None({ text }: { text: string }) {
   const demo = useDemo();
-  return <section className="panel sheet p-7"><p className="max-w-[56ch]">{text}</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/projects/new" className="btn btn-main">Iniciar proyecto</Link><button className="btn" onClick={demo.go} disabled={demo.busy}>{demo.busy ? "Calculando…" : "Abrir demostración"}</button></div>{demo.error && <p role="alert" className="mt-3 text-fail">{demo.error}</p>}</section>;
+  return <section className="panel p-7"><p className="max-w-[56ch]">{text}</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/projects/new" className="btn btn-main">Iniciar proyecto</Link><button className="btn" onClick={demo.go} disabled={demo.busy}>{demo.busy ? "Calculando…" : "Abrir demostración"}</button></div>{demo.error && <p role="alert" className="mt-3 text-fail">{demo.error}</p>}</section>;
 }
 
 export function Scenarios() {

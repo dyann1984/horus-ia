@@ -32,7 +32,14 @@ export type Result = {
   prices: Record<string, Price>; assumptions: string[]; disclaimer: string; ms: number; drawings: { plan: string; gantt: string; facades?: string; sections?: string; single_line?: string; cash?: string };
   /** V9. A result kept by V8 does not have them. */
   cashflow?: { weeks: { n: number; amount: number; cumulative: number; share: number }[]; total: number; peak: { n: number; amount: number }; half: number; note: string }; single_line?: { note: string }; elevations?: { note: string };
+  takeoff?: { items: Measured[]; lines: number; note: string }; risk?: { items: Risk[]; reserve: number; reserve_share: number; chance: Record<string, number>; note: string };
 };
+/** A line of the take-off: place, element, pieces, length, width, height, factor and partial. */
+export type Line = [string, string, number, number | null, number | null, number | null, number | null, number];
+export type Measured = { id: string; chapter: string; text: string; unit: string; quantity: number; total: number; ok: boolean; rows: Line[] };
+/** m2 and m3 as they are written on paper. */
+export const unit = (u: string) => u.replace(/^m2/, "m²").replace(/^m3/, "m³");
+export type Risk = { id: string; title: string; cause: string; chance: number; impact: number; score: number; level: "bajo" | "medio" | "alto" | "crítico"; cost: number | null; days: number | null; basis: string; measure: string; owner: string };
 export type Version = { n: number; at: number; note: string; spec: Spec; origins: Record<string, Origin>; summary: Summary };
 export type Delivered = { format: string; name: string; version: number; at: number; bytes: number; sha256: string; passed: number; of: number };
 export type Proposal = {

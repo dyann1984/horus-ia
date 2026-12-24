@@ -18,7 +18,7 @@ export function involved(steps: Step[]): Record<string, Step["state"]> {
   return out;
 }
 
-const COLOR = { running: "var(--color-volt)", done: "var(--color-gold)", warn: "var(--color-platinum)", failed: "var(--color-fail)" };
+const COLOR = { running: "var(--color-volt)", done: "var(--color-ok)", warn: "var(--color-platinum)", failed: "var(--color-fail)" };
 const WORD = { running: "trabajando", done: "terminó", warn: "terminó con avisos", failed: "falló" };
 
 /** The survey circle of the logo as a map of the modules. Lines appear when an event names a module. */

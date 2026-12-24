@@ -8,7 +8,7 @@ import { Icon } from "./Icon";
 import { useWidth } from "./Diagram";
 
 const STATE = { running: "Trabajando", done: "Terminada", warn: "Con avisos", failed: "Falló", waiting: "En espera" };
-const INK = { running: "var(--color-volt)", done: "var(--color-gold-mark)", warn: "var(--color-platinum)", failed: "var(--color-fail)", waiting: "var(--color-edge)" };
+const INK = { running: "var(--color-volt)", done: "var(--color-ok)", warn: "var(--color-platinum)", failed: "var(--color-fail)", waiting: "var(--color-edge)" };
 const GATE: Record<string, string> = { PASS: "correcta", FAIL: "falla", UNKNOWN: "sin dato", "NOT APPLICABLE": "no aplica" };
 const GATES: Record<string, string> = { "GATE 1": "Evidencia", "GATE 2": "Fórmulas", "GATE 3": "Física", "GATE 4": "Normas", "GATE 5": "Geometría", "GATE 6": "Archivos" };
 type Def = { id: string; agent: string; title: string; after: string[]; tools: string[] };
@@ -32,7 +32,7 @@ export function ProjectNet({ defs, tasks, handoffs, calcs, agents }: { defs: Def
   const got = handoffs.filter((x) => x.to === on), gave = handoffs.filter((x) => x.from === on), name = (id: string) => { const d = defs.find((x) => x.id === id); return d ? `${d.agent}, ${d.title.toLowerCase()}` : id; };
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]">
-      <section className="panel sheet min-w-0 p-4 sm:p-6">
+      <section className="panel min-w-0 p-4 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-ash" aria-live="polite">{upto !== null ? "Repetición del registro, más despacio. No se ejecuta nada nuevo." : tasks.length ? `${done.length} de ${defs.length} tareas, ${handoffs.length} entregas entre especialistas` : "Sin ejecución todavía."}</p>
           <button className="btn btn-small" disabled={!done.length || upto !== null} onClick={() => setUpto(0)}><Icon name="play" className="size-4" />Repetir</button>

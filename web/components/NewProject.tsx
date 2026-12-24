@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { t } from "@/i18n/core";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { createProject, dropProject, getProject, runProject, useProjects, type Origin, type Spec } from "@/lib/projects";
 import { Problem, Waiting } from "./Bits";
@@ -16,6 +16,7 @@ const EXAMPLES = ["Necesito construir una vivienda de 120 m² en México. Genera
 export function NewProject() {
   const router = useRouter(), { options, error: noOptions, reload } = useOptions(), { projects } = useProjects(), demo = useDemo();
   const [text, setText] = useState(""), [brief, setBrief] = useState<Brief | null>(null), [spec, setSpec] = useState<Spec | null>(null), [origins, setOrigins] = useState<Record<string, Origin>>({}), [busy, setBusy] = useState(false), [error, setError] = useState(""), [id, setId] = useState<string | null>(null);
+  useEffect(() => { try { const said = sessionStorage.getItem("horus-brief"); if (said) { sessionStorage.removeItem("horus-brief"); setText(said); } } catch { /* it is written again by hand */ } }, []); // what was written on the first page
   const live = projects.find((p) => p.id === id)?.live;
   const read = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError("");
@@ -44,7 +45,7 @@ export function NewProject() {
       {brief && !brief.supported && <Problem>{brief.notes[0]}</Problem>}
       {spec && brief?.supported && (
         <section aria-labelledby="req" className="space-y-6">
-          <div><h2 id="req">Requisitos</h2><p className="mt-1 max-w-[68ch] text-ash">Leí {Object.keys(brief.said).length} datos en tu encargo. Lo que aparece en naranja lo supone HORUS: confírmalo o cámbialo.</p></div>
+          <div><h2 id="req">Requisitos</h2><p className="mt-1 max-w-[68ch] text-ash">Leí {Object.keys(brief.said).length} datos en tu encargo. Lo marcado como supuesto lo propone HORUS: confírmalo o cámbialo.</p></div>
           {brief.notes.map((n) => <p key={n} className="border-l-[3px] border-gold-mark pl-4">{n}</p>)}
           {brief.questions.length > 0 && <div className="panel p-5"><h3 className="mb-2">Faltan estos datos</h3><ul className="grid gap-x-8 gap-y-1.5 sm:grid-cols-2">{brief.questions.filter((q) => origins[q.key] !== "tuyo").map((q) => <li key={q.key}><label htmlFor={`f-${q.key}`} className="cursor-pointer underline decoration-seam hover:decoration-gold-mark">{q.question}</label></li>)}</ul><p className="mt-3 text-ash">Puedes calcular sin responderlas. Quedarán señaladas como supuestos o pendientes.</p></div>}
           {options ? <ProjectForm options={options} spec={spec} origins={origins} change={(s, o) => { setSpec(s); setOrigins(o); }} asked={brief.questions.map((q) => q.key)} /> : noOptions ? <Problem retry={reload}>{noOptions}</Problem> : <Waiting />}

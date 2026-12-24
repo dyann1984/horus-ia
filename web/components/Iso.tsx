@@ -8,7 +8,7 @@ type Kind = "footing" | "slab" | "wall" | "light";
 type Box = { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; kind: Kind; lift: number; holes?: { a: number; b: number; z0: number; z1: number; door: boolean }[] };
 const LAYERS = [["footing", "Cimentación"], ["wall", "Muros"], ["slab", "Losas"]] as const;
 const FACE: Record<Kind, [string, string, string]> = {
-  footing: ["#ffb35c", "#ff8a00", "#cc6e00"], slab: ["var(--iso-slab)", "var(--iso-slab-left)", "var(--iso-slab-right)"], wall: ["var(--iso-top)", "var(--iso-left)", "var(--iso-right)"], light: ["var(--iso-top)", "var(--iso-left)", "var(--iso-right)"],
+  footing: ["#e6bf6a", "#c9962e", "#9a7020"], slab: ["var(--iso-slab)", "var(--iso-slab-left)", "var(--iso-slab-right)"], wall: ["var(--iso-top)", "var(--iso-left)", "var(--iso-right)"], light: ["var(--iso-top)", "var(--iso-left)", "var(--iso-right)"],
 };
 
 /** The boxes of the structure, from the same plan that is measured and paid. lift: how many storeys it rises when the model is taken apart. */
@@ -93,7 +93,7 @@ export function Iso({ plan, footing, slab, height: wanted = 460, controls = true
                     <path d={path(P(x, b.y0, z0), P(x, b.y1, z0), P(x, b.y1, z1), P(x, b.y0, z1))} fill={l} />
                     <path d={path(P(b.x0, y, z0), P(b.x1, y, z0), P(b.x1, y, z1), P(b.x0, y, z1))} fill={r} />
                     <path d={path(P(b.x0, b.y0, z1), P(b.x1, b.y0, z1), P(b.x1, b.y1, z1), P(b.x0, b.y1, z1))} fill={t} />
-                    {b.holes?.map((h, j) => <path key={j} strokeWidth="0.8" fill={h.door ? "var(--color-obsidian)" : "#00b8d9"} fillOpacity={h.door ? 0.85 : 0.75}
+                    {b.holes?.map((h, j) => <path key={j} strokeWidth="0.8" fill={h.door ? "var(--color-obsidian)" : "var(--iso-glass)"} fillOpacity={h.door ? 0.85 : 0.75}
                       d={thin ? path(P(x, h.a, h.z0 + z), P(x, h.b, h.z0 + z), P(x, h.b, h.z1 + z), P(x, h.a, h.z1 + z)) : path(P(h.a, y, h.z0 + z), P(h.b, y, h.z0 + z), P(h.b, y, h.z1 + z), P(h.a, y, h.z1 + z))} />)}
                   </g>
                 );
@@ -112,7 +112,7 @@ export function Iso({ plan, footing, slab, height: wanted = 460, controls = true
           <label className="flex min-h-11 items-center gap-3"><span className="text-ash">Girar</span><input type="range" min={-3.14} max={3.14} step={0.02} value={Math.atan2(Math.sin(turn), Math.cos(turn))} onChange={(e) => { touched.current = true; setTurn(+e.target.value); }} className="w-28" /></label>
           <label className="flex min-h-11 items-center gap-3"><span className="text-ash">Despiezar</span><input type="range" min={0} max={1.4} step={0.02} value={apart} onChange={(e) => { touched.current = true; setApart(+e.target.value); }} className="w-28" /></label>
           <fieldset className="flex flex-wrap gap-x-4"><legend className="sr-only">Capas</legend>{LAYERS.map(([key, name]) => (
-            <label key={key} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-4 accent-[#ff8a00]" checked={!off.includes(key)} onChange={() => setOff(off.includes(key) ? off.filter((x) => x !== key) : [...off, key])} />{name}</label>
+            <label key={key} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-4" checked={!off.includes(key)} onChange={() => setOff(off.includes(key) ? off.filter((x) => x !== key) : [...off, key])} />{name}</label>
           ))}</fieldset>
         </div>
       )}
