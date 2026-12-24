@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { api } from "@/lib/api";
+import { api, download, type Seal } from "@/lib/api";
+import { save } from "@/lib/format";
 import { mxn, qty, runProject, type Origin, type Project, type Spec, type Summary } from "@/lib/projects";
-import { Problem, Waiting } from "./Bits";
+import { Problem, Sealed, Waiting } from "./Bits";
+import { Icon } from "./Icon";
 import { useWidth } from "./Diagram";
 import { useOptions } from "./ProjectForm";
 
@@ -41,18 +43,19 @@ function Scatter({ d, base, pick, on }: { d: Search; base: Summary; pick: (p: Po
 
 export function ScenarioLab({ p }: { p: Project }) {
   const { options, error: noOptions, reload } = useOptions(), base = p.result!, s = base.spec;
-  const [list, setList] = useState<{ name: string; change: Change }[]>([]), [got, setGot] = useState<Alternative[] | null>(null), [found, setFound] = useState<Search | null>(null), [on, setOn] = useState<Point | null>(null), [busy, setBusy] = useState(""), [error, setError] = useState(""), [key, setKey] = useState("area"), [val, setVal] = useState("");
+  const [list, setList] = useState<{ name: string; change: Change }[]>([]), [got, setGot] = useState<Alternative[] | null>(null), [found, setFound] = useState<Search | null>(null), [on, setOn] = useState<Point | null>(null), [busy, setBusy] = useState(""), [error, setError] = useState(""), [key, setKey] = useState("area"), [val, setVal] = useState(""), [seal, setSeal] = useState<Seal | null>(null);
   if (noOptions) return <Problem retry={reload}>{noOptions}</Problem>;
   if (!options) return <Waiting />;
   const said = (c: Change) => Object.entries(c).map(([k, v]) => (options.choices[k] ? options.choices[k].options[String(v)] : `${options.fields[k]?.label ?? k}: ${v}`)).join(", ");
   const add = (name: string, change: Change) => { if (list.length < 5 && !list.some((x) => JSON.stringify(x.change) === JSON.stringify(change))) void compare([...list, { name, change }]); };
   const compare = async (next: typeof list) => {
-    setList(next); setError("");
+    setList(next); setError(""); setSeal(null);
     if (!next.length) return setGot(null);
     setBusy("compare");
     try { setGot((await api<{ alternatives: Alternative[] }>("project/compare", { spec: s, variants: next })).alternatives); } catch (e) { setError((e as Error).message); setList(list); } finally { setBusy(""); }
   };
   const search = async () => { setBusy("search"); setError(""); try { const r = await api<Search>("project/search", { spec: s }); setFound(r); setOn(r.best.balance ?? null); } catch (e) { setError((e as Error).message); } finally { setBusy(""); } };
+  const file = async (format: "pdf" | "xlsx") => { setBusy(format); setError(""); setSeal(null); try { const f = await download("project/compare/file", { spec: s, variants: list, format }); save(f.name ?? `horus-escenarios.${format}`, f.blob); setSeal(f.seal); } catch (e) { setError((e as Error).message); } finally { setBusy(""); } };
   const adopt = async (name: string, change: Change) => { setBusy("adopt"); if (await runProject(p.id, { spec: { ...s, ...change } as Spec, origins: { ...p.origins, ...Object.fromEntries(Object.keys(change).map((k) => [k, "tuyo" as Origin])) }, note: `Adopta: ${name}`.slice(0, 120) })) { setList([]); setGot(null); setFound(null); setOn(null); } setBusy(""); };
   const choice = options.choices[key], top = Math.max(1, ...(got ?? []).map((a) => a.summary?.total ?? 0));
   return (
@@ -80,8 +83,9 @@ export function ScenarioLab({ p }: { p: Project }) {
         </form>
         {error && <div className="mt-4"><Problem>{error}</Problem></div>}
         {busy === "compare" && <Waiting>Calculando la alternativa…</Waiting>}
+        {got && got.length > 1 && <div className="mt-6 flex flex-wrap items-center gap-2">{(["pdf", "xlsx"] as const).map((f) => <button key={f} className="btn btn-small" disabled={!!busy} onClick={() => void file(f)}><Icon name="download" className="size-4" />{busy === f ? "Preparando…" : f === "pdf" ? "Comparación en PDF" : "Comparación en Excel"}</button>)}{seal && <div className="w-full"><Sealed s={seal} /></div>}</div>}
         {got && (
-          <div className="mt-6 overflow-x-auto" tabIndex={0} role="group" aria-label="Comparación"><table className="data" style={{ minWidth: `${11 + got.length * 11}rem` }}>
+          <div className="mt-4 overflow-x-auto" tabIndex={0} role="group" aria-label="Comparación"><table className="data" style={{ minWidth: `${11 + got.length * 11}rem` }}>
             <thead><tr><th scope="col">Indicador</th>{got.map((a, i) => <th key={i} scope="col" className="num !text-platinum">{a.name}{i > 0 && <button className="mt-1 block w-full text-right font-normal text-ash underline" onClick={() => void compare(list.filter((_, k) => k !== i - 1))}>Quitar</button>}</th>)}</tr></thead>
             <tbody>
               {ROWS.map(([name, k, show, better]) => <tr key={k}><th scope="row" className="!font-normal">{name}</th>{got.map((a, i) => { if (!a.summary) return <td key={i} className="num text-ash">—</td>; const v = a.summary[k], d = v - got[0].summary![k], good = better && Math.abs(d) > 1e-9 ? (d < 0) === (better === "low") : null; return <td key={i} className="num whitespace-nowrap">{show(v)}{i > 0 && Math.abs(d) > 1e-9 && <span className={`block text-[0.9rem] ${good === null ? "text-ash" : good ? "text-ok" : "text-fail"}`}>{d > 0 ? "+" : "−"}{show(Math.abs(d))}</span>}</td>; })}</tr>)}

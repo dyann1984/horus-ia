@@ -21,7 +21,7 @@ from starlette.exceptions import HTTPException as BaseHTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from amonra import RELEASE, VERSION, accounts, bench, chat, config, documents, engine, i18n, mathlab, report, spaces
-from amonra.project import brief, director, disciplines, files, scenarios
+from amonra.project import comparison, brief, director, disciplines, files, scenarios
 from amonra.project import run as projects
 from amonra.project.layout import LayoutError
 from amonra.security import GUEST, OPERATOR, RANK, Limiter, TooMuch, identify, issue, session_key
@@ -322,6 +322,10 @@ class Variant(Strict):
 class CompareRequest(Strict):
     spec: ProjectSpec
     variants: list[Variant] = Field(max_length=scenarios.MAX_VARIANTS)
+
+
+class CompareFile(CompareRequest):
+    format: Literal["pdf", "xlsx"]
 
 
 class SearchAlternatives(Strict):
@@ -849,6 +853,14 @@ async def project_compare(body: CompareRequest, request: Request):
     """El proyecto y hasta cinco alternativas, cada una calculada completa."""
     limit(request, "compute", config.COMPUTE_PER_MIN)
     return {"alternatives": await compute(scenarios.compare, body.spec.model_dump(), [v.model_dump() for v in body.variants])}
+
+
+@app.post("/api/project/compare/file", tags=["proyectos"], response_class=Response)
+async def project_compare_file(body: CompareFile, request: Request):
+    """La comparación en PDF o Excel. Las alternativas se calculan de nuevo aquí y el archivo se comprueba antes de entregarlo."""
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    data, seal, name = await compute(comparison.write, body.spec.model_dump(), [v.model_dump() for v in body.variants], body.format)
+    return Response(data, media_type=comparison.FORMATS[body.format], headers={"Content-Disposition": f'attachment; filename="{name}"', "X-Horus-Integrity": json.dumps(seal, separators=(",", ":"))})
 
 
 @app.post("/api/project/search", tags=["proyectos"])

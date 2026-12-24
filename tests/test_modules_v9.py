@@ -13,7 +13,7 @@ try:
 except ImportError as exc:
     raise unittest.SkipTest(f"needs the packages of the API: {exc}") from exc
 from amonra import i18n  # noqa: E402  pylint: disable=wrong-import-position
-from amonra.project import elevations, files, takeoff  # noqa: E402  pylint: disable=wrong-import-position
+from amonra.project import brief, comparison, elevations, files, scenarios, takeoff  # noqa: E402  pylint: disable=wrong-import-position
 from amonra.project.run import execute  # noqa: E402  pylint: disable=wrong-import-position
 from make import SPECS  # noqa: E402  pylint: disable=wrong-import-position
 
@@ -131,6 +131,55 @@ class NewFiles(unittest.TestCase):
                     self.assertGreater(len(data), 5000)
             finally:
                 i18n.reset(token)
+
+
+class Comparison(unittest.TestCase):
+    """The scenario comparison as a file: the figures are those of the complete runs, whatever the page said."""
+    VARIANTS = [{"name": "Losa maciza", "change": {"roof": "maciza"}}, {"name": "Imposible", "change": {"area": 400}}]
+
+    def test_both_formats_carry_the_totals_of_the_runs(self):
+        spec = SPECS["two_storeys"]
+        got = scenarios.compare(spec, self.VARIANTS)
+        for lang in ("es", "en"):
+            token = i18n.use(lang)
+            try:
+                for fmt in comparison.FORMATS:
+                    data, seal, name = comparison.write(spec, self.VARIANTS, fmt)
+                    self.assertEqual((seal["passed"], name.endswith(f"{'scenarios' if lang == 'en' else 'escenarios'}.{fmt}")), (seal["of"], True))
+                    self.assertGreater(len(data), 5000)
+            finally:
+                i18n.reset(token)
+        text = " ".join(p.extract_text() for p in __import__("pypdf").PdfReader(io.BytesIO(comparison.write(spec, self.VARIANTS, "pdf")[0])).pages)
+        self.assertIn(f"${got[1]['summary']['total']:,.2f}", text)
+        self.assertIn("Imposible", text)
+
+    def test_a_change_outside_the_scenarios_is_refused(self):
+        with self.assertRaises(brief.BriefError):
+            comparison.write(SPECS["two_storeys"], [{"name": "x", "change": {"name": "otro"}}], "pdf")
+
+
+class EnglishReport(unittest.TestCase):
+    def test_no_spanish_is_left_in_the_calculation_report(self):
+        import re
+        from pypdf import PdfReader
+        token = i18n.use("en")
+        try:
+            data = files.write(SPECS["two_storeys"], {}, "pdf", 1)[0]
+        finally:
+            i18n.reset(token)
+        text = re.sub(r"Cuántos Materiales", "", " ".join(p.extract_text() for p in PdfReader(io.BytesIO(data)).pages))
+        self.assertEqual(sorted(set(re.findall(r"\b(?:Resultados?|Datos|Nivel|Riesgos?|Muros?|Losa|Costo|según|para|con|los|las|del|una?)\b", text))), [])
+
+
+class InternalError(unittest.TestCase):
+    def test_an_unexpected_error_speaks_the_chosen_language_and_hides_its_cause(self):
+        import asyncio
+        from starlette.requests import Request
+        from amonra import app
+        ask = lambda lang: asyncio.run(app.crash(Request({"type": "http", "headers": [(b"x-horus-lang", lang)], "query_string": b""}), RuntimeError("secret"))).body.decode()
+        self.assertIn("Internal error", ask(b"en"))
+        self.assertIn("Error interno", ask(b"es"))
+        self.assertNotIn("secret", ask(b"en"))
 
 
 class ForeignReader(unittest.TestCase):

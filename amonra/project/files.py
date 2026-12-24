@@ -92,7 +92,7 @@ def blocks(r: dict, full: bool) -> list:
             ("h1", "Flujo de efectivo"), ("p", r["cashflow"]["note"]), ("drawing", "cash"),
             ("table", [["Semana", "Días", "Gasto (MXN)", "Acumulado (MXN)", "Avance"], *[[str(x["n"]), f"{x['from_day']} a {x['to_day']}", mxn(x["amount"]), mxn(x["cumulative"]), f"{x['share'] * 100:.1f} %"] for x in r["cashflow"]["weeks"]]], [0.7, 1, 1.3, 1.4, 0.8]),
             ("h1", "Evaluación de riesgos"), ("p", r["risk"]["note"]), ("drawing", "risk"),
-            ("table", [["Riesgo", "Nivel", "Efecto en costo (MXN)", "Días", "Cómo se calculó", "Qué hacer"], *[[x["title"], tr(x["level"]).capitalize(), "Sin cuantificar" if x["cost"] is None else mxn(x["cost"]), "" if x["days"] is None else str(x["days"]), x["basis"], x["measure"]] for x in r["risk"]["items"]],
+            ("table", [["Riesgo", "Nivel de riesgo", "Efecto en costo (MXN)", "Días", "Cómo se calculó", "Qué hacer"], *[[x["title"], tr(x["level"]).capitalize(), "Sin cuantificar" if x["cost"] is None else mxn(x["cost"]), "" if x["days"] is None else str(x["days"]), x["basis"], x["measure"]] for x in r["risk"]["items"]],
                        ["Reserva sugerida", "", mxn(r["risk"]["reserve"]), "", "No está incluida en el presupuesto", ""]], [1.7, 0.7, 1.2, 0.5, 2, 2], True),
             ("h1", "Diagrama unifilar"), ("p", r["single_line"]["note"]), ("drawing", "single_line"),
             ("h1", "Validación"), ("table", [["Comprobación", "Resultado", "Detalle", "Por"], *[[c["title"], STATE[c["state"]], c["detail"], c.get("by", "Segunda ruta")] for c in (*r["checks"], *r["cashflow"]["checks"], *r["single_line"]["checks"], *r["elevations"]["checks"], *r["takeoff"]["checks"], *r["risk"]["checks"])]], [1.7, 0.8, 3, 1]),
@@ -107,7 +107,7 @@ def blocks(r: dict, full: bool) -> list:
             results = [f"{k} = {_value(v)}" for k, v in c["outputs"].items() if isinstance(v, (int, float)) or (isinstance(v, dict) and "value" in v)][:7]
             out += [("h2", f"{c['id']}. {c['purpose']}"), ("p", f"Calculadora {c['calc']} de PTAH. Fórmula: {c['formula']}")]
             out += [("p", f"Datos: {inputs}")] if inputs else []
-            out += [("p", "Resultados: " + "; ".join(results))] if results else []
+            out += [("p", f"Resultados: {'; '.join(results)}")] if results else []
             out.append(("note", "AEGIS: " + ", ".join(tr(GATE_NAME[k[:6]]) + (": " if i18n.lang() == "en" else " ") + tr(GATE[v]) for k, v in c["gates"].items()) + ". " + tr("Referencias") + ": " + "; ".join(c["references"])))
         out += [("h2", "Matrices de precios unitarios"), ("p", f"{sum(c['calc'] == 'apu_matrix' for c in r['calcs'])} matrices calculadas con apu_matrix. Están completas, con fórmulas, en el libro de Excel del proyecto.")]
     return _said(out)
@@ -385,8 +385,8 @@ def _more_sheets(book: Book, r: dict, budget: str, first: int, last: int) -> lis
         book.line(C, n, [x["name"], Formula("=" + "+".join(rows)), Formula(f"=B{n}/SUM(B$10:B${stop})")], ["text", "money", "pct"])
         expected.append((f"capítulo {x['name']}", (C, f"B{n}"), x["amount"]))
     book.line(C, stop + 1, ["Total sin IVA", Formula(f"=SUM(B10:B{stop})"), None], "grandm")
-    book.charts.append((C, "E9", {"title": "Costo por capítulo, MXN", "number": "#,##0", "size": (760, 380), "series": [{"name": "Importe", "categories": [C, 9, 0, stop - 1, 0], "values": [C, 9, 1, stop - 1, 1], "color": NAVY}]}))
-    book.charts.append((F, "I9", {"title": "Gasto por semana, MXN", "number": "#,##0", "size": (760, max(330, 17 * len(flow["weeks"]))), "series": [{"name": "Gasto", "categories": [F, 9, 0, end - 1, 0], "values": [F, 9, 3, end - 1, 3], "color": GOLD}]}))
+    book.charts.append((C, "E9", {"title": "Costo por capítulo, MXN", "number": "#,##0", "floor": 0, "size": (760, 380), "series": [{"name": "Importe", "categories": [C, 9, 0, stop - 1, 0], "values": [C, 9, 1, stop - 1, 1], "color": NAVY}]}))
+    book.charts.append((F, "I9", {"title": "Gasto por semana, MXN", "number": "#,##0", "floor": 0, "size": (760, max(330, 17 * len(flow["weeks"]))), "series": [{"name": "Gasto", "categories": [F, 9, 0, end - 1, 0], "values": [F, 9, 3, end - 1, 3], "color": GOLD}]}))
     return expected
 
 

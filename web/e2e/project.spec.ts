@@ -89,6 +89,12 @@ test("Scenario Lab compares complete runs and the best one can be adopted", asyn
   await page.goto("/scenarios");
   await page.getByRole("button", { name: "Losa maciza", exact: true }).click();
   await expect(page.getByRole("columnheader", { name: /Losa maciza/ })).toBeVisible({ timeout: 20_000 });
+  for (const [name, ext] of [["Comparación en PDF", "pdf"], ["Comparación en Excel", "xlsx"]]) {
+    const wait = page.waitForEvent("download");
+    await page.getByRole("button", { name }).click();
+    expect((await wait).suggestedFilename()).toBe(`horus-vivienda-de-100-m2-puebla-escenarios.${ext}`);
+    await expect(page.getByText(/Documento verificado por OSIRIS y AEGIS: (\d) de \1 /)).toBeVisible();
+  }
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
   await page.getByRole("button", { name: /^Menor plazo/ }).click({ timeout: 40_000 });
   await page.getByRole("button", { name: "Usar en el proyecto" }).first().click();

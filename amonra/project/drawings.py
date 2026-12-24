@@ -6,7 +6,7 @@ import math
 import os
 from xml.sax.saxutils import escape
 
-from amonra.i18n import tr
+from amonra.i18n import lang, tr
 
 INK, STEEL, ORANGE, CYAN, PALE, PAPER, MUTE = "#14202E", "#0B1B33", "#B23A17", "#1F5F99", "#DDE3EA", "#FFFFFF", "#566375"
 GOLD = "#C9962E"  # only the brand uses it
@@ -161,7 +161,7 @@ def frame(sheet: Sheet, title: str, lines: list, version: str) -> tuple:
     x = w - m - 236
     sheet.line(x, top, x, h - m, INK, 1)
     sheet.rect(x, top, 236, 30, ORANGE)
-    sheet.text(x + 118, top + 20, "ANTEPROYECTO: NO CONSTRUIR", 12, "#FFFFFF", "middle", True)
+    sheet.text(x + 118, top + 20, "ANTEPROYECTO: NO CONSTRUIR", 12 if lang() == "es" else 10.5, "#FFFFFF", "middle", True)
     sheet.text(x + 12, top + 48, version, 11, INK, bold=True)
     sheet.text(x + 12, top + 66, "Requiere revisión y firma profesional", 10, MUTE)
     return m, m, w - 2 * m, top - m

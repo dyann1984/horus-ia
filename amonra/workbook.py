@@ -129,7 +129,7 @@ class Formula(str):
     """Marks a text of ours as a formula. Text of the visitor is never one."""
 
 
-def bar_chart(wb, title: str, series: list, number: str, size=(760, 330), legend: bool = False):
+def bar_chart(wb, title: str, series: list, number: str, size=(760, 330), legend: bool = False, floor=None):
     """Horizontal bars, one colour per series: the length carries the amount and the label its value."""
     chart = wb.add_chart({"type": "bar"})
     for s in series:
@@ -138,7 +138,7 @@ def bar_chart(wb, title: str, series: list, number: str, size=(760, 330), legend
                           **({"data_labels": {"value": True, "num_format": number, "font": {"name": "Calibri", "size": 9, "color": "#333333"}}} if len(series) == 1 else {})})
     chart.set_title({"name": tr(title), "overlay": False, "name_font": {"name": "Calibri", "size": 13, "bold": True, "color": NAVY}})
     chart.set_y_axis({"reverse": True, "num_font": {"name": "Calibri", "size": 10}, "line": {"color": LINE}, "major_tick_mark": "none", "label_position": "low"})
-    chart.set_x_axis({"num_format": number, "num_font": {"name": "Calibri", "size": 9, "color": GREY}, "major_gridlines": {"visible": True, "line": {"color": "#E6E9EF", "width": 0.75}},
+    chart.set_x_axis({**({} if floor is None else {"min": floor}), "num_format": number, "num_font": {"name": "Calibri", "size": 9, "color": GREY}, "major_gridlines": {"visible": True, "line": {"color": "#E6E9EF", "width": 0.75}},
                       "line": {"none": True}, "label_position": "high"})
     chart.set_legend({"position": "bottom", "font": {"name": "Calibri", "size": 10}} if legend else {"none": True})
     chart.set_chartarea({"border": {"none": True}})
