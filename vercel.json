@@ -3,7 +3,7 @@
   "framework": "nextjs",
   "installCommand": "python3 deploy/on_vercel.py && npm ci",
   "buildCommand": "npm run build",
-  "git": { "deploymentEnabled": { "main": false } },
+  "git": { "deploymentEnabled": { "main": false, "v9-amon": false } },
   "functions": {
     "api/index.py": {
       "maxDuration": 120,

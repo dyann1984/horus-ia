@@ -35,6 +35,10 @@ class TestDeploy(unittest.TestCase):
     def test_a_push_to_main_never_publishes_to_production(self):
         self.assertIs(json.loads(read("vercel.json"))["git"]["deploymentEnabled"]["main"], False)
 
+    def test_v9_is_not_built_inside_the_project_of_v8(self):
+        """Until V9 has a Vercel project of its own, a build would run with the keys of V8."""
+        self.assertIs(json.loads(read("vercel.json"))["git"]["deploymentEnabled"]["v9-amon"], False)
+
     def test_the_web_moves_to_the_root(self):
         with tempfile.TemporaryDirectory() as d:
             for name in ("web/app", "web/tests", "tests"):
