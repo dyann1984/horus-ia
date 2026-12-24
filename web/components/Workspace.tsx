@@ -11,13 +11,14 @@ import { openFar } from "@/lib/sync";
 import { useApi } from "@/lib/useApi";
 import { Problem, Sealed, Waiting } from "./Bits";
 import { Clash, Cloud, Moved } from "./Cloud";
+import { Director } from "./Director";
 import { Icon } from "./Icon";
 import { Iso } from "./Iso";
 import { PriceTable, ProjectForm, useOptions } from "./ProjectForm";
 import { CalcRow, ProjectNet } from "./ProjectNet";
 import { ScenarioLab } from "./ScenarioLab";
 
-const TABS = [["resumen", "Resumen"], ["plano", "Modelo y planta"], ["calculos", "Cálculos"], ["presupuesto", "Presupuesto"], ["programa", "Programa"], ["red", "Especialistas"], ["escenarios", "Escenarios"], ["entregables", "Entregables"], ["editar", "Editar"]] as const;
+const TABS = [["resumen", "Resumen"], ["amon", "AMON"], ["plano", "Modelo y planta"], ["calculos", "Cálculos"], ["presupuesto", "Presupuesto"], ["programa", "Programa"], ["red", "Especialistas"], ["escenarios", "Escenarios"], ["entregables", "Entregables"], ["editar", "Editar"]] as const;
 type Tab = (typeof TABS)[number][0];
 const MARK = { ok: ["✓", "text-volt", "Correcta"], aviso: ["!", "text-gold", "Aviso"], falla: ["✕", "text-fail", "Falla"] } as const;
 const LEVEL = { alta: "text-fail", media: "text-gold", baja: "text-ash" }, SAID = { alta: "Alta", media: "Media", baja: "Baja" };
@@ -230,6 +231,7 @@ export function Workspace({ id }: { id: string }) {
       {p.error && tab !== "editar" && <div className="mb-5"><Problem>{p.error}</Problem></div>}
       <div role="tabpanel" id="tabpanel" aria-labelledby={`t-${tab}`}>
         {tab === "resumen" && <Overview p={p} r={r} go={go} />}
+        {tab === "amon" && <Director p={p} />}
         {tab === "plano" && <PlanTab r={r} />}
         {tab === "calculos" && <CalcTab r={r} />}
         {tab === "presupuesto" && <BudgetTab r={r} />}

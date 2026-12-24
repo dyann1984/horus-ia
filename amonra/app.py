@@ -21,7 +21,7 @@ from starlette.exceptions import HTTPException as BaseHTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from amonra import RELEASE, VERSION, accounts, bench, chat, config, documents, engine, i18n, mathlab, report, spaces
-from amonra.project import brief, disciplines, files, scenarios
+from amonra.project import brief, director, disciplines, files, scenarios
 from amonra.project import run as projects
 from amonra.project.layout import LayoutError
 from amonra.security import GUEST, OPERATOR, RANK, Limiter, TooMuch, identify, issue, session_key
@@ -332,6 +332,13 @@ class ProjectFile(ProjectRequest):
     progress: dict[str, float] = Field(default_factory=dict, max_length=40)
 
 
+class DirectorRequest(Strict):
+    """Una petición a AMON sobre un proyecto. Los documentos solo se consultan: nunca pueden cambiarlo."""
+    spec: ProjectSpec
+    messages: list[Message] = Field(min_length=1, max_length=8)
+    documents: list[Document] = Field(default_factory=list, max_length=config.MAX_DOCS)
+
+
 class KeptVersion(Strict):
     n: int = Field(ge=1, le=9999)
     at: int = Field(ge=0, le=10 ** 14)
@@ -419,8 +426,8 @@ async def load_documents(docs):
         raise HTTPException(422, str(exc)) from exc
 
 
-async def converse(messages, idx, docs, role, trace, space=None, chosen=(), member=None) -> dict:
-    """member: the access token of a signed-in person, already validated, or None."""
+async def model_refused(role, member) -> str | None:
+    """None when this person may use the model now; otherwise why not. Counts one message of a member's allowance."""
     why = chat_permission(role, bool(member))
     if why is None and member and not config.PUBLIC_CHAT and RANK[role] < RANK[GUEST]:
         try:
@@ -429,6 +436,12 @@ async def converse(messages, idx, docs, role, trace, space=None, chosen=(), memb
             why = "no_model"  # the allowance could not be counted, so the quota is not spent
     if why is None and not limiter.allow("chat-day", config.CHAT_PER_DAY, 86400)[0]:
         why = "no_model"
+    return why
+
+
+async def converse(messages, idx, docs, role, trace, space=None, chosen=(), member=None) -> dict:
+    """member: the access token of a signed-in person, already validated, or None."""
+    why = await model_refused(role, member)
     if why:
         return await compute(chat.solve_local, messages, why, idx, docs, trace, chosen)
     async with chat_slots:
@@ -842,6 +855,66 @@ async def project_search(body: SearchAlternatives, request: Request):
     """Recorre las 36 combinaciones de muro, losa, niveles y cuadrillas, y señala las mejores."""
     limit(request, "bench", config.BENCH_PER_MIN)
     return await compute(scenarios.search, body.spec.model_dump())
+
+
+async def amon(spec: dict, messages: list, idx, role, member, trace) -> dict:
+    """First without a model. The model is asked only for what the words alone do not settle, and only if this person may use it."""
+    text = messages[-1]["content"]
+    out = await compute(director.local, spec, text, trace, None, None, idx)
+    if out is not None:
+        return out
+    why = await model_refused(role, member)
+    if why is None:
+        async with chat_slots:
+            try:
+                return await director.direct(spec, messages, documents.Library(idx), trace)
+            except chat.PROVIDER_ERRORS as exc:
+                log.warning("model unavailable: %s", type(exc).__name__)
+                trace.end_turn()
+                why = "quota" if isinstance(exc, chat.OutOfQuota) else "busy"
+    return await compute(director.local, spec, text, trace, why, None, idx)
+
+
+@app.post("/api/project/director", tags=["proyectos"], response_class=StreamingResponse)
+async def project_director(body: DirectorRequest, request: Request, authorization: str | None = Header(None), horus_at: str | None = Cookie(None)):
+    """AMON lee la petición, propone un cambio y lo calcula completo. No guarda nada. Eventos SSE: step, final, error."""
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    messages, spec = [m.model_dump() for m in body.messages], body.spec.model_dump()
+    if messages[-1]["role"] != "user":
+        raise HTTPException(422, "El último mensaje debe ser del usuario.")
+    no_secrets(*(m["content"] for m in messages))
+    spec = brief.normal(spec)
+    idx, _ = await load_documents(body.documents)
+    member = await member_of(horus_at if isinstance(horus_at, str) else None)
+    queue, loop = asyncio.Queue(), asyncio.get_running_loop()
+    emit = lambda event, data: loop.call_soon_threadsafe(queue.put_nowait, (event, data))
+
+    async def work():
+        try:
+            emit("final", await amon(spec, messages, idx, role_of(authorization), member, Trace(emit)))
+        except LayoutError as exc:
+            emit("error", {"error": str(exc)})
+        except Exception as exc:  # pylint: disable=broad-exception-caught  # the stream must close with a reason
+            log.error("director failed: %s", type(exc).__name__)
+            emit("error", {"error": "Error interno. No hay respuesta válida."})
+        finally:
+            emit(None, None)
+
+    async def events():
+        task = asyncio.create_task(work())
+        try:
+            while True:
+                try:
+                    event, data = await asyncio.wait_for(queue.get(), 10)
+                except asyncio.TimeoutError:
+                    yield ": sigue en curso\n\n"
+                    continue
+                if event is None:
+                    break
+                yield f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
+        finally:
+            task.cancel()  # the person left: no more quota is spent
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
 
 
 @app.post("/api/project/file", tags=["proyectos"], response_class=Response)

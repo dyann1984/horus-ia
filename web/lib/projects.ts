@@ -1,7 +1,7 @@
 /** Projects. They live in this browser (IndexedDB) and travel as a JSON file. With an account they are also kept there: see sync.ts. */
 import { locale } from "@/i18n/core";
 import { useSyncExternalStore } from "react";
-import { ApiError, api, download, stream, type Seal } from "./api";
+import { ApiError, api, download, stream, type Doc, type Hit, type Seal, type Step } from "./api";
 import { save } from "./format";
 import type { Remote } from "./sync";
 
@@ -33,8 +33,16 @@ export type Result = {
 };
 export type Version = { n: number; at: number; note: string; spec: Spec; origins: Record<string, Origin>; summary: Summary };
 export type Delivered = { format: string; name: string; version: number; at: number; bytes: number; sha256: string; passed: number; of: number };
+export type Proposal = {
+  change: Record<string, string | number>; name: string; error: string | null; before: Outcome; after: Outcome | null; money?: number; days?: number; money_pct?: number; days_pct?: number;
+  new_alerts: { level: "alta" | "media" | "baja"; title: string; detail: string }[]; solved: string[];
+};
+type Outcome = { total: number; days: number; passed: number; checks: number };
+export type Said = { who: "user" | "amon"; text: string; at: number; version: number; mode?: "model" | "deterministic"; reason?: string | null; model?: string | null; error?: string; steps?: Step[]; reads?: { part: string; title: string; rows: [string, string][] }[]; proposals?: Proposal[]; sources?: Hit[]; taken?: number };
 export type Project = {
   id: string; name: string; text: string; demo?: boolean; created: number; updated: number; spec: Spec; origins: Record<string, Origin>; version: number; versions: Version[]; result: Result | null; progress: Record<string, number>; files: Delivered[];
+  /** What was said to AMON. It stays in this browser. */
+  talk?: Said[];
   live?: { tasks: Task[]; handoffs: Handoff[] }; error?: string;
   /** The account: whose it is, the last revision seen, when it changed here without being saved there, and the other copy when two devices changed it. */
   owner?: string; rev?: number; dirty?: number; far?: boolean; clash?: Remote; cloud?: string;
@@ -140,6 +148,35 @@ export async function recalculate(id: string): Promise<boolean> {
   const result = await calculate(id, p.spec, p.origins, p.version);
   if (result) change(id, { live: undefined, error: undefined, result });
   return !!result;
+}
+
+/** A request to AMON. It answers with proposals; none of them touches the project. */
+export async function tell(id: string, text: string, docs: Doc[], halt: AbortSignal, step: (s: Step) => void): Promise<void> {
+  const p = getProject(id);
+  if (!p?.result) return;
+  const past = (p.talk ?? []).filter((x) => x.text && !x.error).slice(-6).map((x) => ({ role: x.who === "user" ? "user" : "assistant", content: x.text.slice(0, 3000) }));
+  const say = (x: Said) => change(id, { talk: [...(getProject(id)?.talk ?? []), x].slice(-40) });
+  say({ who: "user", text, at: Date.now(), version: p.version });
+  let got: Omit<Said, "who" | "at" | "version"> | null = null;
+  try {
+    for await (const { event, data } of stream("project/director", { spec: p.result.spec, messages: [...past, { role: "user", content: text }], documents: docs }, halt)) {
+      if (event === "step") step(data as unknown as Step);
+      else if (event === "final") got = data as unknown as Said;
+      else if (event === "error") got = { text: "", error: String(data.error) };
+    }
+  } catch (e) { got = { text: "", error: halt.aborted ? "Detuviste esta respuesta." : (e as Error).message }; }
+  say({ who: "amon", at: Date.now(), version: p.version, ...(got ?? { text: "", error: "La conexión se cortó antes de terminar. La respuesta está incompleta." }) });
+}
+
+/** The person accepts a proposal: only now there is a new version, and the engine calculates it again. */
+export async function accept(id: string, at: number, c: Proposal): Promise<boolean> {
+  const p = getProject(id);
+  if (!p || p.live) return false;
+  const origins = { ...p.origins, ...Object.fromEntries(Object.keys(c.change).map((k) => [k, "tuyo" as Origin])) };
+  if (!(await runProject(id, { spec: { ...p.spec, ...c.change } as Spec, origins, note: `AMON: ${c.name}`.slice(0, 120) }))) return false;
+  const now = getProject(id)!;
+  change(id, { talk: now.talk?.map((x) => (x.at === at && x.who === "amon" ? { ...x, taken: now.version } : x)) });
+  return true;
 }
 
 export const setProgress = (id: string, activity: string, pct: number) => { const p = getProject(id); if (p) edit(id, { progress: { ...p.progress, [activity]: Math.min(100, Math.max(0, Math.round(pct))) }, updated: Date.now() }); };

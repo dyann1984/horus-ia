@@ -23,7 +23,7 @@ export function together(mine: Project, far: Remote): Pick<Project, "versions" |
 
 const adopt = (p: Project | undefined, r: Remote): Project => ({
   id: r.id, name: r.name, text: r.body.text, created: r.body.created, updated: r.updated, spec: r.body.spec, origins: r.body.origins, version: r.version, versions: versionsOf(r),
-  result: null, progress: r.body.progress, files: p?.files ?? [], owner: user!, rev: r.rev });
+  result: null, progress: r.body.progress, files: p?.files ?? [], talk: p?.talk, owner: user!, rev: r.rev });
 
 async function fetchFar(id: string): Promise<Remote | null> {
   try { return await api<Remote>(`account/projects/${id}`); } catch (e) { if (e instanceof ApiError && e.status === 404) return null; throw e; }
