@@ -6,6 +6,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import math
 import re
 import zipfile
 from xml.etree import ElementTree
@@ -14,7 +15,7 @@ from amonra import i18n, integrity
 from amonra.i18n import tr
 from amonra.project import costs, drawings, schedule
 from amonra.project.run import execute
-from amonra.workbook import Book, Formula
+from amonra.workbook import BANNER, GOLD, NAVY, Book, Formula
 from anubis import dxfw, drawings as cad, package
 
 FORMATS = {"pdf": ("Memoria de cálculo", "application/pdf"), "docx": ("Expediente técnico", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
@@ -22,11 +23,12 @@ FORMATS = {"pdf": ("Memoria de cálculo", "application/pdf"), "docx": ("Expedien
            "svg": ("Planta arquitectónica", "image/svg+xml"), "gantt": ("Programa de obra", "image/svg+xml"), "dxf": ("Planta para CAD", "application/dxf"), "json": ("Datos completos", "application/json"),
            "facades": ("Fachadas", "image/svg+xml"), "sections": ("Cortes", "image/svg+xml"), "elevations_dxf": ("Fachadas y cortes para CAD", "application/dxf"), "single_line": ("Diagrama unifilar", "image/svg+xml"),
            "single_line_dxf": ("Unifilar para CAD", "application/dxf"), "cashflow": ("Flujo de efectivo", "text/csv; charset=utf-8"), "cash_curve": ("Curva de gasto", "image/svg+xml"),
+           "takeoff": ("Generadores de obra", "application/pdf"), "takeoff_csv": ("Generadores en tabla", "text/csv; charset=utf-8"), "risk_matrix": ("Matriz de riesgos", "image/svg+xml"),
            "zip": ("Paquete completo", "application/zip")}
 # format: (which drawing it is, the word in its file name in Spanish and in English)
-DRAWN = {"svg": ("plan", "planta", "plan"), "gantt": ("gantt", "programa", "schedule"), "facades": ("facades", "fachadas", "facades"), "sections": ("sections", "cortes", "sections"), "single_line": ("single_line", "unifilar", "single-line"), "cash_curve": ("cash", "curva-de-gasto", "spending-curve")}
-WORD = {**{k: v[1:] for k, v in DRAWN.items()}, "dxf": ("planta", "plan"), "elevations_dxf": ("fachadas-y-cortes", "facades-and-sections"), "single_line_dxf": ("unifilar", "single-line"), "cashflow": ("flujo-de-efectivo", "cash-flow")}
-EXT = {**{k: "svg" for k in DRAWN}, "elevations_dxf": "dxf", "single_line_dxf": "dxf", "cashflow": "csv"}
+DRAWN = {"svg": ("plan", "planta", "plan"), "gantt": ("gantt", "programa", "schedule"), "facades": ("facades", "fachadas", "facades"), "sections": ("sections", "cortes", "sections"), "single_line": ("single_line", "unifilar", "single-line"), "cash_curve": ("cash", "curva-de-gasto", "spending-curve"), "risk_matrix": ("risk", "riesgos", "risks")}
+WORD = {**{k: v[1:] for k, v in DRAWN.items()}, "dxf": ("planta", "plan"), "elevations_dxf": ("fachadas-y-cortes", "facades-and-sections"), "single_line_dxf": ("unifilar", "single-line"), "cashflow": ("flujo-de-efectivo", "cash-flow"), "takeoff": ("generadores", "take-off"), "takeoff_csv": ("generadores", "take-off")}
+EXT = {**{k: "svg" for k in DRAWN}, "elevations_dxf": "dxf", "single_line_dxf": "dxf", "cashflow": "csv", "takeoff": "pdf", "takeoff_csv": "csv"}
 ORIGIN = {"texto": "Tu encargo", "tuyo": "Editado por ti", "supuesto": "Supuesto de HORUS", "falta": "Sin definir"}
 STATE = {"ok": "Correcta", "aviso": "Aviso", "falla": "Falla"}
 GATE = {"PASS": "correcta", "FAIL": "falla", "UNKNOWN": "sin dato", "NOT APPLICABLE": "no aplica"}
@@ -57,7 +59,7 @@ def sheets(r: dict, version: int) -> dict:
     name = tr(r["spec"]["name"])
     tail = (name, lines(r), tr(f"Versión {version}"))
     return {"plan": drawings.plan_sheet(r["plan"], *tail), "gantt": drawings.gantt_sheet(r["schedule"], *tail), "facades": drawings.facades_sheet(r["elevations"], *tail), "sections": drawings.sections_sheet(r["elevations"], *tail),
-            "single_line": drawings.single_line_sheet(r["single_line"], *tail), "cash": drawings.cash_sheet(r["cashflow"], *tail)}
+            "single_line": drawings.single_line_sheet(r["single_line"], *tail), "cash": drawings.cash_sheet(r["cashflow"], *tail), "risk": drawings.risk_sheet(r["risk"], *tail)}
 
 
 def blocks(r: dict, full: bool) -> list:
@@ -89,8 +91,11 @@ def blocks(r: dict, full: bool) -> list:
             ("table", [["Actividad", "Días", "Inicia", "Termina", "Holgura", "Crítica"], *[[a["name"], str(a["days"]), a.get("date_start") or f"día {a['start'] + 1}", a.get("date_end") or f"día {a['end']}", str(a["slack"]), "Sí" if a["critical"] else "No"] for a in t["activities"]]], [2.6, 0.6, 1, 1, 0.8, 0.8]),
             ("h1", "Flujo de efectivo"), ("p", r["cashflow"]["note"]), ("drawing", "cash"),
             ("table", [["Semana", "Días", "Gasto (MXN)", "Acumulado (MXN)", "Avance"], *[[str(x["n"]), f"{x['from_day']} a {x['to_day']}", mxn(x["amount"]), mxn(x["cumulative"]), f"{x['share'] * 100:.1f} %"] for x in r["cashflow"]["weeks"]]], [0.7, 1, 1.3, 1.4, 0.8]),
+            ("h1", "Evaluación de riesgos"), ("p", r["risk"]["note"]), ("drawing", "risk"),
+            ("table", [["Riesgo", "Nivel", "Efecto en costo (MXN)", "Días", "Cómo se calculó", "Qué hacer"], *[[x["title"], tr(x["level"]).capitalize(), "Sin cuantificar" if x["cost"] is None else mxn(x["cost"]), "" if x["days"] is None else str(x["days"]), x["basis"], x["measure"]] for x in r["risk"]["items"]],
+                       ["Reserva sugerida", "", mxn(r["risk"]["reserve"]), "", "No está incluida en el presupuesto", ""]], [1.7, 0.7, 1.2, 0.5, 2, 2], True),
             ("h1", "Diagrama unifilar"), ("p", r["single_line"]["note"]), ("drawing", "single_line"),
-            ("h1", "Validación"), ("table", [["Comprobación", "Resultado", "Detalle", "Por"], *[[c["title"], STATE[c["state"]], c["detail"], c.get("by", "Segunda ruta")] for c in (*r["checks"], *r["cashflow"]["checks"], *r["single_line"]["checks"], *r["elevations"]["checks"])]], [1.7, 0.8, 3, 1]),
+            ("h1", "Validación"), ("table", [["Comprobación", "Resultado", "Detalle", "Por"], *[[c["title"], STATE[c["state"]], c["detail"], c.get("by", "Segunda ruta")] for c in (*r["checks"], *r["cashflow"]["checks"], *r["single_line"]["checks"], *r["elevations"]["checks"], *r["takeoff"]["checks"], *r["risk"]["checks"])]], [1.7, 0.8, 3, 1]),
             ("h1", "Trazabilidad"), ("table", [["Tarea", "Especialista", "Herramienta", "Resultado"], *[[x["title"], x["agent"], ", ".join(x["tools"]), x["result"]] for x in r["tasks"]]], [1.7, 1, 1.4, 2.6]),
             ("h1", "Supuestos"), ("list", r["assumptions"])]
     if full:
@@ -105,22 +110,47 @@ def blocks(r: dict, full: bool) -> list:
             out += [("p", "Resultados: " + "; ".join(results))] if results else []
             out.append(("note", "AEGIS: " + ", ".join(tr(GATE_NAME[k[:6]]) + (": " if i18n.lang() == "en" else " ") + tr(GATE[v]) for k, v in c["gates"].items()) + ". " + tr("Referencias") + ": " + "; ".join(c["references"])))
         out += [("h2", "Matrices de precios unitarios"), ("p", f"{sum(c['calc'] == 'apu_matrix' for c in r['calcs'])} matrices calculadas con apu_matrix. Están completas, con fórmulas, en el libro de Excel del proyecto.")]
+    return _said(out)
+
+
+def _said(out: list) -> list:
     said = lambda node: [said(x) for x in node] if isinstance(node, list) else tr(node)
     return [b if b[0] == "drawing" else (b[0], said(b[1]), *b[2:]) for b in out]
 
 
+SIZES = ("Localización", "Elemento", "Piezas", "Largo", "Ancho", "Alto", "Factor", "Parcial")
+size = lambda v: "" if v is None else f"{v:,.3f}".rstrip("0").rstrip(".")
+
+
+def takeoff_blocks(r: dict) -> list:
+    """One table for each item of the budget: what was measured, where, and the sum that the budget uses."""
+    t, out = r["takeoff"], []
+    out += [("note", r["disclaimer"]), ("p", t["note"]), ("p", f"{len(t['items'])} conceptos en {t['lines']} renglones. Cada suma se compara con la cantidad del presupuesto.")]
+    chapter = None
+    for n, i in enumerate(t["items"], 1):
+        if i["chapter"] != chapter:
+            chapter = i["chapter"]
+            out.append(("h1", chapter))
+        out += [("h2", f"{n}. {tr(i['text'])}"), ("table", [[*SIZES[:-1], f"{tr('Parcial')} ({tr(i['unit'])})"], *[[x[0], x[1], *map(size, x[2:7]), f"{x[7]:,.3f}"] for x in i["rows"]], ["Total", "", "", "", "", "", "", f"{i['quantity']:,.2f}"]], [1.1, 3.1, 0.8, 0.8, 0.7, 0.7, 0.8, 1.1], True)]
+    return _said(out)
+
+
 def _pdf(r: dict, version: int) -> bytes:
+    return press(tr(r["spec"]["name"]), "Memoria de cálculo", version, lines(r)[:2], blocks(r, True), sheets(r, version))
+
+
+def press(name: str, kind: str, version: int, facts: list, content: list, drawn: dict | None = None) -> bytes:
+    """A PDF with the title block of ANURYX SYSTEMS on its first page."""
     from reportlab.lib import colors, enums, pagesizes, styles  # pylint: disable=import-outside-toplevel
     from reportlab.platypus import BaseDocTemplate, Flowable, Frame, PageTemplate, Paragraph, Spacer, Table  # pylint: disable=import-outside-toplevel
     from xml.sax.saxutils import escape  # pylint: disable=import-outside-toplevel
     face, bold = drawings.face(), drawings.face(True)
-    ink, steel, pale, orange = (colors.HexColor(c) for c in (drawings.INK, drawings.STEEL, "#EDF1F5", "#FF8A00"))
+    ink, steel, pale, gold, blue = (colors.HexColor(c) for c in (drawings.INK, drawings.STEEL, "#EEF1F6", drawings.GOLD, drawings.CYAN))
     style = lambda name, size, lead, **k: styles.ParagraphStyle(name, fontName=k.pop("font", face), fontSize=size, leading=lead, textColor=k.pop("color", ink), **k)
     S = {"p": style("p", 9.5, 13.5, spaceAfter=6), "note": style("n", 8.5, 12, color=colors.HexColor(drawings.MUTE), spaceAfter=8), "h1": style("h1", 15, 19, font=bold, color=steel, spaceBefore=16, spaceAfter=7, keepWithNext=1),
          "h2": style("h2", 10.5, 14, font=bold, spaceBefore=9, spaceAfter=3, keepWithNext=1), "li": style("li", 9.5, 13.5, leftIndent=12, bulletIndent=2, spaceAfter=3), "td": style("td", 8.2, 10.6), "tr": style("tr", 8.2, 10.6, alignment=enums.TA_RIGHT),
          "th": style("th", 8.2, 10.6, font=bold, color=colors.white), "thr": style("thr", 8.2, 10.6, font=bold, color=colors.white, alignment=enums.TA_RIGHT), "tot": style("tot", 8.4, 10.8, font=bold), "totr": style("totr", 8.4, 10.8, font=bold, alignment=enums.TA_RIGHT)}
-    page, name, width = pagesizes.letter, tr(r["spec"]["name"]), pagesizes.letter[0] - 100
-    drawn = sheets(r, version)
+    page, width, top = pagesizes.letter, pagesizes.letter[0] - 100, 196
 
     class Drawing(Flowable):
         def __init__(self, sheet):
@@ -134,28 +164,36 @@ def _pdf(r: dict, version: int) -> bytes:
             self.sheet.draw(self.canv, 0, 6, self.scale)
 
     def cover(c, _):
-        c.setTitle(f"{name}: {tr('memoria de cálculo')}")
+        """The first page opens as a drawing sheet does: whose it is, what it is, of which version and when."""
+        c.setTitle(f"{name}: {tr(kind).lower()}")
         c.setAuthor("HORUS IA, ANURYX SYSTEMS")
+        up = page[1] - top
+        c.setFillColor(steel)
+        c.rect(0, page[1] - 92, page[0], 92, stroke=0, fill=1)
+        c.drawImage(BANNER, 38, page[1] - 84, 292, 77, mask=None)
+        c.setFillColor(gold)
+        c.rect(0, page[1] - 95, page[0], 3, stroke=0, fill=1)
         c.setFillColor(ink)
-        c.rect(0, page[1] - 190, page[0], 190, stroke=0, fill=1)
-        c.setStrokeColor(steel)
-        for k in range(0, 40):
-            c.setLineWidth(0.4)
-            c.line(k * 18, page[1] - 190, k * 18, page[1])
-        for k in range(1, 11):
-            c.line(0, page[1] - k * 18, page[0], page[1] - k * 18)
-        c.setFillColor(colors.white)
-        c.setFont(bold, 27)
-        c.drawString(50, page[1] - 78, "HORUS")
+        c.setFont(bold, 19)
+        c.drawString(50, page[1] - 128, name[:52])
         c.setFont(face, 10)
-        c.drawString(50, page[1] - 95, "ENGINEERING INTELLIGENCE")
-        c.setFillColor(orange)
-        c.rect(50, page[1] - 119, 44, 3, stroke=0, fill=1)
-        c.setFillColor(colors.white)
-        c.setFont(bold, 17)
-        c.drawString(50, page[1] - 147, name[:58])
-        c.setFont(face, 9.5)
-        c.drawString(50, page[1] - 165, "{}. {}. {}".format(tr(f"Memoria de cálculo, versión {version}"), ". ".join(lines(r)[:2]), i18n.day(dt.date.today()))[:118])
+        c.setFillColor(blue)
+        c.drawString(50, page[1] - 145, tr(kind))
+        cells = [(tr("Ubicación y programa"), ". ".join(facts)[:74], 0.62), (tr("Versión"), str(version), 0.14), (tr("Fecha"), i18n.day(dt.date.today()), 0.24)]
+        c.setStrokeColor(steel)
+        c.setLineWidth(0.8)
+        c.rect(50, up, width, 36, stroke=1, fill=0)
+        x = 50
+        for label, value, share in cells:
+            c.setFillColor(colors.HexColor(drawings.MUTE))
+            c.setFont(face, 7.5)
+            c.drawString(x + 7, up + 24, label)
+            c.setFillColor(ink)
+            c.setFont(bold, 9)
+            c.drawString(x + 7, up + 9, value)
+            x += width * share
+            if x < 49 + width:
+                c.line(x, up, x, up + 36)
         foot(c, _)
 
     def foot(c, doc):
@@ -167,34 +205,34 @@ def _pdf(r: dict, version: int) -> bytes:
         c.drawString(50, 32, tr(f"{name[:60]}, versión {version}. Anteproyecto: requiere revisión y firma profesional."))
         c.drawRightString(page[0] - 50, 32, tr(f"Página {doc.page}"))
     story = []
-    for kind, content, *rest in blocks(r, True):
-        if kind == "list":
-            story += [Paragraph(escape(t), S["li"], bulletText="•") for t in content]
-        elif kind == "drawing":
-            story.append(Drawing(drawn[content]))
-        elif kind == "table":
-            right = _right(content)
+    for what, content_, *rest in content:
+        if what == "list":
+            story += [Paragraph(escape(t), S["li"], bulletText="•") for t in content_]
+        elif what == "drawing":
+            story.append(Drawing(drawn[content_]))
+        elif what == "table":
+            right = _right(content_)
             total = len(rest) > 1 and rest[1]
-            data = [[Paragraph(escape(str(c)), S[("thr" if right[k] else "th") if not n else ("totr" if right[k] else "tot") if total and n == len(content) - 1 else "tr" if right[k] else "td"]) for k, c in enumerate(row)] for n, row in enumerate(content)]
+            data = [[Paragraph(escape(str(c)), S[("thr" if right[k] else "th") if not n else ("totr" if right[k] else "tot") if total and n == len(content_) - 1 else "tr" if right[k] else "td"]) for k, c in enumerate(row)] for n, row in enumerate(content_)]
             t = Table(data, [width * w / sum(rest[0]) for w in rest[0]], repeatRows=1)
             t.setStyle([("BACKGROUND", (0, 0), (-1, 0), steel), ("LINEBELOW", (0, 1), (-1, -1), 0.4, colors.HexColor("#CBD5DE")), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
                         ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5)] + ([("BACKGROUND", (0, -1), (-1, -1), pale)] if total else []))
             story += [t, Spacer(1, 10)]
         else:
-            story.append(Paragraph(escape(content), S[kind]))
+            story.append(Paragraph(escape(content_), S[what]))
     buf = io.BytesIO()
     doc = BaseDocTemplate(buf, pagesize=page)
-    first = Frame(50, 54, width, page[1] - 190 - 54 - 14, 0, 0, 0, 0)
+    first = Frame(50, 54, width, page[1] - top - 54 - 14, 0, 0, 0, 0)
     doc.addPageTemplates([PageTemplate("cover", first, onPage=cover, autoNextPageTemplate="rest"), PageTemplate("rest", Frame(50, 54, width, page[1] - 104, 0, 0, 0, 0), onPage=foot)])
     doc.build(story)
     return buf.getvalue()
 
 
-FIGURE = re.compile(r"^[$\d(][\d,.$ ]*(?:%|MXN)?$|^(?:día|day) \d+$|^20\d\d-")
+FIGURE = re.compile(r"^-?[$\d(][\d,.$ ]*(?:%|MXN)?$|^(?:día|day) \d+$|^20\d\d-")
 
 
 def _right(rows: list) -> list:
-    return [k > 0 and all(FIGURE.match(str(row[k])) for row in rows[1:]) and len(rows) > 1 for k in range(len(rows[0]))]
+    return [k > 0 and all(FIGURE.match(str(c)) for c in cells) and (bool(cells) or k > 1) for k in range(len(rows[0])) for cells in [[row[k] for row in rows[1:] if row[k] != ""]]]
 
 
 def _docx(r: dict, version: int) -> bytes:
@@ -294,12 +332,73 @@ def _xlsx(r: dict, version: int) -> tuple[bytes, list, list]:
     for text in r["assumptions"]:
         n += 1
         book.line(V, n, ["Supuesto", None, text, None], "wrap")
+    expected += _more_sheets(book, r, B, first, row - 1)
     trials = []
     for key, by in (("cemento", 1.2), ("jornal_oficial", 1.1), ("campo_semana", 0.8)):
         v = round(table[key]["price"] * by, 2)
-        again = execute({**s, "prices": {**s["prices"], key: v}})
+        again = execute({**s, "prices": {**s["prices"], key: v}}, light=True)
         trials.append((f"{table[key]['name']} a {v:g}", {(P, f"C{price_at[key]}"): v}, total_at, again["budget"]["total"]))
     return book.bytes(s["name"]), expected, trials
+
+
+def _more_sheets(book: Book, r: dict, budget: str, first: int, last: int) -> list:
+    """Works take-off, risks, cash flow and the chapters of the budget, with their sums as formulas. Returns what each must give."""
+    expected, t, k, flow = [], r["takeoff"], r["risk"], r["cashflow"]
+    G = book.sheet("Generadores", "Generadores de obra", [18, 56, 12, 12, 12, 12, 12, 16, 16], t["note"], True)
+    n = 9
+    for i in t["items"]:
+        book.line(G, n, [i["text"], "", "", "", "", "", "", "", i["unit"]], "group")
+        book.line(G, n + 1, [*SIZES, "Presupuesto"], ["head", "head", *["headr"] * 7])
+        start = n = n + 2
+        for x in i["rows"]:
+            cells = [c for c, v in zip("CDEFG", x[2:7]) if v is not None]
+            book.line(G, n, [x[0], x[1], *x[2:7], Formula("=" + "*".join(f"{c}{n}" for c in cells))], ["text", "text", *["qty"] * 6])
+            n += 1
+        ref = book.put(G, n, 7, Formula(f"=SUM(H{start}:H{n - 1})"), "totalq")
+        book.put(G, n, 0, "Total", "total")
+        book.put(G, n, 8, i["quantity"], "totalq")
+        for blank in range(1, 7):
+            book.put(G, n, blank, "", "total")
+        whole = lambda x: math.prod(v for v in x[2:7] if v is not None)
+        expected.append((f"generador de {i['id']}", (G, ref), sum(map(whole, i["rows"]))))
+        n += 2
+    K = book.sheet("Riesgos", "Evaluación de riesgos", [44, 14, 12, 12, 18, 10, 18, 52, 60], k["note"], True)
+    book.line(K, 9, ["Riesgo", "Probabilidad", "Efecto", "Puntaje", "Costo si ocurre", "Días", "Costo esperado", "Cómo se calculó", "Qué hacer"], ["head", "headr", "headr", "headr", "headr", "headr", "headr", "head", "head"])
+    n = 9
+    for x in k["items"]:
+        n += 1
+        counts = x["cost"] and x["id"] not in ("dinero", "insumo")
+        book.line(K, n, [x["title"], k["chance"][str(x["chance"])], x["impact"], x["score"], x["cost"], x["days"], Formula(f"=MAX(0,B{n}*E{n})") if counts else None, x["basis"], x["measure"]], ["wrap", "ipct", "general", "general", "money", "general", "money", "wrap", "wrap"])
+    book.line(K, n + 1, ["Reserva sugerida, no incluida en el presupuesto", None, None, None, None, None, Formula(f"=SUM(G10:G{n})")], "grandm")
+    expected.append(("reserva", (K, f"G{n + 1}"), sum(k["chance"][str(x["chance"])] * max(0, x["cost"]) for x in k["items"] if x["cost"] and x["id"] not in ("dinero", "insumo"))))
+    F = book.sheet("Flujo", "Flujo de efectivo", [12, 12, 12, 20, 20, 14, 80], flow["note"], True)
+    book.line(F, 9, ["Semana", "Del día", "Al día", "Gasto", "Acumulado", "Avance", "Actividades"], ["headr"] * 6 + ["head"])
+    end = 9 + len(flow["weeks"])
+    for n, x in enumerate(flow["weeks"], 10):
+        book.line(F, n, [x["n"], x["from_day"], x["to_day"], x["amount"], Formula(f"=SUM(D$10:D{n})"), Formula(f"=E{n}/SUM(D$10:D${end})"), "; ".join(tr(a) for a in x["activities"])], ["general", "general", "general", "money", "money", "pct", "wrap"])
+    expected.append(("gasto acumulado", (F, f"E{end}"), r["budget"]["total"]))
+    C = book.sheet("Capítulos", "Costo por capítulo", [44, 20, 14, 4, 4, 4])
+    book.line(C, 9, ["Capítulo", "Importe", "Parte"], ["head", "headr", "headr"])
+    items, stop = r["budget"]["items"], 9 + len(r["budget"]["chapters"])
+    for n, x in enumerate(r["budget"]["chapters"], 10):
+        rows = [f"{budget}!E{first + p}" for p, i in enumerate(items) if i["chapter"] == x["name"]]
+        book.line(C, n, [x["name"], Formula("=" + "+".join(rows)), Formula(f"=B{n}/SUM(B$10:B${stop})")], ["text", "money", "pct"])
+        expected.append((f"capítulo {x['name']}", (C, f"B{n}"), x["amount"]))
+    book.line(C, stop + 1, ["Total sin IVA", Formula(f"=SUM(B10:B{stop})"), None], "grandm")
+    book.charts.append((C, "E9", {"title": "Costo por capítulo, MXN", "number": "#,##0", "size": (760, 380), "series": [{"name": "Importe", "categories": [C, 9, 0, stop - 1, 0], "values": [C, 9, 1, stop - 1, 1], "color": NAVY}]}))
+    book.charts.append((F, "I9", {"title": "Gasto por semana, MXN", "number": "#,##0", "size": (760, max(330, 17 * len(flow["weeks"]))), "series": [{"name": "Gasto", "categories": [F, 9, 0, end - 1, 0], "values": [F, 9, 3, end - 1, 3], "color": GOLD}]}))
+    return expected
+
+
+def _takeoff_csv(r: dict) -> bytes:
+    safe = lambda v: f"'{v}" if isinstance(v, str) and v[:1] in "=+-@\t\r" else v
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\r\n")
+    w.writerow([tr(h) for h in ("clave", "concepto", "unidad", "localizacion", "elemento", "piezas", "largo_m", "ancho_m", "alto_m", "factor", "parcial")])
+    for i in r["takeoff"]["items"]:
+        for x in i["rows"]:
+            w.writerow([safe(v) for v in (i["id"], tr(i["text"]), tr(i["unit"]), tr(x[0]), tr(x[1]))] + ["" if v is None else v for v in x[2:]])
+    return ("\ufeff" + buf.getvalue()).encode()
 
 
 def _csv(r: dict) -> bytes:
@@ -405,6 +504,17 @@ def _checks(fmt: str, data: bytes, r: dict) -> list:
         amounts = [mxn(i["amount"]) for i in r["budget"]["items"]] + [mxn(total)]
         return [integrity.check("El PDF se abre y tiene texto", by, len(pages) > 3, f"{len(pages)} páginas"), integrity.check("Importes iguales a los del proyecto", by, all(a in text for a in amounts), f"{len(amounts)} importes comparados"),
                 integrity.check("Aviso profesional incluido", by, " ".join(tr(r["disclaimer"]).split()) in text, "en la primera página")]
+    if fmt == "takeoff":
+        from pypdf import PdfReader  # pylint: disable=import-outside-toplevel
+        pages = PdfReader(io.BytesIO(data)).pages
+        text = re.sub(r"\s+", " ", " ".join(p.extract_text() or "" for p in pages))
+        sums = [f"{i['quantity']:,.2f}" for i in r["takeoff"]["items"]]
+        return [integrity.check("El PDF se abre y tiene texto", by, len(pages) > 1, f"{len(pages)} páginas"), integrity.check("Las sumas son las cantidades del presupuesto", by, all(a in text for a in sums), f"{len(sums)} cantidades comparadas")]
+    if fmt == "takeoff_csv":
+        found: dict = {}
+        for x in list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))[1:]:
+            found[x[0]] = found.get(x[0], 0.0) + float(x[10])
+        return [integrity.check("Las sumas son las cantidades del presupuesto", by, all(abs(found.get(i["id"], 0) - i["quantity"]) <= 0.01 + 3e-4 * i["quantity"] for i in r["takeoff"]["items"]), f"{len(found)} cantidades comparadas")]
     if fmt == "csv":
         rows = list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
         return [integrity.check("Las partidas suman el total", by, abs(sum(float(x[6]) for x in rows[1:-1]) - total) < 0.005 and float(rows[-1][6]) == total, f"{len(rows) - 2} partidas")]
@@ -415,7 +525,7 @@ def _checks(fmt: str, data: bytes, r: dict) -> list:
         root = ElementTree.fromstring(data.decode())  # nosec B314
         words = "".join(root.itertext())
         need = {"svg": lambda: [tr(x["name"]) for x in r["plan"]["rooms"]], "gantt": lambda: [tr(a["name"]) for a in r["schedule"]["activities"]], "facades": lambda: [tr(f["title"]) for f in r["elevations"]["facades"]],
-                "sections": lambda: [tr(c["title"]) for c in r["elevations"]["sections"]], "single_line": lambda: [f"C{c['n']}" for c in r["single_line"]["circuits"]], "cash_curve": lambda: [f"${total:,.2f}"]}[fmt]()
+                "sections": lambda: [tr(c["title"]) for c in r["elevations"]["sections"]], "single_line": lambda: [f"C{c['n']}" for c in r["single_line"]["circuits"]], "cash_curve": lambda: [f"${total:,.2f}"], "risk_matrix": lambda: [tr(i["title"]) for i in r["risk"]["items"]]}[fmt]()
         return [integrity.check("El dibujo es XML válido y está completo", by, all(n in words for n in need), f"{len(need)} elementos")]
     if fmt in ("elevations_dxf", "single_line_dxf"):
         found = sum((cad.read_dxf(data).get("entities") or {}).values())
@@ -433,13 +543,17 @@ def _file(r: dict, origins: dict, fmt: str, version: int, progress: dict | None)
         data, checks = _zip(r, origins, version, progress)
     elif fmt == "xlsx":
         data, expected, trials = _xlsx(r, version)
-        checks = integrity.workbook(data, expected, trials, 0)
+        checks = integrity.workbook(data, expected, trials, 2)
     elif fmt == "docx":
         data = _docx(r, version)
         checks = integrity.document(data, [("total", mxn(r["budget"]["total"])), *[(i["id"], mxn(i["amount"])) for i in r["budget"]["items"]]], 0)
     else:
         if fmt == "pdf":
             data = _pdf(r, version)
+        elif fmt == "takeoff":
+            data = press(tr(r["spec"]["name"]), "Generadores de obra", version, lines(r)[:2], takeoff_blocks(r))
+        elif fmt == "takeoff_csv":
+            data = _takeoff_csv(r)
         elif fmt == "csv":
             data = _csv(r)
         elif fmt == "cashflow":

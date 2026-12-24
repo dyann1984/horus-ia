@@ -328,7 +328,7 @@ class SearchAlternatives(Strict):
 
 
 class ProjectFile(ProjectRequest):
-    format: Literal["pdf", "docx", "xlsx", "csv", "svg", "gantt", "dxf", "json", "facades", "sections", "elevations_dxf", "single_line", "single_line_dxf", "cashflow", "cash_curve", "zip"]
+    format: Literal["pdf", "docx", "xlsx", "csv", "svg", "gantt", "dxf", "json", "facades", "sections", "elevations_dxf", "single_line", "single_line_dxf", "cashflow", "cash_curve", "takeoff", "takeoff_csv", "risk_matrix", "zip"]
     progress: dict[str, float] = Field(default_factory=dict, max_length=40)
 
 
@@ -1011,7 +1011,7 @@ def kept_versions(versions: list[KeptVersion], known: set[int]) -> list:
     for v in versions:
         if v.n not in known:
             spec = v.spec.model_dump()
-            out.append({"n": v.n, "at": v.at, "note": v.note, "body": {"spec": spec, "origins": v.origins, "summary": projects.execute(spec, v.origins)["summary"]}})
+            out.append({"n": v.n, "at": v.at, "note": v.note, "body": {"spec": spec, "origins": v.origins, "summary": projects.execute(spec, v.origins, light=True)["summary"]}})
     return out
 
 

@@ -8,7 +8,8 @@ from xml.sax.saxutils import escape
 
 from amonra.i18n import tr
 
-INK, STEEL, ORANGE, CYAN, PALE, PAPER, MUTE = "#101820", "#1D3448", "#C25E00", "#007A94", "#DCE4EB", "#FFFFFF", "#55677A"
+INK, STEEL, ORANGE, CYAN, PALE, PAPER, MUTE = "#14202E", "#0B1B33", "#B23A17", "#1F5F99", "#DDE3EA", "#FFFFFF", "#566375"
+GOLD = "#C9962E"  # only the brand uses it
 W, H = 1190, 842  # an A3 sheet in points
 FONTS = {b: os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brand", "fonts", f"Archivo-{n}.ttf") for b, n in ((False, "Regular"), (True, "SemiBold"))}
 
@@ -150,9 +151,10 @@ def frame(sheet: Sheet, title: str, lines: list, version: str) -> tuple:
     top = h - m - 84
     sheet.line(m, top, w - m, top, INK, 1.6)
     sheet.rect(m, top, 214, 84, STEEL)
-    sheet.text(m + 16, top + 36, "HORUS", 24, "#FFFFFF", bold=True)
-    sheet.text(m + 16, top + 54, "ENGINEERING INTELLIGENCE", 9, "#FFFFFF")
-    sheet.text(m + 16, top + 70, "ANURYX SYSTEMS", 9, "#B9C6D2")
+    sheet.rect(m + 16, top + 43, 30, 2, GOLD)
+    sheet.text(m + 16, top + 34, "HORUS IA", 24, "#FFFFFF", bold=True)
+    sheet.text(m + 16, top + 60, "ENGINEERING INTELLIGENCE", 9, "#FFFFFF")
+    sheet.text(m + 16, top + 73, "ANURYX SYSTEMS", 9, "#B9C6D2")
     sheet.text(m + 232, top + 28, title[:64], 16, INK, bold=True)
     for k, t in enumerate(lines[:3]):
         sheet.text(m + 232, top + 46 + 14 * k, t[:112], 10, MUTE)
@@ -294,6 +296,38 @@ def gantt_sheet(sched: dict, title: str, lines: list, version: str) -> Sheet:
         s.rect(x, y - 9, 14, 9, color)
         s.text(x + 20, y, text, 10, MUTE)
     s.text(x0 + w - 16, y, f"{sched['days']} días hábiles, seis por semana", 10, INK, "end", True)
+    return s
+
+
+HEAT = {"bajo": "#E4EBF1", "medio": "#F3E3B6", "alto": "#EDB48C", "crítico": "#CF6A48"}
+
+
+def risk_sheet(k: dict, title: str, lines: list, version: str) -> Sheet:
+    """Probability against effect, five by five, with the number of each risk in its cell and the list beside it."""
+    from amonra.project.risk import LEVELS  # pylint: disable=import-outside-toplevel  # risk imports nothing of ours
+    s = Sheet()
+    x0, y0, w, h = frame(s, title, lines, version)
+    side, left, top = min(104, (h - 150) / 5), x0 + 96, y0 + 54
+    s.text(left, top - 18, "Matriz de probabilidad y efecto", 13, STEEL, bold=True)
+    for a in range(1, 6):
+        for b in range(1, 6):
+            x, y = left + (b - 1) * side, top + (5 - a) * side
+            s.rect(x, y, side, side, HEAT[next(n for least, n in LEVELS if a * b >= least)], PAPER, 2)
+            here = [str(n) for n, i in enumerate(k["items"], 1) if (i["chance"], i["impact"]) == (a, b)]
+            if here:
+                s.text(x + side / 2, y + side / 2 + 7, ", ".join(here), 20, INK, "middle", True)
+        s.text(left - 10, top + (5 - a) * side + side / 2 + 4, f"{k['chance'][str(a)] * 100:.0f} %", 10.5, MUTE, "end")
+        s.text(left + (a - 0.5) * side, top + 5 * side + 18, a, 10.5, MUTE, "middle")
+    s.text(left - 58, top + 2.5 * side, "Probabilidad", 11, INK, "middle", True, -90)
+    s.text(left + 2.5 * side, top + 5 * side + 38, "Efecto en costo o plazo, de 1 a 5", 11, INK, "middle", True)
+    x, row = left + 5 * side + 44, min(58, (h - 110) / max(1, len(k["items"])))
+    s.text(x, top - 18, "Riesgo", 13, STEEL, bold=True)
+    for n, i in enumerate(k["items"], 1):
+        y = top + (n - 1) * row
+        s.rect(x, y + 4, 26, 22, HEAT[i["level"]])
+        s.text(x + 13, y + 20, n, 12, INK, "middle", True)
+        s.text(x + 38, y + 14, i["title"], 11, INK, bold=True)
+        s.text(x + 38, y + 29, "Sin cuantificar" if i["cost"] is None else f"{i['cost']:+,.0f} MXN, {i['days']:+d} días", 10, MUTE)
     return s
 
 

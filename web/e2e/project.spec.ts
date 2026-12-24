@@ -40,7 +40,7 @@ test("a sentence becomes a project that can be changed, compared, followed and k
 
   // the network only shows what ran
   await tab(page, "Especialistas");
-  await expect(page.getByText(/^15 de 15 tareas/)).toBeVisible();
+  await expect(page.getByText(/^17 de 17 tareas/)).toBeVisible();
   await page.getByRole("button", { name: /^MIDAS: Calcula precios/ }).click();
   await expect(page.getByRole("heading", { name: "MIDAS" })).toBeVisible();
   await expect(page.getByText("Cálculos revisados por AEGIS")).toBeVisible();

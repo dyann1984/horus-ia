@@ -11,7 +11,7 @@ CHANGES = ("area", "levels", "bedrooms", "bathrooms", "height", "wall", "roof", 
 def _alternative(name: str, spec: dict, change: dict) -> dict:
     out = {"name": name[:60], "change": change, "summary": None, "error": None, "problems": [], "chapters": []}
     try:
-        r = execute({**spec, **change})
+        r = execute({**spec, **change}, light=True)
     except (layout.LayoutError, brief.BriefError) as exc:
         return {**out, "error": str(exc)}
     out.update(summary=r["summary"], chapters=r["budget"]["chapters"], problems=[{k: a[k] for k in ("level", "title", "detail")} for a in r["alerts"] if a["level"] in ("alta", "media")],

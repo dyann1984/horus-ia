@@ -30,7 +30,9 @@ SOONER = (r"\b(?:termin|acab|entreg|constru)\w*[^.;\n]{0,30}\b(?:antes|rapido|pr
 BALANCE = r"\bequilibr\w+|\bbalanc\w+|\bmejor(?:es)? alternativas?|\bbest (?:option|alternative)s?"
 YES = r"^(?:si|ok|vale|claro|acept\w*|aplica\w*|hazlo|adelante|dale|yes|accept|apply|do it|go ahead)\b[^?]{0,30}$"
 WHY = r"\b(?:por que|explica\w*|conviene|recomiend\w*|opinas|deberia|como puedo|why|explain|should|recommend|advise)\b"
-PARTS = (("alertas", r"\balertas?|\briesgos?|\bproblemas?|\bfallas?|\bcomprobacion\w*|\brevis\w+|\bwarnings?|\balerts?|\bissues?|\brisks?|\bchecks?"),
+PARTS = (("riesgos", r"\briesgos?|\bimprevist\w+|\breserva\b|\bcontingenc\w+|\bque puede (?:salir|fallar)|\brisks?\b|\bwhat (?:can|could) go wrong"),
+         ("generadores", r"\bgenerador(?:es)?\b|\bcomo se midi\w+|\brenglon\w*|\btake-?offs?\b|\bhow (?:was|is|were) .{0,30}measured"),
+         ("alertas", r"\balertas?|\bproblemas?|\bfallas?|\bcomprobacion\w*|\brevis\w+|\bwarnings?|\balerts?|\bissues?|\bchecks?"),
          ("programa", r"\bprograma\b|\bcronograma|\bcuando\b|\bcuant[oa]s? (?:tiempo|dias|semanas|meses)|\bdura\b|\btarda|\bplazo|\bactividad\w*|\bcritic\w+|\bschedule|\bwhen\b|\bhow long|\bhow many (?:days|weeks)|\bactivit\w+"),
          ("insumos", r"\bmaterial\w*|\bcemento|\bacero\b|\bvarilla|\binsumos?|\bcompr\w+|\bbultos?|\bcement\b|\bsteel\b|\bsupplies|\bbuy\b"),
          ("costo", r"\bcuesta\w*|\bcostos?|\bprecios?|\bpresupuesto|\bcar[oa]s?\b|\bdinero|\bpartidas?|\bcosts?\b|\bprices?\b|\bbudget|\bexpensive|\bmoney"),
@@ -116,6 +118,13 @@ def read(r: dict, part: str, words: str = "") -> dict:
         rows = [[a["title"], a["detail"]] for a in r["alerts"]] + [[c["title"], c["detail"]] for c in r["checks"] if c["state"] != "ok"]
         rows = [x for i, x in enumerate(rows) if x not in rows[:i]] + [["Comprobaciones correctas", f"{s['passed']} de {s['checks']}"]]
         return {"part": part, "title": "Alertas y comprobaciones", "rows": rows}
+    if part == "riesgos":
+        k = r["risk"]
+        worth = lambda i: "sin cuantificar" if i["cost"] is None else f"{_money(i['cost'])}, {i['days']} días"
+        return {"part": part, "title": "Riesgos del proyecto", "rows": [*[[i["title"], f"{i['level']}; {worth(i)}"] for i in k["items"]], ["Reserva sugerida", _money(k["reserve"])]]}
+    if part == "generadores":
+        i = (_match(r["takeoff"]["items"], words, "text") or [max(r["takeoff"]["items"], key=lambda x: len(x["rows"]))])[0]
+        return {"part": part, "title": i["text"], "rows": [["Total", f"{i['quantity']:,.2f} {i['unit']}"], *[[f"{x[1]}, {x[0]}", f"{x[7]:,.3f} {i['unit']}"] for x in i["rows"][:14]], ["Renglones del generador", str(len(i["rows"]))]]}
     if part == "programa":
         acts = _match(r["schedule"]["activities"], words, "name") or [a for a in r["schedule"]["activities"] if a["critical"]]
         return {"part": part, "title": "Programa de obra", "rows": [["Duración", f"{s['days']} días hábiles"], *[[a["name"], f"día {a['start'] + 1} a {a['end']}"] for a in acts]]}
@@ -162,7 +171,7 @@ def propose(r: dict, change: dict) -> dict:
         clean = brief.normal({**spec, **change})
         out["change"] = change = {k: clean[k] for k in change}
         out["name"] = title(change)
-        new = execute(clean)
+        new = execute(clean, light=True)
     except (layout.LayoutError, brief.BriefError) as exc:
         return {**out, "name": out["name"] or "Cambio que no se puede hacer", "error": str(exc)}
     s, had, has = new["summary"], {a["title"] for a in r["alerts"]}, {a["title"] for a in new["alerts"]}

@@ -1,4 +1,4 @@
-"""Runs a project: twelve tasks, each with its agent, what it depends on, the tool that did it and what it hands over.
+"""Runs a project: its tasks in order, each with its agent, what it depends on, the tool that did it and what it hands over.
 
 A task is reported when it happens. Every engineering figure goes through a PTAH calculator reviewed by AEGIS.
 """
@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 import time
 
-from amonra.project import cashflow, costs, elevations, layout, prices, schedule, singleline
+from amonra.project import cashflow, costs, elevations, layout, prices, risk, schedule, singleline, takeoff
 from amonra.project.brief import CHOICES, FIELDS, normal
 from ptah.oracle import Engine
 
@@ -29,7 +29,10 @@ TASKS = {
     "flujo": ("MIDAS", "Reparte el gasto por semana", ["programa", "presupuesto"], ["Flujo de efectivo"]),
     "unifilar": ("TESLA", "Propone los circuitos y su diagrama", ["electrica"], ["ac_power", "cable_capacity"]),
     "fachadas": ("DAEDALUS", "Dibuja fachadas y cortes", ["plano", "losa", "cimentacion"], ["Generador de alzados"]),
+    "generadores": ("IMHOTEP", "Mide la obra renglón por renglón", ["plano", "cantidades", "presupuesto"], ["Generadores de obra"]),
+    "riesgos": ("THEMIS", "Evalúa los riesgos y su efecto", ["cimentacion", "programa", "presupuesto", "validacion"], ["Recálculo por riesgo"]),
 }
+OPTIONAL = ("generadores", "riesgos")  # what a comparison of many alternatives does not need
 # loads (kPa) and factors of the preliminary design
 LIVE = {"entrepiso": 1.9, "azotea": 1.0}
 FINISH_LOAD = {"entrepiso": 1.2, "azotea": 1.0}
@@ -447,9 +450,20 @@ def _task_elevations(run: Run, got: dict):
     return _said(run, drawn, f"{len(drawn['facades'])} fachadas y {len(drawn['sections'])} cortes de {drawn['height']:.2f} m de altura")
 
 
+def _task_takeoff(run: Run, got: dict):
+    made = got["takeoff"] = takeoff.build(run.spec, got["plan"], got["design"], got["budget"], got["schedule"]["weeks"])
+    return _said(run, made, f"{made['lines']} renglones para {len(made['items'])} conceptos")
+
+
+def _task_risk(run: Run, got: dict):
+    made = got["risk"] = risk.build(run.spec, run.origins, got, run.alerts, lambda spec: execute(spec, run.origins, light=True))
+    top = sum(i["level"] in ("crítico", "alto") for i in made["items"])
+    return _said(run, made, f"{len(made['items'])} riesgos, {top} altos o críticos; reserva sugerida de {made['reserve']:,.2f} MXN")
+
+
 WORK = {"requisitos": _task_requirements, "plan": _task_order, "plano": _task_plan, "losa": _task_slab, "cimentacion": _task_foundation, "electrica": _task_electric, "hidraulica": _task_water,
         "envolvente": _task_envelope, "cantidades": _task_quantities, "programa": _task_schedule, "presupuesto": _task_budget, "validacion": _task_validation,
-        "flujo": _task_cash, "unifilar": _task_single_line, "fachadas": _task_elevations}
+        "flujo": _task_cash, "unifilar": _task_single_line, "fachadas": _task_elevations, "generadores": _task_takeoff, "riesgos": _task_risk}
 
 
 def order(tasks: dict) -> list:
@@ -464,12 +478,14 @@ def order(tasks: dict) -> list:
     return out
 
 
-def execute(spec: dict, origins: dict | None = None, emit=None) -> dict:
-    """The whole project. origins: {field: "texto" | "tuyo" | "supuesto"}."""
+def execute(spec: dict, origins: dict | None = None, emit=None, light: bool = False) -> dict:
+    """The whole project. origins: {field: "texto" | "tuyo" | "supuesto"}. light: without the modules that a comparison does not need."""
     spec = normal(spec)
     run = Run(spec, emit, origins)
     got = {"design": {}, "prices": prices.table(spec["prices"])}
     for tid in order(TASKS):
+        if light and tid in OPTIONAL:
+            continue
         run.begin(tid)
         try:
             said = WORK[tid](run, got)
@@ -478,7 +494,7 @@ def execute(spec: dict, origins: dict | None = None, emit=None) -> dict:
             raise
         run.end(*(said if isinstance(said, tuple) else (said,)))
     return {"spec": spec, "requirements": got["requirements"], "plan": got["plan"], "design": got["design"], "schedule": got["schedule"], "budget": got["budget"], "supplies": got["supplies"], "checks": got["checks"],
-            **{k: got[k] for k in ("cashflow", "single_line", "elevations")},
+            **{k: got[k] for k in ("cashflow", "single_line", "elevations", "takeoff", "risk") if k in got},
             "alerts": sorted(run.alerts, key=lambda a: ("alta", "media", "baja").index(a["level"])),
             "tasks": run.tasks, "handoffs": run.handoffs, "calcs": run.calcs, "assumptions": ASSUMPTIONS, "disclaimer": DISCLAIMER, "ms": run.now(),
             "prices": got["prices"], "summary": summary(spec, got["plan"], got["design"], got["budget"], got["schedule"], got["checks"])}

@@ -90,7 +90,7 @@ class Book:
             "headp": {"bold": True, "font_color": BLUE, "bg_color": PALE, "align": "right", "border": 1, "border_color": NAVY, "num_format": '+0%;-0%;0%'},
             "money": {**rule, **m}, "pct": {**rule, **p}, "qty": {**rule, **q}, "num": {**rule, "num_format": "#,##0.00"}, "general": rule,
             "imoney": {**edit, **m}, "ipct": {**edit, **p}, "inum": {**edit, "num_format": "#,##0.00##"}, "itext": {**edit, "indent": 1}, "iflag": {**edit, "num_format": "0"},
-            "group": {"bold": True, "bg_color": "#EEF1F6", "font_color": NAVY}, "total": total, "totalm": {**total, **m}, "totalp": {**total, **p}, "grand": grand, "grandm": {**grand, **m},
+            "group": {"bold": True, "bg_color": "#EEF1F6", "font_color": NAVY}, "total": total, "totalm": {**total, **m}, "totalp": {**total, **p}, "totalq": {**total, "num_format": "#,##0.00"}, "grand": grand, "grandm": {**grand, **m},
             "grandp": {**grand, **p}, "dmoney": {**rule, "num_format": f"+{self.money};-{self.money};{self.money}"}, "ok": {**rule, "bold": True, "font_color": "#1B6E3C"}}.items()}
         sheets = {n: wb.add_worksheet(n) for n in self.cells}
         for name, cells in self.cells.items():

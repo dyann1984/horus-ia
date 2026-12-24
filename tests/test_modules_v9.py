@@ -1,6 +1,7 @@
 """The modules of V9 on every reference project: the weeks add up to the budget, and the drawings, opened by a reader that is not ours, measure what the plan measures."""
 import io
 import json
+import math
 import os
 import sys
 import unittest
@@ -12,7 +13,7 @@ try:
 except ImportError as exc:
     raise unittest.SkipTest(f"needs the packages of the API: {exc}") from exc
 from amonra import i18n  # noqa: E402  pylint: disable=wrong-import-position
-from amonra.project import elevations, files  # noqa: E402  pylint: disable=wrong-import-position
+from amonra.project import elevations, files, takeoff  # noqa: E402  pylint: disable=wrong-import-position
 from amonra.project.run import execute  # noqa: E402  pylint: disable=wrong-import-position
 from make import SPECS  # noqa: E402  pylint: disable=wrong-import-position
 
@@ -57,8 +58,8 @@ class Elevations(unittest.TestCase):
     def test_every_check_passes_and_no_alert_is_added(self):
         for name, r in RUNS.items():
             with self.subTest(name):
-                self.assertEqual([c for m in ("cashflow", "single_line", "elevations") for c in r[m]["checks"] if c["state"] != "ok"], [])
-                self.assertEqual({t["state"] for t in r["tasks"][-3:]}, {"done"})
+                self.assertEqual([c for m in ("cashflow", "single_line", "elevations", "takeoff", "risk") for c in r[m]["checks"] if c["state"] != "ok"], [])
+                self.assertEqual({t["state"] for t in r["tasks"][-5:]}, {"done"})
 
     def test_a_facade_is_seen_from_outside(self):
         plan = {"thickness": 0.2, "levels": 1, "width": 10, "depth": 6, "walls": [
@@ -73,6 +74,63 @@ class Elevations(unittest.TestCase):
                 for m in r["plan"]["walls"]:
                     if m[own + "1"] == m[own + "2"]:
                         self.assertGreater(abs(m[own + "1"] - c["at"]), r["plan"]["thickness"] / 2, name)
+
+
+class TakeOff(unittest.TestCase):
+    def test_every_item_of_the_budget_is_measured_and_agrees(self):
+        for name, r in RUNS.items():
+            with self.subTest(name):
+                amounts = {i["id"]: i["quantity"] for i in r["budget"]["items"]}
+                self.assertEqual([i["id"] for i in r["takeoff"]["items"]], list(amounts))
+                for i in r["takeoff"]["items"]:
+                    measured = sum(math.prod(v for v in x[2:7] if v is not None) for x in i["rows"])
+                    self.assertAlmostEqual(measured, amounts[i["id"]], delta=0.01 + 3e-4 * amounts[i["id"]], msg=i["id"])
+
+    def test_a_lost_wall_is_noticed(self):
+        r = RUNS["two_storeys"]
+        plan = {**r["plan"], "walls": r["plan"]["walls"][1:], "openings": [o for o in r["plan"]["openings"] if o["wall"] != r["plan"]["walls"][0]["id"]]}
+        again = takeoff.build(r["spec"], plan, r["design"], r["budget"], r["schedule"]["weeks"])
+        self.assertIn("falla", {c["state"] for c in again["checks"]})
+
+
+class Risks(unittest.TestCase):
+    def test_the_effects_are_those_of_another_calculation(self):
+        """Dearer wages, the soil and a dearer supply, calculated here with the whole project and not with the register's shortcut."""
+        for name in ("defaults", "two_storeys", "brick_medium"):
+            r = RUNS[name]
+            by = {i["id"]: i for i in r["risk"]["items"]}
+            soft = execute({**SPECS[name], "soil_kpa": max(40.0, round(r["spec"]["soil_kpa"] * 0.7, 1))})
+            self.assertAlmostEqual(by["suelo"]["cost"], soft["budget"]["total"] - r["budget"]["total"], delta=0.02)
+            self.assertEqual(by["suelo"]["days"], soft["schedule"]["days"] - r["schedule"]["days"])
+
+    def test_scores_reserve_and_order(self):
+        for name, r in RUNS.items():
+            with self.subTest(name):
+                k = r["risk"]
+                self.assertTrue(all(i["score"] == i["chance"] * i["impact"] and 1 <= i["chance"] <= 5 and 1 <= i["impact"] <= 5 for i in k["items"]))
+                self.assertEqual([i["score"] for i in k["items"]], sorted((i["score"] for i in k["items"]), reverse=True))
+                self.assertAlmostEqual(k["reserve"], sum(k["chance"][str(i["chance"])] * max(0, i["cost"] or 0) for i in k["items"] if i["id"] not in ("dinero", "insumo")), delta=0.03)
+                pending = next(i for i in k["items"] if i["id"] == "estructura")
+                self.assertEqual((pending["level"], pending["cost"]), ("crítico", None))  # never says that the structure is safe
+
+    def test_a_budget_that_is_not_enough_is_a_risk(self):
+        r = execute({**SPECS["defaults"], "budget": 300_000})
+        short = next(i for i in r["risk"]["items"] if i["id"] == "dinero")
+        self.assertEqual(short["level"], "crítico")
+        self.assertAlmostEqual(short["cost"], r["budget"]["total"] - 300_000, delta=0.01)
+
+
+class NewFiles(unittest.TestCase):
+    def test_take_off_and_risks_pass_their_checks_in_both_languages(self):
+        for lang in ("es", "en"):
+            token = i18n.use(lang)
+            try:
+                for fmt in ("takeoff", "takeoff_csv", "risk_matrix", "xlsx"):
+                    data, seal, _ = files.write(SPECS["two_storeys"], {}, fmt, 1)
+                    self.assertEqual(seal["passed"], seal["of"], (fmt, lang))
+                    self.assertGreater(len(data), 5000)
+            finally:
+                i18n.reset(token)
 
 
 class ForeignReader(unittest.TestCase):
@@ -127,7 +185,7 @@ class Written(unittest.TestCase):
         self.assertEqual([rows[0]["inicia"], rows[1]["inicia"]], ["2027-02-01", "2027-02-08"])
 
     def test_the_result_is_plain_json(self):
-        json.dumps({k: RUNS["defaults"][k] for k in ("cashflow", "single_line", "elevations")})
+        json.dumps({k: RUNS["defaults"][k] for k in ("cashflow", "single_line", "elevations", "takeoff", "risk")})
 
 
 if __name__ == "__main__":
