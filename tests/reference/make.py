@@ -24,6 +24,14 @@ SECTIONS = ("spec", "requirements", "plan", "design", "schedule", "budget", "sup
 # the plan task counts the tasks of the version, so its sentence is not a figure of the project
 ORIGINAL = ("requisitos", "plan", "plano", "losa", "cimentacion", "electrica", "hidraulica", "envolvente", "cantidades", "programa", "presupuesto", "validacion")
 
+def plain(v):
+    """Figures to seven digits, and residues of a zero (a moment of 1e-8 kN·m, 1e-5 N·m in SI) as zero. A quantity is
+    compared both in its unit and in SI, so a real small one is still seen in the unit it is written in."""
+    if isinstance(v, dict):
+        return {k: plain(x) for k, x in v.items() if k != "formula" and not k.startswith("x_")}  # nor its wording, nor where on the beam the extreme was found
+    return [plain(x) for x in v] if isinstance(v, list) else (0.0 if abs(v) < 2e-5 else float(f"{v:.7g}")) if isinstance(v, float) else v
+
+
 digest = lambda v: hashlib.sha256(json.dumps(v, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
@@ -32,7 +40,7 @@ def freeze(execute, spec: dict) -> dict:
     keep = lambda rows, *keys: [x for x in rows if all(x[k] in ORIGINAL for k in keys)]
     r["handoffs"], r["calcs"], r["alerts"] = keep(r["handoffs"], "from", "to"), keep(r["calcs"], "task"), keep(r["alerts"], "task")
     r["tasks"] = [{k: t[k] for k in ("id", "agent", "title", "after", "tools", "state", "calcs")} | {"result": "" if t["id"] == "plan" else t["result"]} for t in keep(r["tasks"], "id")]
-    return {"figures": {**r["summary"], "chapters": {c["name"]: c["amount"] for c in r["budget"]["chapters"]}}, "sha256": {k: digest(r[k]) for k in (*SECTIONS, "tasks")}}
+    return {"figures": {**r["summary"], "chapters": {c["name"]: c["amount"] for c in r["budget"]["chapters"]}}, "sha256": {k: digest(plain(r[k]) if k == "calcs" else r[k]) for k in (*SECTIONS, "tasks")}}
 
 
 def refusal(execute, spec: dict) -> str:

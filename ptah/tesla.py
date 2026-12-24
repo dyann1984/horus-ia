@@ -116,6 +116,8 @@ def voltage_drop(raw) -> CalcResult:
         P = i.q("P", "W", positive=True).si
         pf, phi = _pf(i) if system != "dc" else (1.0, 0.0)
         k = SQRT3 if system == "three_phase" else 1.0
+        if pf == 0:
+            raise PtahError("pf = 0 with P given is undefined")
         I = P / (k * Vn.si * pf)
     L = Lq.si
     if system == "dc":
@@ -272,6 +274,8 @@ def load_balance(raw) -> CalcResult:
         ph = str(li.get("phase", "")).upper()
         P = li.q("P", "W", nonneg=True).si
         pf, phi = _pf(li)
+        if pf == 0 and P > 0:
+            raise PtahError("pf = 0 with P given is undefined")
         Q = P * math.tan(phi) if pf > 0 else 0.0
         if ph == "ABC":
             for p in phases:
@@ -324,6 +328,8 @@ def cable_capacity(raw) -> CalcResult:
         P = i.q("P", "W", positive=True).si
         V = i.q("V", "V", positive=True).si
         pf, _ = _pf(i)
+        if pf == 0:
+            raise PtahError("pf = 0 with P given is undefined")
         Ib = P / ((SQRT3 if ph == 3 else 1.0) * V * pf)
     It = i.q("I_table", "A", positive=True).si
     factors = []

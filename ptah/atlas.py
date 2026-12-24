@@ -54,19 +54,20 @@ def _w(d, x):
     return w1 + (w2 - w1) * (x - a) / (b - a)
 
 
-def _dist_resultant_left(d, x):
-    """Force and its moment arm about x of the part of distributed load d left of x (exact, linear w)."""
+def _dist_left(d, x):
+    """(force, its moment about x) of the part of the distributed load d left of x, exact for linear w.
+
+    V9: the moment is integrated, not taken as force x arm. A load that changes sign (w1 = -w2) has no resultant
+    but does have a moment; the arm form lost it and gave a wrong bending moment.
+    """
     a, b, w1, w2 = d
     if x <= a:
         return 0.0, 0.0
     e = min(x, b)
-    wa, we = w1, _w(d, e)
-    f = (wa + we) / 2 * (e - a)
-    if f == 0:
-        return 0.0, 0.0
-    # centroid of a trapezoid measured from a
-    cx = (e - a) * (wa + 2 * we) / (3 * (wa + we)) if (wa + we) != 0 else (e - a) / 2
-    return f, x - (a + cx)
+    s, we = e - a, _w(d, e)
+    # integral of w(t) (x - t) dt over [a, e]: trapezoid about its right end, plus the shift to x
+    f = (w1 + we) / 2 * s
+    return f, s * s * (2 * w1 + we) / 6 + f * (x - e)
 
 
 def beam(raw, budget: str = "normal") -> CalcResult:
@@ -158,7 +159,7 @@ def beam(raw, budget: str = "normal") -> CalcResult:
         xe = x + eps
         v = sum(f for xr, f in R_forces if xr <= xe)
         v -= sum(P for xp, P in points if xp <= xe)
-        v -= sum(_dist_resultant_left(d, x)[0] for d in dists)
+        v -= sum(_dist_left(d, x)[0] for d in dists)
         return v
 
     def moment(x, side=+1):
@@ -167,8 +168,7 @@ def beam(raw, budget: str = "normal") -> CalcResult:
         m = sum(f * (x - xr) for xr, f in R_forces if xr <= x)
         m -= sum(P * (x - xp) for xp, P in points if xp <= x)
         for d in dists:
-            f, arm = _dist_resultant_left(d, x)
-            m -= f * arm
+            m -= _dist_left(d, x)[1]
         m -= sum(c for xm, c in moments if xm <= xe)
         m -= sum(c for xm, c in R_moms if xm <= xe)
         return m
@@ -198,11 +198,11 @@ def beam(raw, budget: str = "normal") -> CalcResult:
     sum_fy = sum(f for _, f in R_forces) - total_down
     mom_o = sum(f * x for x, f in R_forces) - sum(P * x for x, P in points)
     for d in dists:
-        f, arm = _dist_resultant_left(d, L)
-        mom_o -= f * (L - arm)
+        f, about_end = _dist_left(d, L)
+        mom_o -= f * L - about_end
     mom_o += sum(c for _, c in moments) + sum(c for _, c in R_moms)
     # MAAT: noise scales from the absolute load magnitudes (opposing loads or pure moments give total_down ~ 0)
-    abs_down = sum(abs(P) for _, P in points) + sum(abs(f) for f, _ in (_dist_resultant_left(d, L) for d in dists))
+    abs_down = sum(abs(P) for _, P in points) + sum((abs(d[2]) + abs(d[3])) / 2 * (d[1] - d[0]) for d in dists)
     fscale = max(abs_down, sum(abs(c) for _, c in moments) / max(L, 1e-9), 1.0)
     scale = fscale * max(L, 1e-9) + sum(abs(c) for _, c in moments)
 
@@ -231,10 +231,15 @@ def beam(raw, budget: str = "normal") -> CalcResult:
         r.outputs["deflection_note"] = "positive = downward"
         if i.has("deflection_limit_ratio"):
             ratio = i.n("deflection_limit_ratio", lo=1)
-            span = max(xs_s[-1] - xs_s[0], 0) or L
+            # V9: each span (and each overhang) against its own length; the distance between the first and the last
+            # support would accept twice the deflection in a beam of two spans
+            ends = [0.0] + [x for x in xs_s if 1e-9 * L < x < L * (1 - 1e-9)] + [L]
+            parts = [(b - a, max(abs(disp[2 * j]) for j in range(n) if a - 1e-9 * L <= nodes[j] <= b + 1e-9 * L))
+                     for a, b in zip(ends, ends[1:])]
+            span, sag = max(parts, key=lambda t: t[1] / t[0])
             limit = span / ratio
-            r.check("limit:deflection <= span/ratio", abs(disp[2 * vmax]) <= limit,
-                    f"{abs(disp[2 * vmax]) * 1e3:.4g} mm vs {limit * 1e3:.4g} mm (ratio supplied by user)")
+            r.check("limit:deflection <= span/ratio", sag <= limit * (1 + 1e-9),
+                    f"{sag * 1e3:.4g} mm vs {limit * 1e3:.4g} mm (ratio supplied by user)")
             r.normative = True
     else:
         r.warnings.append("EI not given: deflections not computed (reactions of indeterminate beams assume uniform EI)")
@@ -247,7 +252,7 @@ def beam(raw, budget: str = "normal") -> CalcResult:
     r.check("geom:supports and loads within the beam", True, "validated on input")
     # independent method for determinate layouts: reactions from statics alone
     m_loads = lambda xo: (sum(P * (x - xo) for x, P in points)  # noqa: E731
-                          + sum(f * ((L - arm) - xo) for f, arm in (_dist_resultant_left(d, L) for d in dists))
+                          + sum(f * (L - xo) - about_end for f, about_end in (_dist_left(d, L) for d in dists))
                           - sum(c for _, c in moments))
     fe = {round(x, 12): f for x, f in R_forces}
     kinds = sorted(sup)
@@ -468,23 +473,24 @@ def _props(shape, rects, depth, circ):
         I = math.pi * (D ** 4 - di ** 4) / 64
         c = D / 2
         Z = (D ** 3 - di ** 3) / 6
-        tau_factor = 4 / 3 if di == 0 else 2.0  # solid: 4V/3A; thin tube approx 2V/A
+        tau_factor = 4 / 3 * (D * D + D * di + di * di) / (D * D + di * di)  # 4/3 solid ... 2 thin tube, V Q/(I b)
         return {"A": A, "I": I, "yc": c, "S_top": I / c, "S_bot": I / c, "Z": Z, "depth": depth,
-                "tau_factor": tau_factor, "Q_na": None, "b_na": None}
+                "tau_factor": tau_factor, "q_over_b": None}
     A = sum(b * h for b, h, _ in rects)
     yc = sum(b * h * y for b, h, y in rects) / A
     I = sum(b * h ** 3 / 12 + b * h * (y - yc) ** 2 for b, h, y in rects)
-    # first moment of area above the neutral axis and width there (for tau = VQ/Ib)
-    Q = 0.0
-    b_na = 0.0
-    for b, h, y in rects:
-        lo, hi = y - h / 2, y + h / 2
-        if hi > yc:
-            part_lo = max(lo, yc)
-            a = b * (hi - part_lo)
-            Q += a * ((hi + part_lo) / 2 - yc)
-        if lo <= yc <= hi:
-            b_na += b
+    # largest Q/b (for tau = V Q/(I b)). V9: at a change of width the stress jumps, and it may be larger there than at
+    # the neutral axis (a T section with its axis in the flange), so both sides of every edge count
+    edges = sorted({e for _, h, y in rects for e in (y - h / 2, y + h / 2)} | {yc})
+    q_over_b = 0.0
+    for lo_, hi_ in zip(edges, edges[1:]):
+        width = sum(b for b, h, y in rects if y - h / 2 <= (lo_ + hi_) / 2 <= y + h / 2)
+        if width <= 0:
+            continue  # a gap between parts carries no shear in this model
+        for cut in (lo_, hi_):
+            first = sum(b * (top - max(y - h / 2, cut)) * ((top + max(y - h / 2, cut)) / 2 - yc)
+                        for b, h, y in rects if (top := y + h / 2) > cut)
+            q_over_b = max(q_over_b, abs(first) / width)
     # plastic modulus: find the equal-area axis by bisection
     lo_y, hi_y = 0.0, depth
     for _ in range(80):
@@ -502,7 +508,7 @@ def _props(shape, rects, depth, circ):
             p = min(hi, ypna)
             Z += b * (p - lo) * (ypna - (p + lo) / 2)
     return {"A": A, "I": I, "yc": yc, "S_top": I / (depth - yc), "S_bot": I / yc, "Z": Z, "depth": depth,
-            "tau_factor": None, "Q_na": Q, "b_na": b_na}
+            "tau_factor": None, "q_over_b": q_over_b}
 
 
 def props_by_integration(rects, depth, circ, panels: int = 160):
@@ -589,7 +595,7 @@ def section_properties(raw) -> CalcResult:
 
 
 def member_stress(raw) -> CalcResult:
-    """Elastic stresses: sigma = N/A +/- M/S; tau = V Q/(I b) at the neutral axis."""
+    """Elastic stresses: sigma = N/A +/- M/S; tau = largest V Q/(I b) over the depth."""
     i = Inputs(raw)
     sec = i.get("section")
     if not isinstance(sec, dict):
@@ -603,14 +609,14 @@ def member_stress(raw) -> CalcResult:
     s_top = s_ax - M / p["S_top"]  # sagging M compresses the top
     s_bot = s_ax + M / p["S_bot"]
     sig = max(abs(s_top), abs(s_bot))
-    tau = abs(V) * p["Q_na"] / (p["I"] * p["b_na"]) if p["Q_na"] is not None else p["tau_factor"] * abs(V) / p["A"]
+    tau = abs(V) * p["q_over_b"] / p["I"] if p["q_over_b"] is not None else p["tau_factor"] * abs(V) / p["A"]
     r = CalcResult("member_stress", {
         "sigma_axial": fmt(Quantity(s_ax, "Pa"), "MPa"), "sigma_top": fmt(Quantity(s_top, "Pa"), "MPa"),
         "sigma_bottom": fmt(Quantity(s_bot, "Pa"), "MPa"), "sigma_max_abs": fmt(Quantity(sig, "Pa"), "MPa"),
         "tau_max": fmt(Quantity(tau, "Pa"), "MPa"),
         "von_mises_max_combined_bound": fmt(Quantity(math.sqrt(sig ** 2 + 3 * tau ** 2), "Pa"), "MPa")},
-        "sigma = N/A + M y/I (sagging +, tension +); tau = V Q/(I b) at the neutral axis (solid circle 4V/3A, "
-        "thin tube 2V/A); sqrt(sigma^2 + 3 tau^2) as a conservative bound",
+        "sigma = N/A + M y/I (sagging +, tension +); tau = largest V Q/(I b) over the depth (solid "
+        "circle 4V/3A); sqrt(sigma^2 + 3 tau^2) as a conservative bound",
         ["Gere, J.M. & Goodno, B.J. Mechanics of Materials (flexure and shear formulas)",
          "von Mises, R. (1913) yield criterion"],
         record_inputs(raw, ("section", "N", "M", "V", "allowable_sigma", "allowable_tau")),

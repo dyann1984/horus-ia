@@ -43,6 +43,7 @@ UNITS = {
     "mol": (1.0, _d(N=1)),
     "N": (1.0, _d(L=1, M=1, T=-2)), "kN": (1e3, _d(L=1, M=1, T=-2)), "MN": (1e6, _d(L=1, M=1, T=-2)),
     "lbf": (LBF, _d(L=1, M=1, T=-2)), "kip": (1e3 * LBF, _d(L=1, M=1, T=-2)), "kgf": (G0, _d(L=1, M=1, T=-2)),
+    "tf": (1e3 * G0, _d(L=1, M=1, T=-2)),
     "Pa": (1.0, _d(L=-1, M=1, T=-2)), "kPa": (1e3, _d(L=-1, M=1, T=-2)), "MPa": (1e6, _d(L=-1, M=1, T=-2)),
     "GPa": (1e9, _d(L=-1, M=1, T=-2)), "bar": (1e5, _d(L=-1, M=1, T=-2)), "atm": (101325.0, _d(L=-1, M=1, T=-2)),
     "psi": (LBF / IN ** 2, _d(L=-1, M=1, T=-2)), "ksi": (1e3 * LBF / IN ** 2, _d(L=-1, M=1, T=-2)),
@@ -305,6 +306,9 @@ def as_q(x, expected: str, name: str = "value") -> Quantity:
         q = Quantity(x, bare)
     else:
         raise UnitError(f"{name}: expected a quantity in {expected}, got {type(x).__name__}")
+    if q.dims != exp_dims and tuple(a - b for a, b in zip(exp_dims, q.dims)) == _d(L=1, T=-2):
+        # "200 kg/cm2" is common on site for a stress, but kg is a mass: say it instead of guessing
+        raise UnitError(f"{name}: kg and t are masses; for a force write kgf or tf")
     return q.require(exp_dims, name)
 
 

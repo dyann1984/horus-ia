@@ -65,7 +65,7 @@
 "phys:I > 0 and A > 0": "física: I > 0 y A > 0",
 "geom:centroid inside depth": "geometría: centroide dentro del peralte",
 "phys:Z >= S_min (shape factor >= 1)": "física: Z >= S_min (factor de forma >= 1)",
-"sigma = N/A + M y/I (sagging +, tension +); tau = V Q/(I b) at the neutral axis (solid circle 4V/3A, thin tube 2V/A); sqrt(sigma^2 + 3 tau^2) as a conservative bound": "sigma = N/A + M y/I (tensiona abajo +, tensión +); tau = V Q/(I b) en el eje neutro (círculo macizo 4V/3A, tubo delgado 2V/A); sqrt(sigma^2 + 3 tau^2) como cota conservadora",
+"sigma = N/A + M y/I (sagging +, tension +); tau = largest V Q/(I b) over the depth (solid circle 4V/3A); sqrt(sigma^2 + 3 tau^2) as a conservative bound": "sigma = N/A + M y/I (tensiona abajo +, tensión +); tau = mayor V Q/(I b) en todo el peralte (círculo macizo 4V/3A); sqrt(sigma^2 + 3 tau^2) como cota conservadora",
 "at least one support is needed": "Hace falta al menos un apoyo",
 "Numerical: {0} elements; nodal displacements exact for these load types; extremes searched at nodes and zero-shear points.": "Numérico: {0} elementos; desplazamientos nodales exactos para estos tipos de carga; extremos buscados en los nudos y en los puntos de cortante cero.",
 "EI not given: deflections not computed (reactions of indeterminate beams assume uniform EI)": "Sin EI no se calculan flechas (las reacciones de vigas hiperestáticas suponen EI uniforme)",
@@ -447,5 +447,6 @@
 "X per km": "X por km",
 "Bearing capacity factors differ by method (N_gamma most); the spread is given at the end of this note": "Los factores de capacidad cambian según el método (sobre todo N_gamma); la dispersión va al final de esta nota",
 "Soil-parameter uncertainty usually dominates": "Suele pesar más la incertidumbre de los parámetros del suelo",
-"{0}: the user wrote {1}, not {2}. Send the values and units exactly as the user wrote them": "{0}: escribiste {1}, no {2}. Se pide otra vez con tus valores y unidades"
+"{0}: the user wrote {1}, not {2}. Send the values and units exactly as the user wrote them": "{0}: escribiste {1}, no {2}. Se pide otra vez con tus valores y unidades",
+"{0}: kg and t are masses; for a force write kgf or tf": "{0}: kg y t son masas; para una fuerza escribe kgf o tf"
 }
