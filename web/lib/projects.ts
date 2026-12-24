@@ -1,8 +1,9 @@
-/** Projects. They live in this browser (IndexedDB) and travel as a JSON file. The server calculates and keeps nothing of them. */
+/** Projects. They live in this browser (IndexedDB) and travel as a JSON file. With an account they are also kept there: see sync.ts. */
 import { locale } from "@/i18n/core";
 import { useSyncExternalStore } from "react";
 import { ApiError, api, download, stream, type Seal } from "./api";
 import { save } from "./format";
+import type { Remote } from "./sync";
 
 export type Origin = "texto" | "tuyo" | "supuesto" | "falta";
 export type Spec = {
@@ -35,14 +36,17 @@ export type Delivered = { format: string; name: string; version: number; at: num
 export type Project = {
   id: string; name: string; text: string; demo?: boolean; created: number; updated: number; spec: Spec; origins: Record<string, Origin>; version: number; versions: Version[]; result: Result | null; progress: Record<string, number>; files: Delivered[];
   live?: { tasks: Task[]; handoffs: Handoff[] }; error?: string;
+  /** The account: whose it is, the last revision seen, when it changed here without being saved there, and the other copy when two devices changed it. */
+  owner?: string; rev?: number; dirty?: number; far?: boolean; clash?: Remote; cloud?: string;
 };
-type State = { projects: Project[]; loaded: boolean; problem: string };
+type State = { projects: Project[]; loaded: boolean; problem: string; cloud: string }; // cloud: "" without account, "on", or what went wrong
 
-let state: State = { projects: [], loaded: false, problem: "" };
+let state: State = { projects: [], loaded: false, problem: "", cloud: "" };
 const EMPTY = state, listeners = new Set<() => void>();
 const set = (change: Partial<State>) => { state = { ...state, ...change }; listeners.forEach((f) => f()); };
 export const useProjects = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => state, () => EMPTY);
 export const getProject = (id: string) => state.projects.find((p) => p.id === id);
+export const listProjects = () => state.projects;
 export const getDemo = () => state.projects.find((p) => p.demo);
 
 function open(): Promise<IDBDatabase> {
@@ -67,17 +71,26 @@ export const bootProjects = () => (booting ??= (async () => {
   catch { set({ loaded: true, problem: "Este navegador no permite guardar proyectos. Descarga el archivo JSON antes de cerrar." }); }
 })());
 
+/** sync.ts listens here; without it the projects live only in this browser. */
+export const hooks = { changed: (_id: string) => {}, owner: () => null as string | null, dropped: async (_p: Project) => {}, forget: async (id: string) => { await store("readwrite", (s) => s.delete(id)); set({ projects: state.projects.filter((p) => p.id !== id) }); } };
+export const kept = () => store<Project[]>("readonly", (s) => s.getAll()).catch(() => [] as Project[]);
+export const show = (list: Project[]) => set({ projects: [...list].sort((a, b) => b.updated - a.updated) });
+export const showCloud = (cloud: string) => set({ cloud });
+
 function put(p: Project, keep = true) {
   set({ projects: [p, ...state.projects.filter((x) => x.id !== p.id)].sort((a, b) => b.updated - a.updated) });
   if (!keep) return;
   const { live, ...rest } = p; void live;
   store("readwrite", (s) => s.put(rest)).then(() => state.problem && set({ problem: "" }), () => set({ problem: "No se pudo guardar el proyecto en este navegador. Descarga el archivo JSON." }));
 }
-const change = (id: string, c: Partial<Project>, keep = true) => { const p = getProject(id); if (p) put({ ...p, ...c }, keep); };
+export { put as putProject };
+/** A change the person made: the account must hear of it. */
+const edit = (id: string, c: Partial<Project>) => { const p = getProject(id); if (!p) return; put({ ...p, ...c, ...(p.owner && { dirty: Math.max(Date.now(), (p.dirty ?? 0) + 1) }) }); hooks.changed(id); };
+export const change = (id: string, c: Partial<Project>, keep = true) => { const p = getProject(id); if (p) put({ ...p, ...c }, keep); };
 
 export function createProject(spec: Spec, origins: Record<string, Origin>, text: string, demo = false): string {
   const id = crypto.randomUUID(), now = Date.now();
-  put({ id, name: spec.name, text, demo, created: now, updated: now, spec, origins, version: 0, versions: [], result: null, progress: {}, files: [] });
+  put({ id, name: spec.name, text, demo, created: now, updated: now, spec, origins, version: 0, versions: [], result: null, progress: {}, files: [], ...(!demo && hooks.owner() && { owner: hooks.owner()! }) });
   return id;
 }
 
@@ -87,11 +100,8 @@ export function difference(a: Spec, b: Spec, labels: Record<string, string>): st
   return keys.map((k) => (k === "prices" ? "Precios" : labels[k] ?? k)).join(", ");
 }
 
-/** Runs the project on the server and keeps the result as a new version. The tasks arrive one by one. */
-export async function runProject(id: string, next?: { spec: Spec; origins: Record<string, Origin>; note?: string }): Promise<boolean> {
-  const p = getProject(id);
-  if (!p || p.live) return false;
-  const spec = next?.spec ?? p.spec, origins = next?.origins ?? p.origins, version = Math.max(0, ...p.versions.map((v) => v.n)) + 1;
+/** Calculates on the server. The tasks arrive one by one and show while they run. */
+async function calculate(id: string, spec: Spec, origins: Record<string, Origin>, version: number): Promise<Result | null> {
   const known = Object.fromEntries(Object.entries(origins).filter(([, v]) => v !== "falta"));
   let tasks: Task[] = [], handoffs: Handoff[] = [], result: Result | null = null, error = "";
   change(id, { live: { tasks, handoffs }, error: undefined }, false);
@@ -104,16 +114,36 @@ export async function runProject(id: string, next?: { spec: Spec; origins: Recor
     }
     if (!result && !error) error = "La conexión se cortó antes de terminar. Vuelve a calcular.";
   } catch (e) { error = e instanceof ApiError ? e.message : "No se pudo calcular el proyecto. Inténtalo de nuevo."; }
-  if (!result) { change(id, { live: undefined, error }); return false; }
+  if (!result) change(id, { live: undefined, error });
+  return result;
+}
+
+/** Runs the project on the server and keeps the result as a new version. */
+export async function runProject(id: string, next?: { spec: Spec; origins: Record<string, Origin>; note?: string }): Promise<boolean> {
+  const p = getProject(id);
+  if (!p || p.live) return false;
+  if (!next && !p.result && p.versions.length) return recalculate(id);
+  const spec = next?.spec ?? p.spec, origins = next?.origins ?? p.origins, version = Math.max(0, ...p.versions.map((v) => v.n)) + 1;
+  const result = await calculate(id, spec, origins, version);
+  if (!result) return false;
   const now = Date.now(), v: Version = { n: version, at: now, note: next?.note ?? (version === 1 ? "Primer cálculo" : "Nuevo cálculo"), spec: result.spec, origins, summary: result.summary };
   const acts = new Set(result.schedule.activities.map((a) => a.id)), now_ = getProject(id);
   if (!now_) return false; // deleted while it was calculated
-  change(id, { live: undefined, error: undefined, name: result.spec.name, spec: result.spec, origins, version, versions: [...now_.versions, v].slice(-40), result, updated: now, progress: Object.fromEntries(Object.entries(now_.progress).filter(([k]) => acts.has(k))) });
+  edit(id, { live: undefined, error: undefined, name: result.spec.name, spec: result.spec, origins, version, versions: [...now_.versions, v].slice(-40), result, updated: now, progress: Object.fromEntries(Object.entries(now_.progress).filter(([k]) => acts.has(k))) });
   return true;
 }
 
-export const setProgress = (id: string, activity: string, pct: number) => { const p = getProject(id); if (p) change(id, { progress: { ...p.progress, [activity]: Math.min(100, Math.max(0, Math.round(pct))) }, updated: Date.now() }); };
-export async function dropProject(id: string) { await store("readwrite", (s) => s.delete(id)); set({ projects: state.projects.filter((p) => p.id !== id) }); }
+/** The figures of a project that came from the account without them. It is the same version: nothing new is written. */
+export async function recalculate(id: string): Promise<boolean> {
+  const p = getProject(id);
+  if (!p || p.live) return false;
+  const result = await calculate(id, p.spec, p.origins, p.version);
+  if (result) change(id, { live: undefined, error: undefined, result });
+  return !!result;
+}
+
+export const setProgress = (id: string, activity: string, pct: number) => { const p = getProject(id); if (p) edit(id, { progress: { ...p.progress, [activity]: Math.min(100, Math.max(0, Math.round(pct))) }, updated: Date.now() }); };
+export async function dropProject(id: string) { const p = getProject(id); if (p) await hooks.dropped(p); await hooks.forget(id); }
 
 /** Physical progress: each activity weighs what its work costs. */
 export function advance(p: Project): { done: number; planned: number | null; earned: number; weights: Record<string, number> } {

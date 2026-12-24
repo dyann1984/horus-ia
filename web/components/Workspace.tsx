@@ -7,8 +7,10 @@ import type { Agent, Seal } from "@/lib/api";
 import { t } from "@/i18n/core";
 import { save, when } from "@/lib/format";
 import { advance, day, deliver, difference, dropProject, mxn, qty, runProject, setProgress, useProjects, type Origin, type Project, type Result, type Spec } from "@/lib/projects";
+import { openFar } from "@/lib/sync";
 import { useApi } from "@/lib/useApi";
 import { Problem, Sealed, Waiting } from "./Bits";
+import { Clash, Cloud, Moved } from "./Cloud";
 import { Icon } from "./Icon";
 import { Iso } from "./Iso";
 import { PriceTable, ProjectForm, useOptions } from "./ProjectForm";
@@ -198,21 +200,23 @@ function EditTab({ p, done }: { p: Project; done: () => void }) {
 
 export function Workspace({ id }: { id: string }) {
   const { projects, loaded, problem } = useProjects(), router = useRouter(), p = projects.find((x) => x.id === id), agents = useApi<{ agents: Agent[] }>("agents").data?.agents, { options } = useOptions();
-  const [tab, setTab] = useState<Tab>("resumen"), [asking, setAsking] = useState(false);
+  const [tab, setTab] = useState<Tab>("resumen"), [asking, setAsking] = useState(false), [trouble, setTrouble] = useState("");
   useEffect(() => { const read = () => { const h = location.hash.slice(1) as Tab; if (TABS.some(([k]) => k === h)) setTab(h); }; read(); window.addEventListener("hashchange", read); return () => window.removeEventListener("hashchange", read); }, []);
   const go = (t: Tab) => { setTab(t); history.replaceState(null, "", `#${t}`); document.getElementById("tabs")?.scrollIntoView({ block: "nearest" }); };
+  const far = p?.far && !p.live;
+  useEffect(() => { if (far) void openFar(id); }, [far, id]);
   if (!loaded) return <div className="page"><h1>Proyecto</h1><Waiting>Abriendo el proyecto…</Waiting></div>;
   if (!p) return <div className="page"><h1>Proyecto no encontrado</h1><p className="mt-3 max-w-[60ch] text-ash">Los proyectos se guardan en el navegador donde se crearon. Si tienes su archivo JSON, ábrelo desde <Link href="/projects" className="underline">Proyectos</Link>.</p></div>;
   const r = p.result;
-  if (!r) return <div className="page"><h1>{p.name}</h1>{p.live && options ? <div className="mt-6"><ProjectNet defs={options.tasks} tasks={p.live.tasks} handoffs={p.live.handoffs} calcs={[]} agents={agents} /></div> : <div className="mt-6"><Problem retry={() => void runProject(id)}>{p.error ?? "Este proyecto todavía no se ha calculado."}</Problem></div>}</div>;
+  if (!r) return <div className="page"><h1>{p.name}</h1>{p.live && options ? <div className="mt-6"><ProjectNet defs={options.tasks} tasks={p.live.tasks} handoffs={p.live.handoffs} calcs={[]} agents={agents} /></div> : <div className="mt-6"><Problem retry={() => void (p.far ? openFar(id) : runProject(id))}>{p.error ?? (p.far ? "Trayendo el proyecto de tu cuenta…" : "Este proyecto todavía no se ha calculado.")}</Problem></div>}</div>;
   const s = r.summary, a = advance(p);
   return (
     <div className="page !pt-0">
       <header className="-mx-[1.15rem] border-b border-seam px-[1.15rem] pb-5 pt-6 lg:-mx-[2.25rem] lg:px-[2.25rem]">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0"><h1 className="[overflow-wrap:anywhere]">{p.name}</h1><p className="mt-1.5 text-ash">{r.spec.place || "Ubicación por definir"}. Anteproyecto sin validez para construir. Versión {p.version}, {when(p.versions.at(-1)!.at / 1000)}</p></div>
+          <div className="min-w-0"><h1 className="[overflow-wrap:anywhere]">{p.name}</h1><p className="mt-1.5 text-ash">{r.spec.place || "Ubicación por definir"}. Anteproyecto sin validez para construir. Versión {p.version}, {when(p.versions.at(-1)!.at / 1000)}</p><Cloud p={p} /></div>
           <div className="flex flex-wrap gap-2"><button className="btn btn-small" onClick={() => go("editar")}>Editar</button><button className="btn btn-small" onClick={() => go("entregables")}>Descargar</button>
-            {asking ? <><button className="btn btn-small !border-fail text-fail" onClick={() => void dropProject(id).then(() => router.push("/projects"))}>Borrar proyecto</button><button className="btn btn-small" onClick={() => setAsking(false)}>Cancelar</button></> : <button className="btn btn-small" onClick={() => setAsking(true)} aria-label="Borrar"><Icon name="trash" className="size-4" /></button>}</div>
+            {asking ? <><button className="btn btn-small !border-fail text-fail" onClick={() => void dropProject(id).then(() => router.push("/projects"), (e: Error) => { setAsking(false); setTrouble(e.message); })}>Borrar proyecto</button><button className="btn btn-small" onClick={() => setAsking(false)}>Cancelar</button></> : <button className="btn btn-small" onClick={() => setAsking(true)} aria-label="Borrar"><Icon name="trash" className="size-4" /></button>}</div>
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-px border border-seam bg-seam sm:grid-cols-3 xl:grid-cols-6">{[["Costo sin IVA", mxn(s.total)], ["Por m²", mxn(s.per_m2)], ["Duración", `${s.days} días`], ["Avance real", `${(a.done * 100).toFixed(0)} %`], ["Comprobaciones", `${s.passed} de ${s.checks}`], ["Alertas", String(r.alerts.length)]].map(([k, v]) => <div key={k} className="bg-slab px-4 py-3"><dt className="text-[0.92rem] text-ash">{k}</dt><dd className="figure text-xl">{v}</dd></div>)}</dl>
       </header>
@@ -220,7 +224,9 @@ export function Workspace({ id }: { id: string }) {
         <div className="flex">{TABS.map(([k, name]) => <button key={k} role="tab" id={`t-${k}`} aria-selected={tab === k} aria-controls="tabpanel" tabIndex={tab === k ? 0 : -1} onClick={() => go(k)} onKeyDown={(e) => { const i = TABS.findIndex(([q]) => q === tab), n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -1; if (n >= 0 && n < TABS.length) { go(TABS[n][0]); document.getElementById(`t-${TABS[n][0]}`)?.focus(); } }}
           className={`min-h-12 whitespace-nowrap border-b-[3px] px-3.5 ${tab === k ? "border-gold-mark font-semibold" : "border-transparent text-ash hover:text-platinum"}`}>{name}</button>)}</div>
       </div>
-      {problem && <div className="mb-5"><Problem>{problem}</Problem></div>}
+      {(problem || trouble) && <div className="mb-5"><Problem>{problem || trouble}</Problem></div>}
+      <Clash p={p} />
+      <Moved p={p} />
       {p.error && tab !== "editar" && <div className="mb-5"><Problem>{p.error}</Problem></div>}
       <div role="tabpanel" id="tabpanel" aria-labelledby={`t-${tab}`}>
         {tab === "resumen" && <Overview p={p} r={r} go={go} />}

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { api, stream, type Answer, type CalcResult, type Doc, type Step } from "./api";
 import { titleOf } from "./format";
+import { leaveProjects, syncProjects } from "./sync";
 
 export type Turn = { who: "user" | "horus"; text: string; at: number; files?: string[]; steps: Step[]; answer?: Answer; error?: string; live?: boolean };
 export type Talk = { id: string; title: string; space: string; specialists: string[]; updated: number; turns: Turn[]; owner?: string; remote?: boolean };
@@ -41,6 +42,7 @@ export async function boot() {
   const mine = ((await store<Talk[]>("readonly", (s) => s.getAll())) ?? []).map(settle);
   const have = new Set(state.talks.map((t) => t.id));
   set({ talks: [...state.talks, ...mine.filter((t) => !have.has(t.id))].sort((a, b) => b.updated - a.updated) });
+  window.addEventListener("online", () => void account()); // also when the page opened without a connection
   await account();
 }
 
@@ -49,6 +51,7 @@ export async function account() {
   try {
     const a = await api<{ configured: boolean; user: { email: string } | null }>("account");
     set({ accounts: a.configured, user: a.user?.email ?? null });
+    void syncProjects(a.user?.email ?? null);
     if (!a.user) return;
     const { conversations } = await api<{ conversations: { id: string; title: string; space: string; updated: number }[] }>("conversations");
     const here = new Map(state.talks.map((t) => [t.id, t]));
@@ -60,6 +63,7 @@ export async function account() {
 }
 
 export async function leave() {
+  await leaveProjects();
   await api("account", undefined, undefined, "DELETE");
   for (const t of state.talks) if (t.owner) void store("readwrite", (s) => s.delete(t.id)); // a shared computer keeps nothing
   const talks = state.talks.filter((t) => !t.owner);

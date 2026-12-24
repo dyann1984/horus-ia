@@ -175,3 +175,41 @@ async def take_message(token: str) -> bool:
     """Counts one model message of this person today. False when the daily allowance is used up."""
     status, data = await _call("POST", "/rest/v1/rpc/take_message", token, {"allowed": config.MEMBER_CHAT_PER_DAY})
     return _ok(status, data) is True
+
+
+# ---------------------------------------------------------------- projects (deploy/supabase-v9.sql). Never a result: only what is needed to calculate it
+def _project_ok(status: int, data):
+    if status == 404 and str((data or {}).get("code", "")).startswith("PGRST2"):  # the table or the function is not there yet
+        raise AccountError("Los proyectos en la cuenta todavía no están activos en este servidor.", 503)
+    if status == 401:
+        raise AccountError("Tu sesión caducó. Entra de nuevo.", 401)
+    if status >= 400 and "project limit" in str((data or {}).get("message", "")):
+        raise AccountError("Tu cuenta ya tiene 60 proyectos. Borra alguno para guardar otro.", 409)
+    if status >= 400:
+        raise AccountError("No se pudo guardar o leer el proyecto.", 502 if status >= 500 else 400)
+    return data
+
+
+async def projects(token: str) -> list:
+    return _project_ok(*await _call("GET", "/rest/v1/projects?select=id,name,version,rev,updated&order=updated.desc&limit=100", token)) or []
+
+
+async def project(token: str, pid: str) -> dict | None:
+    rows = _project_ok(*await _call("GET", f"/rest/v1/projects?id=eq.{_id(pid)}&select=id,name,version,rev,updated,body,versions:project_versions(n,at,note,body)&versions.order=n.asc", token))
+    return rows[0] if rows else None
+
+
+async def project_known(token: str, pid: str) -> set[int]:
+    """The versions already kept, so that only the new ones are calculated and sent."""
+    rows = _project_ok(*await _call("GET", f"/rest/v1/project_versions?project_id=eq.{_id(pid)}&select=n", token)) or []
+    return {r["n"] for r in rows}
+
+
+async def project_save(token: str, pid: str, base: int, name: str, version: int, updated: int, body: dict, versions: list) -> int:
+    """The new revision, or 0 when another change was saved first."""
+    row = {"p_id": _id(pid), "p_base": base, "p_name": name[:120], "p_version": version, "p_updated": updated, "p_body": body, "p_versions": versions}
+    return int(_project_ok(*await _call("POST", "/rest/v1/rpc/save_project", token, row)) or 0)
+
+
+async def project_remove(token: str, pid: str) -> None:
+    _project_ok(*await _call("DELETE", f"/rest/v1/projects?id=eq.{_id(pid)}", token))

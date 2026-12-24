@@ -332,6 +332,27 @@ class ProjectFile(ProjectRequest):
     progress: dict[str, float] = Field(default_factory=dict, max_length=40)
 
 
+class KeptVersion(Strict):
+    n: int = Field(ge=1, le=9999)
+    at: int = Field(ge=0, le=10 ** 14)
+    note: str = Field("", max_length=160)
+    spec: ProjectSpec
+    origins: Origins = Field(default_factory=dict, max_length=40)
+
+
+class KeptProject(Strict):
+    """Un proyecto para la cuenta. Sin resultados: se vuelven a calcular al abrirlo."""
+    base: int = Field(ge=0, description="revisión que este dispositivo había visto; 0 si es nuevo")
+    version: int = Field(ge=1, le=9999)
+    created: int = Field(ge=0, le=10 ** 14)
+    updated: int = Field(ge=0, le=10 ** 14)
+    text: str = Field("", max_length=config.MAX_PROMPT)
+    spec: ProjectSpec
+    origins: Origins = Field(default_factory=dict, max_length=40)
+    progress: dict[str, float] = Field(default_factory=dict, max_length=40)
+    versions: list[KeptVersion] = Field(min_length=1, max_length=40)
+
+
 # ---------------------------------------------------------------- helpers
 def client_of(request: Request) -> str:
     ip = request.client.host if request.client else "?"
@@ -907,6 +928,51 @@ async def conversation_save(cid: str, body: Stored, request: Request, horus_at: 
 @app.delete("/api/conversations/{cid}", tags=["cuentas"])
 async def conversation_delete(cid: str, horus_at: str | None = Cookie(None)):
     await accounts.remove(signed(horus_at), cid)
+    return {"deleted": True}
+
+
+# ---------------------------------------------------------------- projects in the account
+def kept_versions(versions: list[KeptVersion], known: set[int]) -> list:
+    """The versions the account does not have yet, each with the summary the engine gives now: a figure that came from a browser is never kept."""
+    out = []
+    for v in versions:
+        if v.n not in known:
+            spec = v.spec.model_dump()
+            out.append({"n": v.n, "at": v.at, "note": v.note, "body": {"spec": spec, "origins": v.origins, "summary": projects.execute(spec, v.origins)["summary"]}})
+    return out
+
+
+@app.get("/api/account/projects", tags=["cuentas"])
+async def account_projects(horus_at: str | None = Cookie(None)):
+    return {"projects": await accounts.projects(signed(horus_at))}
+
+
+@app.get("/api/account/projects/{pid}", tags=["cuentas"])
+async def account_project(pid: str, horus_at: str | None = Cookie(None)):
+    found = await accounts.project(signed(horus_at), pid)
+    if not found:
+        raise HTTPException(404, "No existe ese proyecto en tu cuenta.")
+    return found
+
+
+@app.put("/api/account/projects/{pid}", tags=["cuentas"])
+async def account_project_save(pid: str, body: KeptProject, request: Request, horus_at: str | None = Cookie(None)):
+    """Guarda si nadie guardó otro cambio desde la revisión «base». Si lo hubo, no escribe nada y responde saved: false."""
+    limit(request, "compute", config.COMPUTE_PER_MIN)
+    token = signed(horus_at)
+    no_secrets(body.text)
+    spec = body.spec.model_dump()
+    brief.normal(spec)
+    known = await accounts.project_known(token, pid) if body.base else set()
+    new = await compute(kept_versions, body.versions, known)
+    keep = {"created": body.created, "text": body.text, "spec": spec, "origins": body.origins, "progress": body.progress}
+    rev = await accounts.project_save(token, pid, body.base, spec["name"].strip() or "Vivienda", body.version, body.updated, keep, new)
+    return {"saved": rev > 0, "rev": rev}
+
+
+@app.delete("/api/account/projects/{pid}", tags=["cuentas"])
+async def account_project_delete(pid: str, horus_at: str | None = Cookie(None)):
+    await accounts.project_remove(signed(horus_at), pid)
     return {"deleted": True}
 
 
