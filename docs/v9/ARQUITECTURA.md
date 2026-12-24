@@ -1,6 +1,6 @@
 # HORUS V9 AMON: arquitectura y hoja de ruta
 
-Estado: propuesta. Nada de lo que aquí se describe como V9 está programado todavía. La rama `v9-amon` parte de `v8-stable`, y el programa se sigue anunciando como 8.0.0 hasta que termine la etapa 1.
+Estado (23 de diciembre de 2026): las etapas 1 a 4 están programadas y probadas en la rama `v9-amon`. Falta desplegar y certificar con servicios reales; ver [ESTADO.md](ESTADO.md). Este documento conserva el diseño original.
 
 ## Qué cambia
 

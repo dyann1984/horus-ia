@@ -40,10 +40,19 @@ test("a sentence becomes a project that can be changed, compared, followed and k
 
   // the network only shows what ran
   await tab(page, "Especialistas");
-  await expect(page.getByText(/^12 de 12 tareas/)).toBeVisible();
+  await expect(page.getByText(/^15 de 15 tareas/)).toBeVisible();
   await page.getByRole("button", { name: /^MIDAS: Calcula precios/ }).click();
   await expect(page.getByRole("heading", { name: "MIDAS" })).toBeVisible();
   await expect(page.getByText("Cálculos revisados por AEGIS")).toBeVisible();
+
+  // what V9 adds, from the same run
+  await tab(page, "Modelo y planta");
+  for (const name of ["Fachadas", "Cortes"]) await expect(page.getByRole("img", { name, exact: true })).toBeVisible();
+  await tab(page, "Cálculos");
+  await expect(page.getByRole("img", { name: "Diagrama unifilar" })).toBeVisible();
+  await tab(page, "Presupuesto");
+  await expect(page.getByText(/^La semana de mayor gasto es la \d+/)).toBeVisible();
+  expect(await wide(page)).toBeLessThanOrEqual(0);
 
   // files, checked by the server and compared here by their hash
   await tab(page, "Entregables");

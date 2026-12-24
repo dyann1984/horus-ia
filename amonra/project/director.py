@@ -206,9 +206,9 @@ def _sentence(p: dict) -> str:
     return f"{p['name']}: {money} {days}."
 
 
-def words(state: dict) -> str:
-    """What was done, said by HORUS with the figures of the engine."""
-    lines = [*state["notes"], *[_sentence(p) for p in state["proposals"]]]
+def words(state: dict, brief_: bool = False) -> str:
+    """What was done, said by HORUS with the figures of the engine. Brief: without what the cards of the page already show."""
+    lines = [*state["notes"], *([] if brief_ else [_sentence(p) for p in state["proposals"]])]
     if any(not p["error"] for p in state["proposals"]):
         lines.append("No he cambiado nada: la versión nueva se crea cuando la aceptes.")
     if state["reads"] and not state["proposals"]:
@@ -354,7 +354,7 @@ def _start(spec: dict) -> dict:
 
 def _reply(state: dict, trace: Trace, text: str | None, mode: str, reason: str | None, tokens: int = 0, model: str | None = None) -> dict:
     trace.step("AMON", "answer", "Entrega la respuesta", DONE)
-    return {"text": text or words(state), "mode": mode, "reason": reason, "model": model, "tokens": tokens, "steps": trace.steps, **{k: state[k] for k in ("reads", "proposals", "sources")}}
+    return {"text": text or words(state), "lead": text or words(state, True), "mode": mode, "reason": reason, "model": model, "tokens": tokens, "steps": trace.steps, **{k: state[k] for k in ("reads", "proposals", "sources")}}
 
 
 HELP = ("Puedo cambiar superficie, niveles, recámaras, baños, altura, muros, losa, acabados, cuadrillas, frente del terreno y capacidad del suelo; buscar cómo bajar el costo o el tiempo; "

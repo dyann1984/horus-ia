@@ -42,7 +42,7 @@ function Reply({ x, p }: { x: Said; p: Project }) {
   if (x.error) return <Problem>{x.error}</Problem>;
   return (
     <div className="space-y-4">
-      {x.text && (x.mode === "model" ? <Markdown text={x.text} /> : x.text.split("\n\n").map((line, i) => <p key={i} className="max-w-[70ch]">{line}</p>))}
+      {x.text && (x.mode === "model" ? <Markdown text={x.text} /> : (x.lead ?? x.text).split("\n\n").map((line, i) => <p key={i} className="max-w-[70ch]">{line}</p>))}
       {!!x.proposals?.length && <div className="grid gap-4 xl:grid-cols-2">{x.proposals.map((c, i) => <Card key={i} c={c} p={p} said={x} />)}</div>}
       {x.reads?.map((r) => <section key={r.part + r.rows.length} className="panel p-4 sm:p-5"><h3 className="mb-2">{r.title}</h3><dl className="divide-y divide-seam">{r.rows.map(([k, v], i) => <div key={i} className="flex flex-wrap justify-between gap-x-6 py-2"><dt>{k}</dt><dd className="tabular-nums text-ash">{v}</dd></div>)}</dl></section>)}
       {!!x.sources?.length && <section className="panel p-4 sm:p-5"><h3 className="mb-2">En tus documentos</h3>{x.sources.slice(0, 4).map((h, i) => <blockquote key={i} className="border-t border-seam py-3 [overflow-wrap:anywhere]"><p className="whitespace-pre-wrap" translate="no">{h.text.slice(0, 600)}</p><footer className="mt-1 text-[0.95rem] text-ash">{h.path}, líneas {h.lines}</footer></blockquote>)}</section>}

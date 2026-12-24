@@ -76,6 +76,8 @@ function PlanTab({ r }: { r: Result }) {
   return (
     <div className="space-y-6">
       <section className="panel p-4 sm:p-6"><h2 className="mb-4">Planta arquitectónica</h2><Drawing svg={r.drawings.plan} name={`Planta de ${r.spec.name}`} /></section>
+      {r.drawings.facades && <section className="panel p-4 sm:p-6"><h2 className="mb-4">Fachadas</h2><Drawing svg={r.drawings.facades} name="Fachadas" /></section>}
+      {r.drawings.sections && <section className="panel p-4 sm:p-6"><h2 className="mb-4">Cortes</h2><Drawing svg={r.drawings.sections} name="Cortes" /><p className="mt-3 max-w-[70ch] text-ash">{r.elevations!.note}</p></section>}
       <div className="grid gap-6 xl:grid-cols-2">
         <section className="panel sheet p-4 sm:p-6"><h2 className="mb-2">Modelo estructural</h2><Iso plan={r.plan} footing={r.design.foundation} slab={r.design.slab.thickness_cm / 100} height={430} start={0.9} /></section>
         <section className="panel min-w-0 p-5 sm:p-6"><h2 className="mb-3">Locales</h2><div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Locales"><table className="data"><thead><tr><th scope="col">Local</th><th scope="col" className="num">Nivel</th><th scope="col" className="num">Medida útil (m)</th><th scope="col" className="num">m²</th></tr></thead><tbody>{r.plan.rooms.map((x, i) => <tr key={i}><td>{x.name}</td><td className="num">{x.level}</td><td className="num whitespace-nowrap">{x.net_w.toFixed(2)} × {x.net_d.toFixed(2)}</td><td className="num">{x.area.toFixed(2)}</td></tr>)}</tbody></table></div></section>
@@ -127,6 +129,18 @@ function BudgetTab({ r }: { r: Result }) {
   );
 }
 
+function Cash({ r }: { r: Result }) {
+  const c = r.cashflow;
+  if (!c || !r.drawings.cash) return null; // a project saved by V8 has it once it is calculated again
+  return (
+    <section className="panel min-w-0 p-5 sm:p-6"><h2>Flujo de efectivo</h2>
+      <p className="mb-1 mt-1">{`La semana de mayor gasto es la ${c.peak.n}, con ${mxn(c.peak.amount)}.`} {`La mitad del presupuesto se gasta en las primeras ${c.half} semanas.`}</p><p className="mb-4 max-w-[70ch] text-ash">{c.note}</p>
+      <Drawing svg={r.drawings.cash} name="Flujo de efectivo" />
+      <details className="mt-4"><summary className="min-h-9 cursor-pointer underline">Ver las semanas</summary><div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Flujo de efectivo"><table className="data"><thead><tr><th scope="col" className="num">Semana</th><th scope="col" className="num">Gasto</th><th scope="col" className="num">Acumulado</th><th scope="col" className="num">Avance</th></tr></thead><tbody>{c.weeks.map((w) => <tr key={w.n}><td className="num">{w.n}</td><td className="num">{mxn(w.amount, true)}</td><td className="num">{mxn(w.cumulative, true)}</td><td className="num">{(w.share * 100).toFixed(1)} %</td></tr>)}</tbody></table></div></details>
+    </section>
+  );
+}
+
 function ScheduleTab({ p, r }: { p: Project; r: Result }) {
   const s = r.schedule, a = advance(p), weeks = Math.ceil(s.days / s.week), step = weeks > 40 ? 4 : 2;
   return (
@@ -149,12 +163,12 @@ function ScheduleTab({ p, r }: { p: Project; r: Result }) {
   );
 }
 
-const FORMATS: [string, string, string, string][] = [["pdf", "PDF", "Memoria de cálculo", "Requisitos, plano, estructura, presupuesto, programa, comprobaciones y registro de cálculos."], ["docx", "DOCX", "Expediente técnico", "El mismo contenido en Word, para completarlo y firmarlo."], ["xlsx", "XLSX", "Presupuesto con fórmulas", "Cambias un precio y se recalculan las matrices y el total."], ["csv", "CSV", "Cantidades y precios", "Una fila por concepto."], ["svg", "SVG", "Planta arquitectónica", "Con cotas y cajetín."], ["gantt", "SVG", "Programa de obra", "Barras con ruta crítica y holguras."], ["dxf", "DXF", "Planta para CAD", "Muros, vanos, textos y cotas por capas, en metros."], ["json", "JSON", "Datos completos", "Respaldo del proyecto. Se vuelve a abrir desde Proyectos."], ["zip", "ZIP", "Paquete completo", "Los ocho archivos anteriores y un manifiesto con sus huellas SHA-256."]];
+const FORMATS: [string, string, string, string][] = [["pdf", "PDF", "Memoria de cálculo", "Requisitos, plano, estructura, presupuesto, programa, comprobaciones y registro de cálculos."], ["docx", "DOCX", "Expediente técnico", "El mismo contenido en Word, para completarlo y firmarlo."], ["xlsx", "XLSX", "Presupuesto con fórmulas", "Cambias un precio y se recalculan las matrices y el total."], ["csv", "CSV", "Cantidades y precios", "Una fila por concepto."], ["svg", "SVG", "Planta arquitectónica", "Con cotas y cajetín."], ["gantt", "SVG", "Programa de obra", "Barras con ruta crítica y holguras."], ["dxf", "DXF", "Planta para CAD", "Muros, vanos, textos y cotas por capas, en metros."], ["facades", "SVG", "Fachadas", "Cuatro fachadas con cotas y cajetín."], ["sections", "SVG", "Cortes", "Corte longitudinal y transversal, con cimentación."], ["elevations_dxf", "DXF", "Fachadas y cortes para CAD", "Los seis dibujos por capas, a escala real y en metros."], ["single_line", "SVG", "Diagrama unifilar", "De la acometida a cada circuito, con conductor y protección."], ["single_line_dxf", "DXF", "Unifilar para CAD", "El mismo diagrama para editarlo."], ["cashflow", "CSV", "Flujo de efectivo", "Gasto y acumulado por semana, con sus actividades."], ["cash_curve", "SVG", "Curva de gasto", "Barras por semana y línea de acumulado."], ["json", "JSON", "Datos completos", "Respaldo del proyecto. Se vuelve a abrir desde Proyectos."], ["zip", "ZIP", "Paquete completo", "Los quince archivos anteriores y un manifiesto con sus huellas SHA-256."]];
 
 function FilesTab({ p, r }: { p: Project; r: Result }) {
   const [busy, setBusy] = useState(""), [error, setError] = useState(""), [seal, setSeal] = useState<Seal | null>(null), [version, setVersion] = useState(p.version), [view, setView] = useState("");
   const get = async (f: string, v = version) => { setBusy(f + v); setError(""); setSeal(null); try { setSeal(await deliver(p.id, f, v)); } catch (e) { setError((e as Error).message); } finally { setBusy(""); } };
-  const preview: Record<string, () => string> = { svg: () => r.drawings.plan, gantt: () => r.drawings.gantt, csv: () => [["concepto", "unidad", "cantidad", "precio", "importe"].map(t).join(","), ...r.budget.items.slice(0, 12).map((i) => `"${t(i.text)}",${t(i.unit)},${i.quantity},${i.price},${i.amount}`), "…"].join("\n"), json: () => JSON.stringify({ spec: r.spec, summary: r.summary }, null, 2) };
+  const preview: Record<string, () => string> = { svg: () => r.drawings.plan, gantt: () => r.drawings.gantt, ...(r.drawings.cash && { facades: () => r.drawings.facades!, sections: () => r.drawings.sections!, single_line: () => r.drawings.single_line!, cash_curve: () => r.drawings.cash! }), csv: () => [["concepto", "unidad", "cantidad", "precio", "importe"].map(t).join(","), ...r.budget.items.slice(0, 12).map((i) => `"${t(i.text)}",${t(i.unit)},${i.quantity},${i.price},${i.amount}`), "…"].join("\n"), json: () => JSON.stringify({ spec: r.spec, summary: r.summary }, null, 2) };
   return (
     <div className="space-y-6">
       <section className="panel p-5 sm:p-6">
@@ -164,7 +178,7 @@ function FilesTab({ p, r }: { p: Project; r: Result }) {
         <ul>{FORMATS.map(([f, ext, name, text]) => (
           <li key={f} className="border-t border-seam py-3.5"><div className="grid items-center gap-x-5 gap-y-2 sm:grid-cols-[4rem_minmax(0,1fr)_auto]"><b className="caps text-gold">{ext}</b><span><b className="font-semibold">{name}</b><span className="block text-ash">{text}</span></span>
             <span className="flex gap-2">{f in preview && version === p.version && <button className="btn btn-small" aria-expanded={view === f} onClick={() => setView(view === f ? "" : f)}>{view === f ? "Ocultar" : "Ver"}</button>}<button className="btn btn-small" disabled={!!busy} onClick={() => get(f)}><Icon name="download" className="size-4" />{busy === f + version ? "Preparando…" : "Descargar"}<span className="sr-only"> {name}</span></button></span></div>
-            {view === f && <div className="mt-4">{f === "svg" || f === "gantt" ? <Drawing svg={preview[f]()} name={name} /> : <pre translate="no" className="max-h-96 overflow-auto border border-seam bg-obsidian p-4 text-[0.88rem]" tabIndex={0}>{preview[f]()}</pre>}</div>}</li>
+            {view === f && <div className="mt-4">{preview[f]().startsWith("<svg") ? <Drawing svg={preview[f]()} name={name} /> : <pre translate="no" className="max-h-96 overflow-auto border border-seam bg-obsidian p-4 text-[0.88rem]" tabIndex={0}>{preview[f]()}</pre>}</div>}</li>
         ))}</ul>
       </section>
       <div className="grid gap-6 xl:grid-cols-2">
@@ -233,8 +247,8 @@ export function Workspace({ id }: { id: string }) {
         {tab === "resumen" && <Overview p={p} r={r} go={go} />}
         {tab === "amon" && <Director p={p} />}
         {tab === "plano" && <PlanTab r={r} />}
-        {tab === "calculos" && <CalcTab r={r} />}
-        {tab === "presupuesto" && <BudgetTab r={r} />}
+        {tab === "calculos" && <div className="space-y-6"><CalcTab r={r} />{r.drawings.single_line && <section className="panel p-4 sm:p-6"><h2 className="mb-4">Diagrama unifilar</h2><Drawing svg={r.drawings.single_line} name="Diagrama unifilar" /><p className="mt-3 max-w-[70ch] text-ash">{r.single_line!.note}</p></section>}</div>}
+        {tab === "presupuesto" && <div className="space-y-6"><BudgetTab r={r} /><Cash r={r} /></div>}
         {tab === "programa" && <ScheduleTab p={p} r={r} />}
         {tab === "red" && options && <ProjectNet defs={options.tasks} tasks={p.live?.tasks ?? r.tasks} handoffs={p.live?.handoffs ?? r.handoffs} calcs={p.live ? [] : r.calcs} agents={agents} />}
         {tab === "escenarios" && <ScenarioLab p={p} />}

@@ -295,3 +295,124 @@ def gantt_sheet(sched: dict, title: str, lines: list, version: str) -> Sheet:
         s.text(x + 20, y, text, 10, MUTE)
     s.text(x0 + w - 16, y, f"{sched['days']} días hábiles, seis por semana", 10, INK, "end", True)
     return s
+
+
+# ---------------------------------------------------------------- V9: façades, sections, single-line diagram and cash flow
+LOOK = {"muro": ("#F2F5F8", INK, 1.2), "losa": (MUTE, INK, 1.0), "ventana": ("#DDEFF4", CYAN, 1.1), "puerta": ("#F6E7D8", ORANGE, 1.1), "divisorio": (PALE, MUTE, 0.8), "zapata": (MUTE, INK, 1.0), "contratrabe": (STEEL, INK, 1.0), "enrase": (PALE, INK, 0.8), "firme": (PALE, MUTE, 0.8)}
+
+
+def _shapes(s: Sheet, item: dict, x: float, ground: float, k: float, cut: bool) -> None:
+    """x: where the outer face of the drawing starts; ground: the height of the sheet where z = 0."""
+    start = item["shapes"][0][1]
+    for kind, a, low, b, high in item["shapes"]:
+        fill, color, width = LOOK[kind]
+        if cut and kind == "muro":
+            fill = STEEL
+        s.rect(x + (a - start) * k, ground - high * k, (b - a) * k, (high - low) * k, fill, color, width)
+        if kind == "ventana" and not cut:
+            mid = x + ((a + b) / 2 - start) * k
+            s.line(mid, ground - high * k, mid, ground - low * k, CYAN, 0.8)
+    s.line(x - 26, ground, x + item["width"] * k + 26, ground, INK, 2)
+
+
+def facades_sheet(e: dict, title: str, lines: list, version: str) -> Sheet:
+    s = Sheet()
+    x0, y0, w, h = frame(s, title, lines, version)
+    k = min((w / 2 - 150) / max(f["width"] for f in e["facades"]), (h / 2 - 86) / e["height"])
+    for n, f in enumerate(e["facades"]):
+        x = x0 + (w / 2) * (n % 2 + 0.5) - f["width"] * k / 2 + 10
+        ground = y0 + (h / 2) * (n // 2 + 1) - 54
+        _shapes(s, f, x, ground, k, False)
+        _dim(s, x, ground, x + f["width"] * k, ground, f"{f['width']:.2f} m", 22)
+        _dim(s, x, ground - f["height"] * k, x, ground, f"{f['height']:.2f} m", -30)
+        s.text(x + f["width"] * k / 2, ground + 44, f["title"], 13, STEEL, "middle", True)
+    return s
+
+
+def sections_sheet(e: dict, title: str, lines: list, version: str) -> Sheet:
+    s = Sheet()
+    x0, y0, w, h = frame(s, title, lines, version)
+    deep, wide = e["sections"][0]["depth"], sum(c["width"] for c in e["sections"])
+    k = min((w - 290) / wide, (h - 130) / (e["height"] + deep))
+    gap, ground = (w - wide * k) / 3, y0 + 40 + (h - 110 + (e["height"] - deep) * k) / 2
+    x = x0 + gap
+    for c in e["sections"]:
+        _shapes(s, c, x, ground, k, True)
+        _dim(s, x, ground + deep * k, x + c["width"] * k, ground + deep * k, f"{c['width']:.2f} m", 24)
+        _dim(s, x, ground - c["height"] * k, x, ground, f"{c['height']:.2f} m", -30)
+        _dim(s, x, ground, x, ground + deep * k, f"{deep:.2f}", -30)
+        s.text(x + c["width"] * k / 2, ground + deep * k + 46, c["title"], 13, STEEL, "middle", True)
+        x += c["width"] * k + gap
+    return s
+
+
+def single_line_sheet(d: dict, title: str, lines: list, version: str) -> Sheet:
+    s = Sheet()
+    x0, y0, w, h = frame(s, title, lines, version)
+    m, n = d["main"], len(d["circuits"])
+    mid = x0 + 120
+    for y, name, detail in ((y0 + 70, "Acometida", f"{m['volts']} V"), (y0 + 170, "Medidor", "De la compañía suministradora")):
+        s.rect(mid - 62, y - 24, 124, 48, PAPER, INK, 1.4)
+        s.text(mid, y + 4, name, 12, INK, "middle", True)
+        s.text(mid + 76, y + 4, detail, 10, MUTE)
+    s.line(mid, y0 + 94, mid, y0 + 146, INK, 1.8)
+    s.line(mid, y0 + 194, mid, y0 + 250, INK, 1.8)
+    _breaker(s, mid, y0 + 268, f"{m['breaker']} A", "Interruptor principal")
+    s.line(mid, y0 + 286, mid, y0 + 440, INK, 1.8)
+    s.text(mid + 14, y0 + 340, f"Alimentador de cobre calibre {m['awg']}", 11, INK, bold=True)
+    s.text(mid + 14, y0 + 356, f"{m['length_m']:g} m, {m['amps']:.1f} A demandados", 10, MUTE)
+    s.text(mid + 14, y0 + 371, f"Caída de tensión: {m['drop_pct']:.2f} %", 10, MUTE)
+    bus = x0 + 400
+    row = min(34, (h - 100) / n)
+    top = y0 + 60 + (h - 100 - row * n) / 2
+    s.line(mid, y0 + 440, bus, y0 + 440, INK, 1.8)
+    s.line(bus, top, bus, max(top + row * (n - 1), y0 + 440), INK, 4)
+    s.text(bus, top - 18, "Centro de carga", 12, STEEL, "middle", True)
+    for x, t in ((bus + 150, "Circuito"), (bus + 420, "Carga"), (bus + 520, "Corriente"), (bus + 620, "Conductor")):
+        s.text(x, top - 18, t, 10, MUTE)
+    for i, c in enumerate(d["circuits"]):
+        y = top + i * row
+        s.line(bus, y, bus + 44, y, INK, 1.3)
+        s.rect(bus + 44, y - 8, 34, 16, PAPER, ORANGE, 1.3)
+        s.text(bus + 61, y + 3.5, f"{c['breaker']} A", 9, INK, "middle", True)
+        s.line(bus + 78, y, bus + 136, y, INK, 1.3)
+        s.text(bus + 150, y + 4, f"C{c['n']}", 11, INK, bold=True)
+        s.text(bus + 180, y + 4, c["name"], 11, INK)
+        s.text(bus + 420, y + 4, f"{c['va']:,.0f} VA", 10.5, INK)
+        s.text(bus + 520, y + 4, f"{c['amps']:.1f} A", 10.5, INK)
+        s.text(bus + 620, y + 4, f"Calibre {c['awg']}", 10.5, INK)
+    s.text(x0 + 16, y0 + h - 14, f"Carga instalada {m['installed_va']:,} VA más la bomba. Carga demandada {m['demand_va']:,} VA.", 10, MUTE)
+    return s
+
+
+def _breaker(s: Sheet, x, y, size, name):
+    s.rect(x - 26, y - 18, 52, 36, PAPER, ORANGE, 1.6)
+    s.text(x, y + 4, size, 12, INK, "middle", True)
+    s.text(x + 40, y + 4, name, 11, INK)
+
+
+def cash_sheet(c: dict, title: str, lines: list, version: str) -> Sheet:
+    """Weekly spending as bars and the running total as a line, each with its own scale and its own colour."""
+    s = Sheet()
+    x0, y0, w, h = frame(s, title, lines, version)
+    weeks, left, right, top, low = c["weeks"], x0 + 96, x0 + w - 96, y0 + 66, y0 + h - 58
+    k, high = (right - left) / len(weeks), max(x["amount"] for x in weeks)
+    for i in range(5):
+        y = low - (low - top) * i / 4
+        s.line(left, y, right, y, PALE, 0.8)
+        s.text(left - 8, y + 4, f"${high * i / 4:,.0f}", 9.5, STEEL, "end")
+        s.text(right + 8, y + 4, f"${c['total'] * i / 4:,.0f}", 9.5, ORANGE)
+    before = (left, low)
+    for i, x in enumerate(weeks):
+        a = left + i * k
+        s.rect(a + k * 0.14, low - (low - top) * x["amount"] / high, k * 0.72, (low - top) * x["amount"] / high, STEEL)
+        now = (a + k, low - (low - top) * x["cumulative"] / c["total"])
+        s.line(*before, *now, ORANGE, 2.4)
+        before = now
+        if len(weeks) <= 30 or i % 2 == 0:
+            s.text(a + k / 2, low + 16, x["n"], 9.5, MUTE, "middle")
+    s.text((left + right) / 2, low + 36, "Semana de obra", 10, MUTE, "middle")
+    s.text(left - 80, top - 20, "Gasto de la semana, MXN", 10.5, STEEL, bold=True)
+    s.text(right + 80, top - 20, "Gasto acumulado, MXN", 10.5, ORANGE, "end", True)
+    s.text((left + right) / 2, top - 20, f"Total sin IVA: ${c['total']:,.2f}", 12, INK, "middle", True)
+    return s

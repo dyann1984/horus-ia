@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 
 from amonra import i18n, integrity
 from amonra.i18n import tr
-from amonra.project import costs, drawings
+from amonra.project import costs, drawings, schedule
 from amonra.project.run import execute
 from amonra.workbook import Book, Formula
 from anubis import dxfw, drawings as cad, package
@@ -20,7 +20,13 @@ from anubis import dxfw, drawings as cad, package
 FORMATS = {"pdf": ("Memoria de cálculo", "application/pdf"), "docx": ("Expediente técnico", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
            "xlsx": ("Presupuesto con fórmulas", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), "csv": ("Cantidades y precios", "text/csv; charset=utf-8"),
            "svg": ("Planta arquitectónica", "image/svg+xml"), "gantt": ("Programa de obra", "image/svg+xml"), "dxf": ("Planta para CAD", "application/dxf"), "json": ("Datos completos", "application/json"),
+           "facades": ("Fachadas", "image/svg+xml"), "sections": ("Cortes", "image/svg+xml"), "elevations_dxf": ("Fachadas y cortes para CAD", "application/dxf"), "single_line": ("Diagrama unifilar", "image/svg+xml"),
+           "single_line_dxf": ("Unifilar para CAD", "application/dxf"), "cashflow": ("Flujo de efectivo", "text/csv; charset=utf-8"), "cash_curve": ("Curva de gasto", "image/svg+xml"),
            "zip": ("Paquete completo", "application/zip")}
+# format: (which drawing it is, the word in its file name in Spanish and in English)
+DRAWN = {"svg": ("plan", "planta", "plan"), "gantt": ("gantt", "programa", "schedule"), "facades": ("facades", "fachadas", "facades"), "sections": ("sections", "cortes", "sections"), "single_line": ("single_line", "unifilar", "single-line"), "cash_curve": ("cash", "curva-de-gasto", "spending-curve")}
+WORD = {**{k: v[1:] for k, v in DRAWN.items()}, "dxf": ("planta", "plan"), "elevations_dxf": ("fachadas-y-cortes", "facades-and-sections"), "single_line_dxf": ("unifilar", "single-line"), "cashflow": ("flujo-de-efectivo", "cash-flow")}
+EXT = {**{k: "svg" for k in DRAWN}, "elevations_dxf": "dxf", "single_line_dxf": "dxf", "cashflow": "csv"}
 ORIGIN = {"texto": "Tu encargo", "tuyo": "Editado por ti", "supuesto": "Supuesto de HORUS", "falta": "Sin definir"}
 STATE = {"ok": "Correcta", "aviso": "Aviso", "falla": "Falla"}
 GATE = {"PASS": "correcta", "FAIL": "falla", "UNKNOWN": "sin dato", "NOT APPLICABLE": "no aplica"}
@@ -49,7 +55,9 @@ def lines(r: dict) -> list:
 
 def sheets(r: dict, version: int) -> dict:
     name = tr(r["spec"]["name"])
-    return {"plan": drawings.plan_sheet(r["plan"], name, lines(r), tr(f"Versión {version}")), "gantt": drawings.gantt_sheet(r["schedule"], name, lines(r), tr(f"Versión {version}"))}
+    tail = (name, lines(r), tr(f"Versión {version}"))
+    return {"plan": drawings.plan_sheet(r["plan"], *tail), "gantt": drawings.gantt_sheet(r["schedule"], *tail), "facades": drawings.facades_sheet(r["elevations"], *tail), "sections": drawings.sections_sheet(r["elevations"], *tail),
+            "single_line": drawings.single_line_sheet(r["single_line"], *tail), "cash": drawings.cash_sheet(r["cashflow"], *tail)}
 
 
 def blocks(r: dict, full: bool) -> list:
@@ -63,6 +71,7 @@ def blocks(r: dict, full: bool) -> list:
     out += [("h1", "Requisitos y su origen"), ("table", [["Requisito", "Valor", "Origen"], *[[n["label"], _num(n["value"]) + (f" {n['unit']}" if n["unit"] and n["value"] is not None else ""), ORIGIN[n["origin"]]] for n in r["requirements"]]], [2, 2.2, 1.5]),
             ("h1", "Anteproyecto"), ("drawing", "plan"),
             ("table", [["Local", "Nivel", "Ancho útil (m)", "Fondo útil (m)", "Superficie (m²)"], *[[x["name"], str(x["level"]), f"{x['net_w']:.2f}", f"{x['net_d']:.2f}", f"{x['area']:.2f}"] for x in r["plan"]["rooms"]]], [2.2, 0.7, 1.2, 1.2, 1.3]),
+            ("h1", "Fachadas y cortes"), ("p", r["elevations"]["note"]), ("drawing", "facades"), ("drawing", "sections"),
             ("h1", "Estructura"), ("p", f"Claro crítico de {d['slab']['span']:.2f} m. Losa de {d['slab']['thickness_cm']:g} cm con peso propio de {d['slab']['own_kpa']:g} kPa."),
             ("table", [["Losa", "Muerta (kPa)", "Viva (kPa)", "Última (kPa)", "Mu (kN·m/m)", "Vu (kN/m)"], *[[x["kind"].capitalize(), f"{x['dead']:.2f}", f"{x['live']:.2f}", f"{x['wu']:.2f}", f"{x['Mu']:.2f}", f"{x['Vu']:.2f}"] for x in d["slab"]["levels"]]], [1.2, 1, 1, 1, 1.1, 1])]
     if s["roof"] == "maciza":
@@ -78,7 +87,10 @@ def blocks(r: dict, full: bool) -> list:
             ("h1", "Materiales"), ("table", [["Material", "Unidad", "Cantidad", "Precio", "Origen del precio"], *[[i["name"], i["unit"], f"{i['quantity']:,.2f}", mxn(i["price"]), i["source"] + (f" ({i['date']})" if i["date"] else "")] for i in r["supplies"]]], [2, 0.9, 0.9, 0.9, 2.4]),
             ("h1", "Programa de obra"), ("drawing", "gantt"),
             ("table", [["Actividad", "Días", "Inicia", "Termina", "Holgura", "Crítica"], *[[a["name"], str(a["days"]), a.get("date_start") or f"día {a['start'] + 1}", a.get("date_end") or f"día {a['end']}", str(a["slack"]), "Sí" if a["critical"] else "No"] for a in t["activities"]]], [2.6, 0.6, 1, 1, 0.8, 0.8]),
-            ("h1", "Validación"), ("table", [["Comprobación", "Resultado", "Detalle", "Por"], *[[c["title"], STATE[c["state"]], c["detail"], c["by"]] for c in r["checks"]]], [1.7, 0.8, 3, 1]),
+            ("h1", "Flujo de efectivo"), ("p", r["cashflow"]["note"]), ("drawing", "cash"),
+            ("table", [["Semana", "Días", "Gasto (MXN)", "Acumulado (MXN)", "Avance"], *[[str(x["n"]), f"{x['from_day']} a {x['to_day']}", mxn(x["amount"]), mxn(x["cumulative"]), f"{x['share'] * 100:.1f} %"] for x in r["cashflow"]["weeks"]]], [0.7, 1, 1.3, 1.4, 0.8]),
+            ("h1", "Diagrama unifilar"), ("p", r["single_line"]["note"]), ("drawing", "single_line"),
+            ("h1", "Validación"), ("table", [["Comprobación", "Resultado", "Detalle", "Por"], *[[c["title"], STATE[c["state"]], c["detail"], c.get("by", "Segunda ruta")] for c in (*r["checks"], *r["cashflow"]["checks"], *r["single_line"]["checks"], *r["elevations"]["checks"])]], [1.7, 0.8, 3, 1]),
             ("h1", "Trazabilidad"), ("table", [["Tarea", "Especialista", "Herramienta", "Resultado"], *[[x["title"], x["agent"], ", ".join(x["tools"]), x["result"]] for x in r["tasks"]]], [1.7, 1, 1.4, 2.6]),
             ("h1", "Supuestos"), ("list", r["assumptions"])]
     if full:
@@ -302,6 +314,54 @@ def _csv(r: dict) -> bytes:
     return ("\ufeff" + buf.getvalue()).encode()
 
 
+def _cash_csv(r: dict) -> bytes:
+    buf, dates = io.StringIO(), r["spec"]["start"]
+    w = csv.writer(buf, lineterminator="\r\n")
+    w.writerow([tr(h) for h in ("semana", "del_dia", "al_dia", "inicia", "gasto_mxn", "acumulado_mxn", "avance_pct", "actividades")])
+    for x in r["cashflow"]["weeks"]:
+        begins = schedule.workday(dt.date.fromisoformat(dates), x["from_day"] - 1).isoformat() if dates else ""
+        w.writerow([x["n"], x["from_day"], x["to_day"], begins, f"{x['amount']:.2f}", f"{x['cumulative']:.2f}", f"{x['share'] * 100:.2f}", "; ".join(tr(a) for a in x["activities"])])
+    return ("\ufeff" + buf.getvalue()).encode()
+
+
+NOTICE = "ANTEPROYECTO HORUS IA. NO CONSTRUIR SIN REVISION PROFESIONAL"
+LAYER = {"muro": ("MURO", 7), "losa": ("LOSA", 8), "ventana": ("VENTANA", 4), "puerta": ("PUERTA", 30), "divisorio": ("MURO_DIVISORIO", 8), "zapata": ("CIMENTACION", 1), "contratrabe": ("CIMENTACION", 1), "enrase": ("CIMENTACION", 1), "firme": ("FIRME", 9)}
+
+
+def _elevations_dxf(r: dict) -> bytes:
+    """The six drawings side by side, at full size and in metres, with the ground floor at y = 0."""
+    ents, x = [], 0.0
+    word = lambda px, py, size, text: ents.append({"type": "text", "layer": tr("TEXTO"), "insert": [round(px, 4), round(py, 4)], "height": size, "text": drawings_ascii(tr(text))})
+    for item in (*r["elevations"]["facades"], *r["elevations"]["sections"]):
+        start = item["shapes"][0][1]
+        for kind, a, low, b, high in item["shapes"]:
+            a, b = a - start + x, b - start + x
+            ents.append({"type": "polyline", "layer": tr(LAYER[kind][0]), "points": [[a, low], [b, low], [b, high], [a, high]], "closed": True})
+        ents += [{"type": "dimension", "layer": tr("COTA"), "start": [x, 0], "end": [x + item["width"], 0], "offset": -item.get("depth", 0) - 0.8, "text_height": 0.18},
+                 {"type": "dimension", "layer": tr("COTA"), "start": [x, 0], "end": [x, item["height"]], "offset": 0.8, "text_height": 0.18}]
+        word(x, -item.get("depth", 0) - 1.7, 0.25, item["title"])
+        x += item["width"] + 4
+    word(0, -4, 0.25, NOTICE)
+    layers = {tr(k): {"color": c} for k, c in {**dict(LAYER.values()), "COTA": 4, "TEXTO": 7}.items()}
+    return dxfw.write_dxf({"units": "m", "layers": layers, "entities": ents})[0]
+
+
+def _single_line_dxf(r: dict) -> bytes:
+    """The same strokes of the sheet, one unit for each point. A diagram has no scale."""
+    sheet, ents = sheets(r, 1)["single_line"], []
+    for op in sheet.ops:
+        if op[0] == "line":
+            ents.append({"type": "line", "layer": tr("DIAGRAMA"), "start": [op[1], sheet.h - op[2]], "end": [op[3], sheet.h - op[4]]})
+        elif op[0] == "poly":
+            ents.append({"type": "polyline", "layer": tr("DIAGRAMA"), "points": [[a, sheet.h - b] for a, b in op[1]], "closed": True})
+        else:
+            _, px, py, text, size, _, anchor, *_ = op
+            text = drawings_ascii(text)
+            px -= {"start": 0, "middle": 0.5, "end": 1}[anchor] * len(text) * size * 0.55  # R12 text starts at its insertion point
+            ents.append({"type": "text", "layer": tr("TEXTO"), "insert": [round(px, 3), round(sheet.h - py, 3)], "height": round(size * 0.72, 3), "text": text})
+    return dxfw.write_dxf({"units": "mm", "layers": {tr("DIAGRAMA"): {"color": 7}, tr("TEXTO"): {"color": 7}}, "entities": ents})[0]
+
+
 def _dxf(r: dict) -> bytes:
     plan, ents = r["plan"], []
     half = plan["thickness"] / 2
@@ -326,7 +386,7 @@ def _dxf(r: dict) -> bytes:
                 ents.append({"type": "text", "layer": tr("TEXTO"), "insert": [x["x"] + dx + 0.2, x["y"] + x["d"] / 2], "height": 0.15, "text": drawings_ascii(f"{tr(x['name'])} {x['area']:.2f} m2")})
         ents += [{"type": "dimension", "layer": tr("COTA"), "start": [dx, 0], "end": [dx + plan["width"], 0], "offset": -1.0, "text_height": 0.18},
                  {"type": "dimension", "layer": tr("COTA"), "start": [dx, 0], "end": [dx, plan["depth"]], "offset": 1.0, "text_height": 0.18}]
-    ents.append({"type": "text", "layer": tr("TEXTO"), "insert": [0, -2.2], "height": 0.25, "text": tr("ANTEPROYECTO HORUS IA. NO CONSTRUIR SIN REVISION PROFESIONAL")})
+    ents.append({"type": "text", "layer": tr("TEXTO"), "insert": [0, -2.2], "height": 0.25, "text": tr(NOTICE)})
     return dxfw.write_dxf({"units": "m", "layers": {tr(k): {"color": c} for k, c in (("MURO_CARGA", 7), ("MURO_DIVISORIO", 8), ("PUERTA", 30), ("VENTANA", 4), ("COTA", 4), ("TEXTO", 7))}, "entities": ents})[0]
 
 
@@ -348,11 +408,19 @@ def _checks(fmt: str, data: bytes, r: dict) -> list:
     if fmt == "csv":
         rows = list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
         return [integrity.check("Las partidas suman el total", by, abs(sum(float(x[6]) for x in rows[1:-1]) - total) < 0.005 and float(rows[-1][6]) == total, f"{len(rows) - 2} partidas")]
-    if fmt in ("svg", "gantt"):
+    if fmt == "cashflow":
+        rows = list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))[1:]
+        return [integrity.check("Las semanas suman el presupuesto", by, round(sum(float(x[4]) for x in rows), 2) == total and float(rows[-1][5]) == total, f"{len(rows)} semanas")]
+    if fmt in DRAWN:
         root = ElementTree.fromstring(data.decode())  # nosec B314
         words = "".join(root.itertext())
-        need = [tr(x["name"]) for x in r["plan"]["rooms"]] if fmt == "svg" else [tr(a["name"]) for a in r["schedule"]["activities"]]
+        need = {"svg": lambda: [tr(x["name"]) for x in r["plan"]["rooms"]], "gantt": lambda: [tr(a["name"]) for a in r["schedule"]["activities"]], "facades": lambda: [tr(f["title"]) for f in r["elevations"]["facades"]],
+                "sections": lambda: [tr(c["title"]) for c in r["elevations"]["sections"]], "single_line": lambda: [f"C{c['n']}" for c in r["single_line"]["circuits"]], "cash_curve": lambda: [f"${total:,.2f}"]}[fmt]()
         return [integrity.check("El dibujo es XML válido y está completo", by, all(n in words for n in need), f"{len(need)} elementos")]
+    if fmt in ("elevations_dxf", "single_line_dxf"):
+        found = sum((cad.read_dxf(data).get("entities") or {}).values())
+        least = sum(len(x["shapes"]) for x in (*r["elevations"]["facades"], *r["elevations"]["sections"])) if fmt == "elevations_dxf" else 4 * len(r["single_line"]["circuits"])
+        return [integrity.check("El plano se abre como DXF", by, found >= least, f"{found} entidades")]
     if fmt == "dxf":
         got = cad.read_dxf(data)
         return [integrity.check("El plano se abre como DXF", by, sum((got.get("entities") or {}).values()) >= len(r["plan"]["walls"]), f"{sum((got.get('entities') or {}).values())} entidades")]
@@ -374,8 +442,14 @@ def _file(r: dict, origins: dict, fmt: str, version: int, progress: dict | None)
             data = _pdf(r, version)
         elif fmt == "csv":
             data = _csv(r)
-        elif fmt in ("svg", "gantt"):
-            data = sheets(r, version)["plan" if fmt == "svg" else "gantt"].svg(tr(r["spec"]["name"])).encode()
+        elif fmt == "cashflow":
+            data = _cash_csv(r)
+        elif fmt == "elevations_dxf":
+            data = _elevations_dxf(r)
+        elif fmt == "single_line_dxf":
+            data = _single_line_dxf(r)
+        elif fmt in DRAWN:
+            data = sheets(r, version)[DRAWN[fmt][0]].svg(tr(r["spec"]["name"])).encode()
         elif fmt == "dxf":
             data = _dxf(r)
         else:
@@ -385,9 +459,8 @@ def _file(r: dict, origins: dict, fmt: str, version: int, progress: dict | None)
     if bad:
         raise RuntimeError("the file did not pass its own checks: " + "; ".join(f"{c['check']}: {c['detail']}" for c in bad)[:400])
     name = re.sub(r"[^a-z0-9]+", "-", drawings_ascii(tr(r["spec"]["name"])).lower()).strip("-")[:50] or "proyecto"
-    drawing, gantt = ("plan-", "schedule-") if i18n.lang() == "en" else ("planta-", "programa-")
-    kind = {"gantt": gantt, "svg": drawing, "dxf": drawing}.get(fmt, "")
-    return data, checks, f"horus-{name}-{kind}v{version}.{'svg' if fmt == 'gantt' else fmt}"
+    kind = f"{WORD[fmt][i18n.lang() == 'en']}-" if fmt in WORD else ""
+    return data, checks, f"horus-{name}-{kind}v{version}.{EXT.get(fmt, fmt)}"
 
 
 def _zip(r: dict, origins: dict, version: int, progress: dict | None) -> tuple[bytes, list]:

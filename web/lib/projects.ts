@@ -29,7 +29,9 @@ export type Result = {
   schedule: { activities: Activity[]; days: number; weeks: number; months: number; week: number };
   budget: { items: Item[]; chapters: { name: string; amount: number; share: number }[]; total: number; per_m2: number };
   supplies: { key: string; name: string; unit: string; quantity: number; price: number; amount: number; basis: string; source: string; url: string; date: string }[];
-  prices: Record<string, Price>; assumptions: string[]; disclaimer: string; ms: number; drawings: { plan: string; gantt: string };
+  prices: Record<string, Price>; assumptions: string[]; disclaimer: string; ms: number; drawings: { plan: string; gantt: string; facades?: string; sections?: string; single_line?: string; cash?: string };
+  /** V9. A result kept by V8 does not have them. */
+  cashflow?: { weeks: { n: number; amount: number; cumulative: number; share: number }[]; total: number; peak: { n: number; amount: number }; half: number; note: string }; single_line?: { note: string }; elevations?: { note: string };
 };
 export type Version = { n: number; at: number; note: string; spec: Spec; origins: Record<string, Origin>; summary: Summary };
 export type Delivered = { format: string; name: string; version: number; at: number; bytes: number; sha256: string; passed: number; of: number };
@@ -38,7 +40,7 @@ export type Proposal = {
   new_alerts: { level: "alta" | "media" | "baja"; title: string; detail: string }[]; solved: string[];
 };
 type Outcome = { total: number; days: number; passed: number; checks: number };
-export type Said = { who: "user" | "amon"; text: string; at: number; version: number; mode?: "model" | "deterministic"; reason?: string | null; model?: string | null; error?: string; steps?: Step[]; reads?: { part: string; title: string; rows: [string, string][] }[]; proposals?: Proposal[]; sources?: Hit[]; taken?: number };
+export type Said = { who: "user" | "amon"; text: string; lead?: string; at: number; version: number; mode?: "model" | "deterministic"; reason?: string | null; model?: string | null; error?: string; steps?: Step[]; reads?: { part: string; title: string; rows: [string, string][] }[]; proposals?: Proposal[]; sources?: Hit[]; taken?: number };
 export type Project = {
   id: string; name: string; text: string; demo?: boolean; created: number; updated: number; spec: Spec; origins: Record<string, Origin>; version: number; versions: Version[]; result: Result | null; progress: Record<string, number>; files: Delivered[];
   /** What was said to AMON. It stays in this browser. */
@@ -201,7 +203,7 @@ export async function deliver(id: string, format: string, version: number): Prom
   const p = getProject(id)!, v = p.versions.find((x) => x.n === version) ?? { spec: p.spec, origins: p.origins, n: p.version };
   const known = Object.fromEntries(Object.entries(v.origins).filter(([, x]) => x !== "falta"));
   const { blob, seal, name } = await download("project/file", { spec: v.spec, origins: known, format, version: v.n, progress: p.progress });
-  const file = name ?? `horus-proyecto-v${v.n}.${format === "gantt" ? "svg" : format}`;
+  const file = name ?? `horus-proyecto-v${v.n}.${format}`;
   save(file, blob);
   if (seal) change(id, { files: [{ format, name: file, version: v.n, at: Date.now(), bytes: blob.size, sha256: seal.sha256, passed: seal.passed, of: seal.of }, ...getProject(id)!.files].slice(0, 60) });
   return seal;

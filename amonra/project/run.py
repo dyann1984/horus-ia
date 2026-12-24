@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 import time
 
-from amonra.project import costs, layout, prices, schedule
+from amonra.project import cashflow, costs, elevations, layout, prices, schedule, singleline
 from amonra.project.brief import CHOICES, FIELDS, normal
 from ptah.oracle import Engine
 
@@ -25,6 +25,10 @@ TASKS = {
     "programa": ("HORUS CORE", "Programa la obra por ruta crítica", ["cantidades"], ["Ruta crítica (CPM)"]),
     "presupuesto": ("MIDAS", "Calcula precios unitarios y presupuesto", ["cantidades", "programa"], ["apu_matrix"]),
     "validacion": ("AEGIS", "Comprueba todo por una segunda ruta", ["plano", "losa", "cimentacion", "cantidades", "programa", "presupuesto"], ["Seis puertas de AEGIS", "Segunda ruta de cálculo"]),
+    # V9. They only read what is already calculated: no figure above depends on them
+    "flujo": ("MIDAS", "Reparte el gasto por semana", ["programa", "presupuesto"], ["Flujo de efectivo"]),
+    "unifilar": ("TESLA", "Propone los circuitos y su diagrama", ["electrica"], ["ac_power", "cable_capacity"]),
+    "fachadas": ("DAEDALUS", "Dibuja fachadas y cortes", ["plano", "losa", "cimentacion"], ["Generador de alzados"]),
 }
 # loads (kPa) and factors of the preliminary design
 LIVE = {"entrepiso": 1.9, "azotea": 1.0}
@@ -420,8 +424,32 @@ def _task_validation(run: Run, got: dict):
     return f"{len(checks) - bad - warn} de {len(checks)} comprobaciones correctas" + (f", {warn} avisos" if warn else "") + (f", {bad} fallas" if bad else ""), "warn" if bad or warn else "done"
 
 
+def _said(run: Run, made: dict, text: str):
+    """A module of V9 checks what it made by a second route; a check that fails is an alert of the project."""
+    for c in made["checks"]:
+        if c["state"] != "ok":
+            run.alert("alta", c["title"], c["detail"])
+    return text, "done" if all(c["state"] == "ok" for c in made["checks"]) else "warn"
+
+
+def _task_cash(run: Run, got: dict):
+    flow = got["cashflow"] = cashflow.build(got["budget"], got["schedule"])
+    return _said(run, flow, f"{len(flow['weeks'])} semanas; la de mayor gasto es la {flow['peak']['n']}, con {flow['peak']['amount']:,.2f} MXN")
+
+
+def _task_single_line(run: Run, got: dict):
+    line = got["single_line"] = singleline.build(run, run.spec, got["design"]["electric"])
+    return _said(run, line, f"{len(line['circuits'])} circuitos con interruptor principal de {line['main']['breaker']} A")
+
+
+def _task_elevations(run: Run, got: dict):
+    drawn = got["elevations"] = elevations.build(run.spec, got["plan"], got["design"])
+    return _said(run, drawn, f"{len(drawn['facades'])} fachadas y {len(drawn['sections'])} cortes de {drawn['height']:.2f} m de altura")
+
+
 WORK = {"requisitos": _task_requirements, "plan": _task_order, "plano": _task_plan, "losa": _task_slab, "cimentacion": _task_foundation, "electrica": _task_electric, "hidraulica": _task_water,
-        "envolvente": _task_envelope, "cantidades": _task_quantities, "programa": _task_schedule, "presupuesto": _task_budget, "validacion": _task_validation}
+        "envolvente": _task_envelope, "cantidades": _task_quantities, "programa": _task_schedule, "presupuesto": _task_budget, "validacion": _task_validation,
+        "flujo": _task_cash, "unifilar": _task_single_line, "fachadas": _task_elevations}
 
 
 def order(tasks: dict) -> list:
@@ -450,6 +478,7 @@ def execute(spec: dict, origins: dict | None = None, emit=None) -> dict:
             raise
         run.end(*(said if isinstance(said, tuple) else (said,)))
     return {"spec": spec, "requirements": got["requirements"], "plan": got["plan"], "design": got["design"], "schedule": got["schedule"], "budget": got["budget"], "supplies": got["supplies"], "checks": got["checks"],
+            **{k: got[k] for k in ("cashflow", "single_line", "elevations")},
             "alerts": sorted(run.alerts, key=lambda a: ("alta", "media", "baja").index(a["level"])),
             "tasks": run.tasks, "handoffs": run.handoffs, "calcs": run.calcs, "assumptions": ASSUMPTIONS, "disclaimer": DISCLAIMER, "ms": run.now(),
             "prices": got["prices"], "summary": summary(spec, got["plan"], got["design"], got["budget"], got["schedule"], got["checks"])}

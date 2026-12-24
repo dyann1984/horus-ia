@@ -7,13 +7,13 @@ AREAS = {
     "civil": ("Ingeniería civil", "Suelo, cimentación, hidráulica y movimiento de tierras.", "IMHOTEP", ("bearing_capacity", "elastic_settlement", "consolidation_settlement", "manning", "hazen_williams", "material_quantities"), [
         ("Zapata corrida por capacidad admisible", R, "Proyecto"), ("Capacidad de carga y asentamientos", R, "Calculadoras"), ("Canales y tuberías", R, "Calculadoras"), ("Topografía y movimiento de tierras en 3D", P, "")]),
     "arquitectura": ("Arquitectura", "Planta, locales, vanos y medidas mínimas.", "DAEDALUS", (), [
-        ("Planta de vivienda de uno o dos niveles", R, "Proyecto"), ("Revisión de medidas mínimas", R, "Proyecto"), ("Planta para CAD en DXF", R, "Proyecto"), ("Fachadas, cortes y render", P, ""), ("Otros usos: oficina, bodega o comercio", P, "")]),
+        ("Planta de vivienda de uno o dos niveles", R, "Proyecto"), ("Revisión de medidas mínimas", R, "Proyecto"), ("Planta para CAD en DXF", R, "Proyecto"), ("Fachadas y cortes", R, "Proyecto"), ("Imagen realista", P, ""), ("Otros usos: oficina, bodega o comercio", P, "")]),
     "estructural": ("Ingeniería estructural", "Vigas, armaduras, secciones y losas.", "ATLAS", ("beam", "truss2d", "equilibrium", "section_properties", "member_stress"), [
         ("Losa maciza o de vigueta y bovedilla", R, "Proyecto"), ("Vigas y armaduras con sus diagramas", R, "Calculadoras"), ("Análisis sísmico y de viento", P, ""), ("Marcos en 3D y elementos finitos", P, "")]),
     "construccion": ("Construcción", "Cantidades, rendimientos y cuadrillas.", "IMHOTEP", ("material_quantities",), [
         ("Cuantificación de la vivienda", R, "Proyecto"), ("Explosión de insumos", R, "Proyecto"), ("Registro del avance de obra", R, "Proyecto"), ("Bitácora con fotografías", P, "")]),
     "electrica": ("Ingeniería eléctrica", "Cargas, alimentadores y balance.", "TESLA", ("ac_power", "voltage_drop", "dc_network", "load_balance", "cable_capacity"), [
-        ("Carga demandada y alimentador de la vivienda", R, "Proyecto"), ("Potencia, caída de tensión y ampacidad", R, "Calculadoras"), ("Diagrama unifilar", P, "")]),
+        ("Carga demandada y alimentador de la vivienda", R, "Proyecto"), ("Potencia, caída de tensión y ampacidad", R, "Calculadoras"), ("Diagrama unifilar", R, "Proyecto"), ("Reparto entre fases y puesta a tierra", P, "")]),
     "mecanica": ("Ingeniería mecánica", "Fluidos, calor, gases y aire.", "VULCAN", ("ideal_gas", "sensible_heat", "carnot_limits", "pipe_flow", "heat_conduction", "heat_exchanger", "psychrometrics", "air_process"), [
         ("Transmitancia de los muros", R, "Proyecto"), ("Tuberías, intercambiadores y aire húmedo", R, "Calculadoras"), ("Selección de equipos comerciales", P, "")]),
     "instalaciones": ("Instalaciones", "Agua, drenaje y electricidad del edificio.", "IMHOTEP", ("hazen_williams", "manning", "voltage_drop"), [
@@ -21,7 +21,7 @@ AREAS = {
     "costos": ("Costos y presupuestos", "Precios unitarios, matrices y comparación.", "MIDAS", ("apu_matrix", "lifecycle_cost", "compare_alternatives"), [
         ("Presupuesto con matrices y fuentes de precio", R, "Proyecto"), ("Libro de Excel con fórmulas", R, "Proyecto"), ("Precio unitario de cualquier concepto", R, "Calculadoras"), ("Precios de proveedores en vivo", P, "")]),
     "planeacion": ("Planeación de obra", "Programa, ruta crítica y cuadrillas.", "HORUS CORE", (), [
-        ("Programa por ruta crítica", R, "Proyecto"), ("Efecto de sumar cuadrillas", R, "Scenario Lab"), ("Avance ponderado por costo", R, "Proyecto"), ("Flujo de efectivo", P, "")]),
+        ("Programa por ruta crítica", R, "Proyecto"), ("Efecto de sumar cuadrillas", R, "Scenario Lab"), ("Avance ponderado por costo", R, "Proyecto"), ("Flujo de efectivo", R, "Proyecto"), ("Anticipos y plazos de pago", P, "")]),
     "calidad": ("Control de calidad", "Comprobación independiente de cada resultado.", "AEGIS", (), [
         ("Seis puertas por cálculo", R, "AEGIS"), ("Segunda ruta para costo, plazo y volumen", R, "Proyecto"), ("Contraste de un valor declarado", R, "Consultas"), ("Listas de inspección en obra", P, "")]),
     "riesgos": ("Análisis de riesgos", "Alertas técnicas, supuestos e incompatibilidades.", "THEMIS", (), [
