@@ -4,9 +4,11 @@ Fecha: 23 de diciembre de 2026 (hora de México). Rama: `v8-certification`. Vers
 
 ## Dictamen
 
-- **GO** para usar la versión en Preview, con cuentas y modelo reales, en el proyecto independiente `horus-ia-v8`.
-- **GO definitivo: pendiente** de una sola comprobación técnica: registrar una cuenta nueva y volver desde su correo de confirmación. Se probó con una cuenta que ya existía.
-- La rama `v9-amon` no se crea hasta el GO definitivo. Pasar a producción necesita, además, la autorización del propietario.
+**GO definitivo para V8**, en Preview y en el proyecto independiente `horus-ia-v8`, con cuentas y modelo reales. La última comprobación, el registro de una cuenta nueva con su correo, pasó.
+
+El GO no incluye producción: hace falta la autorización del propietario y poner las dos variables de Supabase en Production. Tampoco cambia los límites que se indican al final.
+
+La etiqueta de esta versión es `v8-stable`.
 
 Producción no se tocó.
 
@@ -32,7 +34,7 @@ PASS: comprobado aquí. PARTIAL: funciona con un límite que se indica. BLOCKED:
 | Español e inglés: 15 páginas, proyecto, consulta, 27 calculadoras, API y 9 formatos | PASS | Selector visible que se conserva; una prueba compara ambos idiomas y no admite textos iguales salvo nombres. Mismas cifras en los dos |
 | Preview en inglés | PASS | Consulta de viga: 54 kN·m; los 9 formatos en inglés con su huella correcta |
 | Respuestas limitadas a la evidencia del motor | PASS | Con Groq real: malla de 160, ninguna norma inventada, sin veredicto cuando faltan datos y veredicto calculado por el motor cuando están |
-| Registro de una cuenta nueva con su correo | PARTIAL | Supabase usa la dirección de V8 y entrar con una cuenta existente funciona. Falta un registro nuevo |
+| Registro de una cuenta nueva con su correo | PASS | 24 de diciembre, 03:30 UTC: alta en la dirección de V8, correo confirmado a los 24 s, el enlace abrió `/consulta` de V8 en menos de un segundo y la cuenta entró con su contraseña. V7 no recibió ninguna petición |
 | Modelo de lenguaje real (Groq) | PASS | En el despliegue independiente; ver la tabla siguiente |
 | Historial en Supabase | PASS | Crear, leer, cambiar y borrar; una consulta hecha en la página quedó guardada en la cuenta. Un identificador ajeno da 404. No se abrió desde un segundo equipo |
 | Cuota diaria por cuenta | PASS | 15 mensajes atendidos por el modelo; el 16.º, no: lo contesta el motor y avisa |
@@ -132,7 +134,7 @@ Navegador (Next.js 16, React 19, IndexedDB) → API FastAPI en una función de V
 - Cerca del 30 % del costo de materiales usa precios supuestos, señalados y editables. El cable del alimentador cuesta lo mismo con cualquier calibre.
 - El plan gratuito de Vercel es para uso no comercial.
 
-## Para pasar al GO definitivo
+## Para pasar a producción
 
-1. Registrar en https://horus-ia-v8.vercel.app una cuenta con un correo no usado y abrir el enlace: debe volver a esa dirección.
-2. Para producción, autorización del propietario y las dos variables de Supabase en Production.
+1. Autorización del propietario.
+2. `SUPABASE_URL` y `SUPABASE_ANON_KEY` en Production; hoy solo están en Preview.
