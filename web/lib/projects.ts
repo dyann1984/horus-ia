@@ -82,16 +82,20 @@ export const bootProjects = () => (booting ??= (async () => {
 })());
 
 /** sync.ts listens here; without it the projects live only in this browser. */
-export const hooks = { changed: (_id: string) => {}, owner: () => null as string | null, dropped: async (_p: Project) => {}, forget: async (id: string) => { await store("readwrite", (s) => s.delete(id)); set({ projects: state.projects.filter((p) => p.id !== id) }); } };
+export const hooks = { changed: (_id: string) => {}, owner: () => null as string | null, dropped: async (_p: Project) => {}, forget: async (id: string) => { const job = line.then(() => store("readwrite", (s) => s.delete(id))); line = job.catch(() => {}); await job; set({ projects: state.projects.filter((p) => p.id !== id) }); } };
 export const kept = () => store<Project[]>("readonly", (s) => s.getAll()).catch(() => [] as Project[]);
 export const show = (list: Project[]) => set({ projects: [...list].sort((a, b) => b.updated - a.updated) });
 export const showCloud = (cloud: string) => set({ cloud });
 
+/** One write after another: two quick changes can never land in the wrong order. */
+let line: Promise<unknown> = Promise.resolve();
+function write(p: Project): Promise<unknown> {
+  const { live, ...rest } = p; void live;
+  return (line = line.then(() => store("readwrite", (s) => s.put(rest))).then(() => state.problem && set({ problem: "" }), () => set({ problem: "No se pudo guardar el proyecto en este navegador. Descarga el archivo JSON." })));
+}
 function put(p: Project, keep = true) {
   set({ projects: [p, ...state.projects.filter((x) => x.id !== p.id)].sort((a, b) => b.updated - a.updated) });
-  if (!keep) return;
-  const { live, ...rest } = p; void live;
-  store("readwrite", (s) => s.put(rest)).then(() => state.problem && set({ problem: "" }), () => set({ problem: "No se pudo guardar el proyecto en este navegador. Descarga el archivo JSON." }));
+  if (keep) void write(p);
 }
 export { put as putProject };
 /** A change the person made: the account must hear of it. */
@@ -139,7 +143,11 @@ export async function runProject(id: string, next?: { spec: Spec; origins: Recor
   const now = Date.now(), v: Version = { n: version, at: now, note: next?.note ?? (version === 1 ? "Primer cálculo" : "Nuevo cálculo"), spec: result.spec, origins, summary: result.summary };
   const acts = new Set(result.schedule.activities.map((a) => a.id)), now_ = getProject(id);
   if (!now_) return false; // deleted while it was calculated
-  edit(id, { live: undefined, error: undefined, name: result.spec.name, spec: result.spec, origins, version, versions: [...now_.versions, v].slice(-40), result, updated: now, progress: Object.fromEntries(Object.entries(now_.progress).filter(([k]) => acts.has(k))) });
+  const made = (q: Project): Partial<Project> => ({ live: undefined, error: undefined, name: result.spec.name, spec: result.spec, origins, version, versions: [...q.versions, v].slice(-40), result, updated: now, progress: Object.fromEntries(Object.entries(q.progress).filter(([k]) => acts.has(k))) });
+  await write({ ...now_, ...made(now_) }); // saved first and shown after: closing the page now loses nothing
+  const last = getProject(id);
+  if (!last) { await hooks.forget(id); return false; }
+  edit(id, made(last));
   return true;
 }
 
