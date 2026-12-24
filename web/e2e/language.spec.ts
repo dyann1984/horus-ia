@@ -34,6 +34,14 @@ for (const path of PAGES)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 
+test("a wrong address is explained in the chosen language", async ({ page }) => {
+  await speak(page, "en");
+  expect((await page.goto("/operations"))?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  await page.getByRole("button", { name: "Español" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Página no encontrada" })).toBeVisible();
+});
+
 test("the language follows the browser, changes at once and is kept", async ({ browser, baseURL }, info) => {
   const english = await browser.newContext({ baseURL, locale: "en-US" }), page = await english.newPage();
   await page.goto("/projects");
