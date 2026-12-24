@@ -1,5 +1,6 @@
 "use client";
 
+import { locale } from "@/i18n/core";
 import { useState } from "react";
 import { api, type BenchResult, type BenchRow, type Evidence, type Run } from "@/lib/api";
 import { duration, num } from "@/lib/format";
@@ -75,7 +76,7 @@ export function Arena() {
         <div className="mt-16 space-y-16">
           <section>
             <h2>El motor, versión por versión</h2>
-            <p className="mb-5 mt-2 max-w-[65ch] text-ash">Problemas con solución exacta conocida. V7 usa el motor de V6 con una corrección en vigas: los momentos junto a un empotramiento o un momento aplicado salían algo bajos.</p>
+            <p className="mb-5 mt-2 max-w-[65ch] text-ash">Problemas con solución exacta conocida. V7 usa el motor de V6 con una corrección en vigas: los momentos junto a un empotramiento o un momento aplicado salían algo bajos. V8 conserva ese motor sin cambios.</p>
             <Scroll label="Motor por versión">
               <table className="data min-w-[46rem]">
                 <thead><tr><th scope="col">Versión</th>{Object.keys(SETS).map((s) => <th key={s} scope="col">{SETS[s]}: exactos</th>)}{Object.keys(SETS).map((s) => <th key={s} scope="col">{SETS[s]}: errores detectados</th>)}</tr></thead>
@@ -106,7 +107,7 @@ export function Arena() {
             <Scroll label="Prueba OSIRIS">
               <table className="data min-w-[34rem]">
                 <thead><tr><th scope="col">Versión</th><th scope="col">Superados</th><th scope="col" className="num">Llamadas al modelo</th><th scope="col" className="num">Tokens</th><th scope="col" className="num">Tiempo</th></tr></thead>
-                <tbody>{d.osiris.map((o) => <tr key={o.version}><th scope="row" className="!text-platinum">{o.version}</th><td>{o.passed} de {o.problems} ejecutados</td><td className="num">{o.model_calls}</td><td className="num">{num(o.tokens)}</td><td className="num">{duration(o.seconds_median * 1000)}</td></tr>)}</tbody>
+                <tbody>{d.osiris.map((o) => <tr key={o.version}><th scope="row" className="!text-platinum">{o.version}</th><td>{`${o.passed} de ${o.problems} ejecutados`}</td><td className="num">{o.model_calls}</td><td className="num">{num(o.tokens)}</td><td className="num">{duration(o.seconds_median * 1000)}</td></tr>)}</tbody>
               </table>
             </Scroll>
           </section>
@@ -116,7 +117,7 @@ export function Arena() {
             <Scroll label="Pilotos PLE">
               <table className="data min-w-[34rem]">
                 <thead><tr><th scope="col">Versión</th><th scope="col">Fecha</th><th scope="col" className="num">Puntuación</th><th scope="col" className="num">Tokens</th><th scope="col" className="num">Tiempo</th></tr></thead>
-                <tbody>{d.ple_pilots.map((p) => <tr key={p.date}><th scope="row" className="!text-platinum">{p.version}</th><td>{new Date(p.date).toLocaleDateString("es-MX", { dateStyle: "medium" })}</td><td className="num">{p.score.toFixed(1)}</td><td className="num">{num(p.tokens_in + p.tokens_out)}</td><td className="num">{num(Math.round(p.seconds / 60))} min</td></tr>)}</tbody>
+                <tbody>{d.ple_pilots.map((p) => <tr key={p.date}><th scope="row" className="!text-platinum">{p.version}</th><td>{new Date(p.date).toLocaleDateString(locale(), { dateStyle: "medium" })}</td><td className="num">{p.score.toFixed(1)}</td><td className="num">{num(p.tokens_in + p.tokens_out)}</td><td className="num">{num(Math.round(p.seconds / 60))} min</td></tr>)}</tbody>
               </table>
             </Scroll>
           </section>

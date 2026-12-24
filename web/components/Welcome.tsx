@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import demo from "@/lib/demo.json";
-import { createProject, getProject, mxn, runProject, useProjects, type Origin, type Plan2, type Spec } from "@/lib/projects";
+import { bootProjects, createProject, getDemo, getProject, mxn, runProject, useProjects, type Origin, type Plan2, type Spec } from "@/lib/projects";
 import { Problem } from "./Bits";
 import { Icon } from "./Icon";
 import { Iso } from "./Iso";
@@ -13,12 +13,13 @@ const plan = demo.plan as unknown as Plan2, s = demo.summary;
 
 /** Opens the demonstration, which is calculated again on the server like any other project. */
 export function useDemo() {
-  const router = useRouter(), { projects } = useProjects(), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const router = useRouter(), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const go = async () => {
-    const old = projects.find((p) => p.demo && p.result);
-    if (old) return router.push(`/projects/${old.id}`);
     setBusy(true); setError("");
-    const id = projects.find((p) => p.demo)?.id ?? createProject(demo.spec as unknown as Spec, demo.origins as Record<string, Origin>, demo.text, true);
+    await bootProjects(); // it may be saved already
+    const old = getDemo();
+    if (old?.result) { setBusy(false); return router.push(`/projects/${old.id}`); }
+    const id = old?.id ?? createProject(demo.spec as unknown as Spec, demo.origins as Record<string, Origin>, demo.text, true);
     if (await runProject(id, { spec: demo.spec as unknown as Spec, origins: demo.origins as Record<string, Origin> })) router.push(`/projects/${id}`);
     else setError(getProject(id)?.error ?? "No se pudo abrir la demostración.");
     setBusy(false);

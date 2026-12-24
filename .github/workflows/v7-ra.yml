@@ -2,9 +2,9 @@ name: HORUS V7 RA
 
 on:
   push:
-    branches: [v7-ra-production, v7-ra-experience, v8-command-center]
+    branches: [v7-ra-production, v7-ra-experience, v8-command-center, v8-certification]
   pull_request:
-    paths: ["amonra/**", "api/**", "web/**", "ptah/**", "deploy/**", "tests/**", "requirements*.txt", ".github/workflows/v7-ra.yml"]
+    paths: ["amonra/**", "api/**", "web/**", "ptah/**", "deploy/**", "vercel.json", ".vercelignore", "tests/**", "requirements*.txt", ".github/workflows/v7-ra.yml"]
   workflow_dispatch:
 
 permissions:

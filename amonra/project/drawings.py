@@ -6,6 +6,8 @@ import math
 import os
 from xml.sax.saxutils import escape
 
+from amonra.i18n import tr
+
 INK, STEEL, ORANGE, CYAN, PALE, PAPER, MUTE = "#101820", "#1D3448", "#C25E00", "#007A94", "#DCE4EB", "#FFFFFF", "#55677A"
 W, H = 1190, 842  # an A3 sheet in points
 FONTS = {b: os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brand", "fonts", f"Archivo-{n}.ttf") for b, n in ((False, "Regular"), (True, "SemiBold"))}
@@ -35,7 +37,7 @@ class Sheet:
         self.poly([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], fill, color, width)
 
     def text(self, x, y, text, size=11, color=INK, anchor="start", bold=False, turn=0):
-        self.ops.append(("text", x, y, str(text), size, color, anchor, bold, turn))
+        self.ops.append(("text", x, y, str(tr(text)), size, color, anchor, bold, turn))
 
     def svg(self, title: str) -> str:
         out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" font-family="Archivo, Arial, Helvetica, sans-serif" role="img"><title>{escape(title)}</title><rect width="{self.w}" height="{self.h}" fill="{PAPER}"/>']

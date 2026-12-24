@@ -30,7 +30,7 @@ class ProjectApi(Base):
 
     def test_wrong_requests_say_why(self):
         for path, body in (("run", {"spec": {"area": 9000}}), ("run", {"spec": {"area": 45, "bedrooms": 5, "bathrooms": 4, "extra": 1}}), ("compare", {"spec": {"area": 100}, "variants": [{"name": "x", "change": {"prices": 2}}]}),
-                           ("file", {"spec": {"area": 45, "bedrooms": 5, "bathrooms": 4}, "format": "pdf"}), ("brief", {"text": "hola"})):
+                           ("file", {"spec": {"area": 45, "bedrooms": 5, "bathrooms": 4}, "format": "pdf"}), ("brief", {"text": "hola"}), ("run", {"spec": {"start": "2026-02-31"}}), ("file", {"spec": {"start": "2026-02-31"}, "format": "csv"})):
             r = self.http.post(f"/api/project/{path}", json=body)
             self.assertEqual(r.status_code, 422, path)
             self.assertTrue(r.json()["error"])

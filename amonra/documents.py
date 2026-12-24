@@ -19,17 +19,17 @@ class DocumentError(ValueError):
 def _name(raw) -> str:
     name = str(raw or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not name or len(name) > 120 or any(ord(c) < 32 for c in name):
-        raise DocumentError("each document needs a file name of up to 120 characters")
+        raise DocumentError("Cada documento necesita un nombre de archivo de hasta 120 caracteres.")
     return name
 
 
 def text_of(name: str, data: bytes) -> str:
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext not in TYPES:
-        raise DocumentError(f"{name}: type not accepted (accepted: {', '.join(TYPES)})")
+        raise DocumentError(f"{name}: HORUS no lee ese tipo de archivo. Admite {', '.join(TYPES)}.")
     kind = drawings.sniff(name, data)
     if ext in ("pdf", "docx", "xlsx") and kind != ext:
-        raise DocumentError(f"{name}: the content is not a {ext} file")
+        raise DocumentError(f"{name}: el contenido no es un archivo {ext}.")
     try:
         if ext == "pdf":
             return pdf.read_pdf(data)["text"]
@@ -43,26 +43,26 @@ def text_of(name: str, data: bytes) -> str:
     except DocumentError:
         raise
     except Exception as exc:  # a hostile or damaged file must not fail the service
-        raise DocumentError(f"{name}: could not be read ({type(exc).__name__})") from exc
+        raise DocumentError(f"{name}: no se pudo leer; puede estar dañado.") from exc
     if b"\0" in data[:4096]:
-        raise DocumentError(f"{name}: the content is not text")
+        raise DocumentError(f"{name}: el contenido no es texto.")
     return data.decode("utf-8", "replace")
 
 
 def index(documents) -> tuple[Index, list[dict]]:
     if len(documents) > config.MAX_DOCS:
-        raise DocumentError(f"up to {config.MAX_DOCS} documents per request")
+        raise DocumentError(f"Se admiten hasta {config.MAX_DOCS} documentos por consulta.")
     idx, seen = Index(), []
     for doc in documents:
         name = _name(doc["name"])
         if name in idx.files:
-            raise DocumentError(f"{name}: sent twice")
+            raise DocumentError(f"{name}: lo enviaste dos veces.")
         try:
             data = base64.b64decode(doc["data"], validate=True)
         except (binascii.Error, ValueError) as exc:
-            raise DocumentError(f"{name}: the data is not base64") from exc
+            raise DocumentError(f"{name}: el contenido llegó mal codificado.") from exc
         if not 0 < len(data) <= config.MAX_DOC_BYTES:
-            raise DocumentError(f"{name}: must be 1 to {config.MAX_DOC_BYTES} bytes")
+            raise DocumentError(f"{name}: debe pesar entre 1 byte y {config.MAX_DOC_BYTES / 1e6:g} MB.")
         text = text_of(name, data)[:400_000]
         passages = idx.add(name, text) if text.strip() else 0
         seen.append({"name": name, "bytes": len(data), "characters": len(text), "passages": passages,

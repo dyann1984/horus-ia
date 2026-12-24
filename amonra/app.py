@@ -9,16 +9,18 @@ import logging
 import os
 import threading
 import time
+import urllib.parse
 from typing import Any, Literal
 
 from fastapi import Cookie, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.exceptions import HTTPException as BaseHTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from amonra import RELEASE, VERSION, accounts, bench, chat, config, documents, engine, mathlab, report, spaces
+from amonra import RELEASE, VERSION, accounts, bench, chat, config, documents, engine, i18n, mathlab, report, spaces
 from amonra.project import brief, disciplines, files, scenarios
 from amonra.project import run as projects
 from amonra.project.layout import LayoutError
@@ -35,7 +37,7 @@ cancels: dict = {}  # run id -> function that stops it (this process only)
 compute_slots = asyncio.Semaphore(config.COMPUTE_WORKERS)
 chat_slots = asyncio.Semaphore(config.CHAT_CONCURRENCY)
 
-app = FastAPI(title=RELEASE, version=VERSION, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json",
+app = FastAPI(title=RELEASE, version=VERSION, docs_url=None, redoc_url=None, openapi_url="/api/openapi.json",
               description="API del motor de ingeniería HORUS. Los cálculos son deterministas y pasan por AEGIS. "
                           "Los resultados no son puntuaciones oficiales de PLE.")
 
@@ -75,7 +77,10 @@ class Shield:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.inner(scope, receive, send)
-        length = dict(scope["headers"]).get(b"content-length", b"0")
+        headers = dict(scope["headers"])
+        length = headers.get(b"content-length", b"0")
+        asked = headers.get(b"x-horus-lang") or next((v for k, v in urllib.parse.parse_qsl(scope["query_string"]) if k == b"lang"), b"")
+        i18n.use(i18n.pick(asked.decode("latin-1")))  # the context of this request only
         if not length.isdigit() or int(length) > config.MAX_BODY:
             return await JSONResponse({"error": "La petición es demasiado grande."}, 413)(scope, receive, send)
         size, docs, t0 = 0, scope["path"] == "/api/docs", time.perf_counter()
@@ -107,24 +112,41 @@ class Shield:
 app.add_middleware(Shield)
 if config.ORIGINS:  # by default only the site's own origin can call the API
     app.add_middleware(CORSMiddleware, allow_origins=config.ORIGINS, allow_methods=["GET", "POST", "PUT", "DELETE"],
-                       allow_headers=["authorization", "content-type", "x-horus-session"])
+                       allow_headers=["authorization", "content-type", "x-horus-session", "x-horus-lang"])
 
 
 @app.exception_handler(BaseHTTPException)  # also the router's own 404 and 405
 async def http_error(_req, exc):
-    return JSONResponse({"error": exc.detail}, exc.status_code, headers=exc.headers)
+    return JSONResponse({"error": i18n.tr(exc.detail)}, exc.status_code, headers=exc.headers)
 
 
 @app.exception_handler(RequestValidationError)
 async def bad_request(_req, exc):
     where = [{"field": ".".join(str(x) for x in e["loc"][1:]), "problem": e["msg"]} for e in exc.errors()[:8]]
-    return JSONResponse({"error": "Los datos enviados no son válidos.", "details": where}, 422)
+    return JSONResponse({"error": i18n.tr("Los datos enviados no son válidos."), "details": where}, 422)
 
 
 @app.exception_handler(Exception)
 async def crash(_req, exc):
     log.error("unhandled %s", type(exc).__name__)
     return JSONResponse({"error": "Error interno. El motor no devolvió ningún resultado."}, 500)
+
+
+# ---------------------------------------------------------------- documentation of the API
+@app.get("/api/docs", include_in_schema=False)
+def documentation():
+    lang = i18n.lang()
+    return get_swagger_ui_html(openapi_url=f"/api/openapi.json?lang={lang}", title=RELEASE)
+
+
+written = app.openapi
+
+
+def translated() -> dict:
+    return i18n.tr_deep(written(), ("operationId", "$ref", "pattern", "schemas")) if i18n.lang() == "en" else written()
+
+
+app.openapi = translated
 
 
 # ---------------------------------------------------------------- requests
@@ -306,7 +328,7 @@ class SearchAlternatives(Strict):
 
 
 class ProjectFile(ProjectRequest):
-    format: Literal["pdf", "docx", "xlsx", "csv", "svg", "gantt", "dxf", "json"]
+    format: Literal["pdf", "docx", "xlsx", "csv", "svg", "gantt", "dxf", "json", "zip"]
     progress: dict[str, float] = Field(default_factory=dict, max_length=40)
 
 
@@ -694,7 +716,7 @@ async def conversation_report(body: ReportRequest, request: Request):
         data, seal = await compute(report.checked, body.title, [m.model_dump(exclude_none=True) for m in body.messages], body.format)
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(413 if isinstance(exc, TooMuch) else 422, str(exc)[:300] or "No se pudo crear el informe.") from exc
-    return office_file(data, seal, "horus-informe", body.format)
+    return office_file(data, seal, "horus-report" if i18n.lang() == "en" else "horus-informe", body.format)
 
 
 @app.post("/api/math", tags=["motor"])
@@ -711,7 +733,7 @@ async def curve_study(body: CurveRequest, request: Request):
 @app.exception_handler(brief.BriefError)
 @app.exception_handler(LayoutError)
 async def project_error(_req, exc):
-    return JSONResponse({"error": str(exc)}, 422)
+    return JSONResponse({"error": i18n.tr(str(exc))}, 422)
 
 
 @app.get("/api/disciplines", tags=["proyectos"])
@@ -731,10 +753,19 @@ def project_options():
 
 @app.post("/api/project/brief", tags=["proyectos"])
 async def project_brief(body: BriefRequest, request: Request):
-    """Lee un encargo en español: qué dice, qué se supone y qué conviene preguntar. No guarda el texto."""
+    """Lee un encargo en español o inglés: qué dice, qué se supone y qué conviene preguntar. No guarda el texto."""
     limit(request, "compute", config.COMPUTE_PER_MIN)
     no_secrets(body.text)
     return await compute(brief.analyse, body.text)
+
+
+def page_drawings(out: dict, version: int) -> dict:
+    """Always in Spanish: the page keeps them with the project and translates their texts when it shows them."""
+    token = i18n.use("es")
+    try:
+        return {k: v.svg(out["spec"]["name"]) for k, v in files.sheets(out, version).items()}
+    finally:
+        i18n.reset(token)
 
 
 @app.post("/api/project/run", tags=["proyectos"], response_class=StreamingResponse)
@@ -751,7 +782,7 @@ async def project_run(body: ProjectRequest, request: Request, x_horus_session: s
             out = await compute(projects.execute, spec, body.origins, emit)
             s = out["summary"]
             store.finish(rid, "done", result=s, verdict=f"{s['passed']}/{s['checks']}", tools=sorted({c["calc"] for c in out["calcs"]}))
-            emit("final", {**out, "run_id": rid, "drawings": {k: v.svg(spec["name"]) for k, v in files.sheets(out, body.version).items()}})
+            emit("final", {**out, "run_id": rid, "drawings": page_drawings(out, body.version)})
         except LayoutError as exc:
             store.finish(rid, "failed", error=str(exc))
             emit("error", {"error": str(exc)})
@@ -766,8 +797,15 @@ async def project_run(body: ProjectRequest, request: Request, x_horus_session: s
         task = asyncio.create_task(work())
         background.add(task)
         task.add_done_callback(background.discard)
-        while (item := await queue.get())[0] is not None:
-            yield f"event: {item[0]}\ndata: {json.dumps(item[1], ensure_ascii=False, default=str)}\n\n"
+        while True:
+            try:
+                event, data = await asyncio.wait_for(queue.get(), 10)
+            except asyncio.TimeoutError:
+                yield ": sigue en curso\n\n"  # the page takes silence for a dead connection
+                continue
+            if event is None:
+                break
+            yield f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
 
 
@@ -796,7 +834,7 @@ async def project_file(body: ProjectFile, request: Request):
 # ---------------------------------------------------------------- accounts (Supabase; inactive without its variables)
 @app.exception_handler(accounts.AccountError)
 async def account_error(_req, exc):
-    return JSONResponse({"error": str(exc)}, exc.status)
+    return JSONResponse({"error": i18n.tr(str(exc))}, exc.status)
 
 
 def set_session(response: Response, request: Request, session: dict | None) -> Response:
@@ -827,7 +865,7 @@ async def account(request: Request, horus_at: str | None = Cookie(None), horus_r
 @app.post("/api/account/{action}", tags=["cuentas"])
 async def account_enter(action: Literal["login", "signup"], body: Credentials, request: Request):
     limit(request, "auth", config.AUTH_PER_MIN)
-    got = await accounts.enter(action, body.email.strip(), body.password)
+    got = await accounts.enter(action, body.email.strip(), body.password, request.headers.get("origin"))
     if got.get("confirm"):
         return {"confirm": True, "user": None}
     return set_session(JSONResponse({"confirm": False, "user": {"email": got["email"]}}), request, got)

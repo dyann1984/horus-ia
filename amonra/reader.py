@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from amonra import english
+
 NUMBER = r"(?<![\w.,])(\d+(?:[.,]\d+)?)"
 UNITS = {"kn/m": "kN/m", "n/m": "N/m", "kn": "kN", "n": "N", "mm": "mm", "cm": "cm", "metros": "m", "metro": "m", "m": "m",
          "voltios": "V", "volts": "V", "v": "V", "kv": "kV", "amperios": "A", "amperes": "A", "a": "A"}
@@ -83,10 +85,12 @@ def ac_power(text: str) -> dict | None:
         return None
     f, V, I = float(pf.group(1).replace(",", ".")), f"{volts[0][0]:g} {volts[0][1]}", f"{amps[0][0]:g} A"
     return {"calc": "ac_power", "inputs": {"phases": phases, "V": V, "I": I, "pf": f},
-            "read": [["sistema", "trifásico" if phases == 3 else "monofásico"], ["tensión", V], ["corriente", I], ["factor de potencia", f"{f:g}"]]}
+            "read": [["sistema", "trifásico" if phases == 3 else "monofásico"], ["voltaje", V], ["corriente", I], ["factor de potencia", f"{f:g}"]]}
 
 
 SPAN = re.compile(r"\s*(?:entre|de|desde|from|between)?\s*(?:x\s*=\s*)?(-?\d+(?:\.\d+)?)\s*(?:y|a|hasta|to|and)\s*(?:x\s*=\s*)?(-?\d+(?:\.\d+)?)\s*[.?]?\s*$")
+ALSO = re.compile(r"\s*,?\s+(?:y|and)\s+(?:halla|encuentra|calcula|muestra|find|calculate|compute|show)\s+(?:sus|las|los|la|su|its|the)\s+"
+                  r"(?:raices|extremos|integral|roots|zeros|extremes|integral)\s*[.?]?\s*$")  # the study always gives them
 VERB = re.compile(r"^\s*(?:grafica|graficar|dibuja|traza|plot|integra|integrar|estudia|analiza|raices de|calcula las raices de)\s*"
                   r"(?:la funcion|la expresion|la curva|the function)?\s*(?:[fy]\s*(?:\(x\))?\s*=)?\s*(.+)$")
 
@@ -96,7 +100,7 @@ def curve(text: str) -> dict | None:
     m = VERB.match(text.strip())
     if not m:
         return None
-    body, a, b, given = m.group(1), -10.0, 10.0, False
+    body, a, b, given = ALSO.sub("", m.group(1)), -10.0, 10.0, False
     head, sep, tail = body.rpartition(" entre ")
     if not sep:
         head, sep, tail = body.rpartition(" between ")
@@ -137,6 +141,7 @@ GRADE = re.compile(r"\d")
 
 def apu(text: str) -> dict | None:
     """The inputs of a unit price when every clause of the statement is one this module knows; None otherwise."""
+    text = english.price(text)
     m = re.search(r"\bpor\s+(m[²³23]|ml|m|kg|pza|pieza|ton|lote)(?![\w²³])", text, re.I)
     if not m or not re.search(r"precio\s+unitario|\bAPU\b", text, re.I):
         return None

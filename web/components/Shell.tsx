@@ -9,6 +9,7 @@ import { bootProjects, useProjects } from "@/lib/projects";
 import { useApi } from "@/lib/useApi";
 import { AccessDialog, openAccess } from "./Access";
 import { Icon, type IconName } from "./Icon";
+import { LanguageSwitch } from "./Language";
 import { Theme } from "./Theme";
 
 const PAGES: [string, string, IconName][] = [
@@ -72,7 +73,7 @@ function Side({ done }: { done: () => void }) {
               ) : (
                 <>
                   <button onClick={() => go(() => void choose(t.id))} aria-current={path === "/consulta" && s.current === t.id ? "true" : undefined}
-                    className="block min-h-11 w-full truncate py-2 pl-2.5 pr-10 text-left text-[0.95rem] text-ash hover:bg-ledge hover:text-platinum aria-[current]:bg-ledge aria-[current]:text-platinum">{t.title}</button>
+                    className="block min-h-11 w-full truncate py-2 pl-2.5 pr-10 text-left text-[0.95rem] text-ash hover:bg-ledge hover:text-platinum aria-[current]:bg-ledge aria-[current]:text-platinum" translate="no">{t.title}</button>
                   <button onClick={() => setAsking(t.id)} aria-label={`Borrar ${t.title}`}
                     className="absolute right-0 top-0 grid size-11 place-items-center text-ash hover:text-fail focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"><Icon name="trash" className="size-4" /></button>
                 </>
@@ -87,7 +88,7 @@ function Side({ done }: { done: () => void }) {
           <span aria-hidden className={`size-2.5 rounded-full ${status.error ? "bg-fail" : engine?.state === "ready" ? "bg-gold" : "bg-ash"} ${live ? "node-run" : ""}`} />
           {status.error ? "Motor sin conexión" : engine ? (engine.state === "ready" ? `Motor listo, ${engine.checks_passed}/${engine.calculators}` : "Motor con fallos") : "Comprobando el motor…"}
         </Link>
-        <Theme />
+        <div className="flex items-center justify-between gap-2"><Theme /><LanguageSwitch className="max-lg:hidden" /></div>
         <button onClick={() => { done(); openAccess(); }} className="flex min-h-11 w-full items-center gap-2.5 px-1.5 text-left hover:text-gold"><Icon name="user" /><span className="truncate">{s.user ?? "Acceso"}</span></button>
       </div>
     </>
@@ -107,7 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[17.5rem_minmax(0,1fr)]">
       <header data-theme="dark" className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-seam bg-obsidian px-4 text-platinum lg:hidden">
         <Brand />
-        <button className="btn !px-3" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /><span className="sr-only">{open ? "Cerrar menú" : "Abrir menú"}</span></button>
+        <div className="flex items-center gap-2"><LanguageSwitch /><button className="btn !px-3" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /><span className="sr-only">{open ? "Cerrar menú" : "Abrir menú"}</span></button></div>
       </header>
       <aside id="menu" data-theme="dark" className={`${open ? "flex" : "hidden"} fixed inset-x-0 bottom-0 top-16 z-40 flex-col overflow-y-auto bg-obsidian text-platinum lg:sticky lg:top-0 lg:flex lg:h-dvh lg:border-r lg:border-seam`}>
         <Side done={() => setOpen(false)} />

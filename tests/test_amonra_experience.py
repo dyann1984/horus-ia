@@ -68,13 +68,19 @@ class UnitPrice(unittest.TestCase):
             row["rate_per"], row["description"] = "jornada", f"{row['quantity']} {row['description'].lower()}"
         for row in said["materials"]:
             row["description"] += f" {row['quantity']} {row.pop('unit').replace('3', '³').replace('2', '²')}"
-        raw, job = chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": said}), SLAB_TEXT)
+        raw, job = chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": said}), SLAB_TEXT + " Acabado pulido aparte.")
         got = json.loads(raw)["inputs"]
         self.assertEqual([m["unit"] for m in got["materials"]], ["m³", "kg", "m²", "L"])
         self.assertEqual([m["description"] for g in ("materials", "labor", "equipment") for m in got[g]],
                          [m["description"] for g in ("materials", "labor", "equipment") for m in SLAB[g]])
         self.assertEqual({m["rate_per"] for m in got["labor"]}, {"day"})
         self.assertIsNone(job)
+
+    def test_the_statement_wins_over_a_bad_copy(self):
+        copied = {**SLAB, "productivity": {"value": "15 m²/day", "per": "day"}, "equipment": [{"description": "Vibrador", "quantity": 1, "rate": 500}], "job_quantity": "120 m2"}
+        raw, job = chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": copied}), SLAB_TEXT)
+        self.assertEqual((json.loads(raw)["inputs"], job), (reader.apu(SLAB_TEXT), "120 m2"))
+        self.assertEqual(json.loads(chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": copied}), "otro texto")[0])["inputs"]["productivity"], {"value": "15", "per": "day"})
 
     def test_figures_with_their_units_are_read(self):
         said = json.loads(json.dumps(SLAB))
@@ -85,7 +91,7 @@ class UnitPrice(unittest.TestCase):
             row["rate"] = f"${row['rate']} MXN por jornada"
             del row["rate_per"]
         said["productivity"] = "15 m²/jornada"
-        got = json.loads(chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": said}), SLAB_TEXT)[0])["inputs"]
+        got = json.loads(chat.split_job(json.dumps({"calc": "apu_matrix", "inputs": said}), SLAB_TEXT + " Acabado pulido aparte.")[0])["inputs"]
         self.assertEqual([m["unit"] for m in got["materials"]], ["m3", "kg", "m2", "L"])
         self.assertAlmostEqual(float(chat.engine.calculate("apu_matrix", got)["result"]["outputs"]["direct"]), 926.7325, 9)
         self.assertEqual(chat.not_given(got, SLAB_TEXT), [])
@@ -695,6 +701,14 @@ class Accounts(Base):
         new = self.http.post("/api/account/signup", json={"email": "ana@example.com", "password": "correct-horse"})
         self.assertTrue(new.json()["confirm"])
         self.assertEqual(self.http.post("/api/account/admin", json={"email": "a@b.co", "password": "x" * 12}).status_code, 422)
+
+    def test_the_confirmation_link_comes_back_to_this_site(self):
+        fake, seen = self.turn_on(), []
+        real = fake.__call__
+        with mock.patch.object(accounts, "client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(lambda r: (seen.append(r.url), real(r))[1]))):
+            for origin in ("https://horus-ia-v8.example.app", "http://localhost:3000", "https://evil.example/path?x=1", "javascript:alert(1)", None):
+                self.http.post("/api/account/signup", json={"email": "ana@example.com", "password": "correct-horse"}, headers={"origin": origin} if origin else {})
+        self.assertEqual([u.params.get("redirect_to") for u in seen], ["https://horus-ia-v8.example.app/consulta", "http://localhost:3000/consulta", None, None, None])
 
     def test_an_expired_session_is_renewed(self):
         fake = self.turn_on()

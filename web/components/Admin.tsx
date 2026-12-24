@@ -1,5 +1,6 @@
 "use client";
 
+import { locale } from "@/i18n/core";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, getToken, setToken, type Provider, type Run, type Status } from "@/lib/api";
 import { duration, num, when } from "@/lib/format";
@@ -85,7 +86,7 @@ export function Admin() {
       <section><h2 className="mb-3">Registro de peticiones</h2>
         <p className="mb-3 text-ash">Las últimas 60 de esta instancia. No guarda direcciones ni contenidos.</p>
         <div className="max-h-96 overflow-auto" tabIndex={0} role="group" aria-label="Registro de peticiones"><table className="data min-w-[34rem]"><thead><tr><th scope="col">Hora</th><th scope="col">Ruta</th><th scope="col" className="num">Código</th><th scope="col" className="num">Tiempo</th></tr></thead>
-          <tbody>{data.requests.map((q, k) => <tr key={k}><td className="whitespace-nowrap">{new Date(q.at * 1000).toLocaleTimeString("es-MX")}</td><td className="font-mono text-[0.88rem]">{q.method} {q.route}</td><td className={`num ${q.status >= 400 ? "text-fail" : ""}`}>{q.status}</td><td className="num">{duration(q.ms)}</td></tr>)}</tbody></table></div></section>
+          <tbody>{data.requests.map((q, k) => <tr key={k}><td className="whitespace-nowrap">{new Date(q.at * 1000).toLocaleTimeString(locale())}</td><td className="font-mono text-[0.88rem]">{q.method} {q.route}</td><td className={`num ${q.status >= 400 ? "text-fail" : ""}`}>{q.status}</td><td className="num">{duration(q.ms)}</td></tr>)}</tbody></table></div></section>
       <section><h2 className="mb-3">Llamadas al modelo</h2>
         {data.model_calls.length ? <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Llamadas al modelo"><table className="data min-w-[34rem]"><thead><tr><th scope="col">Proveedor</th><th scope="col">Modelo</th><th scope="col">Estado</th><th scope="col" className="num">Tiempo</th><th scope="col" className="num">Tokens</th></tr></thead>
           <tbody>{data.model_calls.map((q, k) => <tr key={k}><td>{q.provider}</td><td>{q.model}</td><td>{q.status}</td><td className="num">{duration(q.latency_ms)}</td><td className="num">{num((q.tokens_in ?? 0) + (q.tokens_out ?? 0))}</td></tr>)}</tbody></table></div> : <p className="text-ash">Ninguna en esta instancia.</p>}</section>

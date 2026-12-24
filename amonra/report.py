@@ -5,7 +5,8 @@ import re
 import time
 from decimal import ROUND_HALF_UP, Decimal
 
-from amonra import apu, engine, integrity, worksheet
+from amonra import apu, engine, i18n, integrity, worksheet
+from amonra.i18n import Verbatim, label, tr
 from amonra.workbook import GOLD, MARK, NAVY, Book, add_apu
 from amonra.worddoc import Paper
 
@@ -100,12 +101,15 @@ def _readable(text: str) -> str:
     return "\n".join(l for l in re.sub(r"<br\s*/?>", " ", text).split("\n") if not re.fullmatch(r"\s*([-*_])(\s*\1){2,}\s*", l))
 
 
+ENGLISH = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
 NOTICE = "Comprobación automática: no sustituye la revisión ni la firma de un profesional responsable."
 
 
 def _stamp() -> str:
     t = time.gmtime()
+    if i18n.lang() == "en":
+        return f"{ENGLISH[t.tm_mon - 1]} {t.tm_mday}, {t.tm_year}, {t.tm_hour:02d}:{t.tm_min:02d} UTC"
     return f"{t.tm_mday} de {MONTHS[t.tm_mon - 1]} de {t.tm_year}, {t.tm_hour:02d}:{t.tm_min:02d} UTC"
 
 
@@ -147,13 +151,13 @@ def _origin(out: dict):
 def _render(paper: Paper, blocks: list) -> None:
     for b in blocks:
         if b["type"] == "heading":
-            paper.heading(b["text"], b["level"])
+            paper.heading(Verbatim(b["text"]), b["level"])
         elif b["type"] == "table":
-            paper.table(b["rows"], b.get("widths"))
+            paper.table([[Verbatim(c) for c in r] for r in b["rows"]], b.get("widths"))
         elif b["type"] == "list":
-            paper.items(b["items"], b.get("ordered", False))
+            paper.items([Verbatim(t) for t in b["items"]], b.get("ordered", False))
         else:
-            paper.text(b["text"])
+            paper.text(Verbatim(b["text"]))
 
 
 def _summary(paper: Paper, m: dict) -> None:
@@ -212,9 +216,9 @@ def _price_study(paper: Paper, out: dict, m: dict) -> None:
 
 def _calc_section(paper: Paper, out: dict) -> None:
     paper.heading(out["title"])
-    given = [[label(k), " ".join(x for x in (val, unit) if x)] for k, v in out["result"]["inputs"].items() for k, val, unit in _rows(v["value"], k)]
+    given = [[label(k, out["calc"]), " ".join(x for x in (val, unit) if x)] for k, v in out["result"]["inputs"].items() for k, val, unit in _rows(v["value"], k)]
     paper.heading("Resultado", 2)
-    paper.table([["Magnitud", "Valor", "Unidad"], *[[label(k), v, u] for k, v, u in _rows(out["result"]["outputs"])]], [2.4, 1.4, 1])
+    paper.table([["Magnitud", "Valor", "Unidad"], *[[label(k, out["calc"]), v, u] for k, v, u in _rows(out["result"]["outputs"])]], [2.4, 1.4, 1])
     if out.get("assumed"):
         paper.text(_assumed(out))
     paper.heading("Datos de entrada", 2)
@@ -225,10 +229,6 @@ def _calc_section(paper: Paper, out: dict) -> None:
         if out["result"][key]:
             paper.heading(title, 3)
             paper.items(out["result"][key])
-
-
-def label(path: str) -> str:
-    return path.replace("_", " ")
 
 
 def unit_text(u: str) -> str:
@@ -258,7 +258,7 @@ def _word(title: str, turns: list, checks: list, subtitle: str) -> tuple[bytes, 
     for t in turns:
         if t["role"]:
             paper.heading("Consulta" if t["role"] == "user" else "Respuesta de HORUS")
-            _render(paper, _blocks(t["text"]) or [{"type": "paragraph", "text": "(sin texto)"}])
+            _render(paper, _blocks(t["text"]) or [{"type": "paragraph", "text": tr("(sin texto)")}])
         for out in t["calcs"]:
             m = next((m for c, m in prices if c is out), None)
             if m:
@@ -316,7 +316,7 @@ def _excel(title: str, turns: list, checks: list) -> tuple[bytes, list, list, in
                            (["Resultado", "Valor", "Unidad"], list(_rows(out["result"]["outputs"])))):
             book.line(name, row, head, ["head", "headr", "head"])
             for row, (k, v, u) in enumerate(rows, row + 1):
-                book.line(name, row, [label(k), cell(v), u], ["text", "general", "text"])
+                book.line(name, row, [label(k, out["calc"]), cell(v), u], ["text", "general", "text"])
             row += 2
         if out.get("assumed"):
             book.put(name, row, 0, _assumed(out), "note")
@@ -332,7 +332,7 @@ def _excel(title: str, turns: list, checks: list) -> tuple[bytes, list, list, in
         last = book.sheet("Consulta", title[:200], [16, 118], _stamp())
         book.line(last, 8, ["Autor", "Texto"], "head")
         for row, t in enumerate(turns, 9):
-            book.line(last, row, ["Consulta" if t["role"] == "user" else "HORUS", MARKS.sub("", t["text"])[:30_000]], ["wrap", "wrap"])
+            book.line(last, row, ["Consulta" if t["role"] == "user" else "HORUS", Verbatim(MARKS.sub("", t["text"])[:30_000])], ["wrap", "wrap"])
     if not prices and checks:
         name = book.sheet("Verificación", "Verificación", [46, 16, 16, 60])
         book.line(name, 8, ["Integridad del documento", "Módulo", "Resultado", "Detalle"], "head")

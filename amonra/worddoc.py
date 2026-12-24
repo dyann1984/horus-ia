@@ -17,6 +17,7 @@ from docx.oxml.ns import qn
 from docx.shared import Emu, Inches, Pt, RGBColor
 from lxml import etree
 
+from amonra.i18n import lang, tr
 from amonra.workbook import GREY, LINE, NAVY, bar_chart
 
 BRAND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand")
@@ -25,7 +26,7 @@ BAD = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 NUMERIC = re.compile(r"^[+\-−]?(?:[$€£]|R\$|S/)?\s?[\d,]+(?:\.\d+)?(?:\s?[^\d\s]{1,8})?$")
 WIDTH = 6.9  # inches of text on a letter page
 rgb = lambda h: RGBColor.from_string(h.lstrip("#"))
-clean = lambda t: BAD.sub("", str(t))
+clean = lambda t: BAD.sub("", str(tr(t)))  # every text of a document passes here, so here it gets its language
 
 
 def _shade(cell, color: str) -> None:
@@ -78,7 +79,7 @@ class Paper:
         d = self.doc = Document()
         self.charts = 0
         core = d.core_properties
-        core.title, core.author, core.language, core.comments, core.subject = clean(title)[:250], "HORUS IA", "es-MX", "Generado y verificado por HORUS IA, de ANURYX SYSTEMS", clean(subtitle)
+        core.title, core.author, core.language, core.comments, core.subject = clean(title)[:250], "HORUS IA", "en-US" if lang() == "en" else "es-MX", clean("Generado y verificado por HORUS IA, de ANURYX SYSTEMS"), clean(subtitle)
         s = d.sections[0]
         s.page_width, s.page_height = Inches(8.5), Inches(11)
         s.left_margin = s.right_margin = Inches(0.8)
@@ -94,9 +95,9 @@ class Paper:
                 fonts.set(qn(f"w:{k}"), "Calibri")
             if name != "Normal":
                 st.font.bold, st.paragraph_format.keep_with_next = True, True
-        lang = OxmlElement("w:lang")
-        lang.set(qn("w:val"), "es-MX")
-        d.styles["Normal"].element.get_or_add_rPr().append(lang)
+        tongue = OxmlElement("w:lang")
+        tongue.set(qn("w:val"), core.language)
+        d.styles["Normal"].element.get_or_add_rPr().append(tongue)
         for border in d.styles["Title"].element.iter(qn("w:pBdr")):
             border.getparent().remove(border)
             break
@@ -105,16 +106,16 @@ class Paper:
         for foot in (s.footer, s.first_page_footer):
             p = foot.paragraphs[0]
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            p.add_run("HORUS IA · ANURYX SYSTEMS · Página ")
+            p.add_run("HORUS IA · ANURYX SYSTEMS · " + ("Page " if lang() == "en" else "Página "))
             _field(p, "PAGE")
-            p.add_run(" de ")
+            p.add_run(" of " if lang() == "en" else " de ")
             _field(p, "NUMPAGES")
             for r in p.runs:
                 r.font.size, r.font.color.rgb = Pt(8.5), rgb(GREY)
         cover = d.add_paragraph()
         cover.add_run().add_picture(os.path.join(BRAND, "cover.png"), width=Inches(WIDTH))
         d.add_heading(clean(title), 0)
-        self.note(f"{subtitle}. {stamp}. Elaborado por HORUS IA, de ANURYX SYSTEMS.")
+        self.note(f"{tr(subtitle)}. {stamp}. {tr('Elaborado por HORUS IA, de ANURYX SYSTEMS.')}")
         for pic in d.element.body.iter(qn("wp:docPr")):
             pic.set("descr", "HORUS IA, ANURYX SYSTEMS")
 
@@ -130,7 +131,7 @@ class Paper:
 
     def items(self, items: list, ordered: bool = False) -> None:
         for n, t in enumerate(items, 1):
-            p = self.doc.add_paragraph(clean(f"{n}. {t}" if ordered else t), style=None if ordered else "List Bullet")
+            p = self.doc.add_paragraph(f"{n}. {clean(t)}" if ordered else clean(t), style=None if ordered else "List Bullet")
             p.paragraph_format.space_after = Pt(2)
             if ordered:
                 p.paragraph_format.left_indent = Inches(0.25)
@@ -179,7 +180,7 @@ class Paper:
         rows = len(names)
         spec = []
         for c, (name, values, color) in enumerate(series, 1):
-            ws.write_string(0, c, name)
+            ws.write_string(0, c, clean(name))
             ws.write_column(1, c, values)
             spec.append({"name": ["Datos", 0, c], "categories": ["Datos", 1, 0, rows, 0], "values": ["Datos", 1, c, rows, c], "color": color})
         ws.insert_chart("H2", bar_chart(wb, title, spec, number, legend=len(series) > 1))

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, type Calculator, type CalcResult, type Capability, type CurveStudy, type Space } from "@/lib/api";
 import { isQuantity, label, unit } from "@/lib/format";
+import { InCalc } from "@/lib/names";
 import { choose, useTalks } from "@/lib/talks";
 import { useApi } from "@/lib/useApi";
 import { Problem, Waiting } from "./Bits";
@@ -85,12 +86,12 @@ function Claims({ list }: { list: Calculator[] }) {
     <div className="grid gap-8 lg:grid-cols-[25rem_minmax(0,1fr)]">
       <form onSubmit={go} className="space-y-4">
         <div><label htmlFor="cc" className="mb-1 block text-ash">Cálculo que quieres revisar</label><select id="cc" className="field" value={calc.id} onChange={(e) => pick(e.target.value)}>{list.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select></div>
-        <JsonForm key={calc.id} value={inputs} onChange={(v) => { setInputs(v); reset(); }} name="" path="" />
+        <InCalc value={calc.id}><JsonForm key={calc.id} value={inputs} onChange={(v) => { setInputs(v); reset(); }} name="" path="" /></InCalc>
         {units && (
           <fieldset className="space-y-3 border-t border-seam pt-4">
             <legend className="sr-only">Valores declarados</legend>
             <p>Escribe los valores que quieres comprobar. Deja vacíos los demás.</p>
-            {Object.entries(units).map(([k, u]) => <div key={k}><label htmlFor={`c-${k}`} className="mb-1 block text-ash">{label(k)}, en {unit(u)}</label><input id={`c-${k}`} className="field" placeholder={`valor ${u}`} value={claims[k] ?? ""} onChange={(e) => setClaims({ ...claims, [k]: e.target.value })} /></div>)}
+            {Object.entries(units).map(([k, u]) => <div key={k}><label htmlFor={`c-${k}`} className="mb-1 block text-ash">{label(k, "", calc.id)}, en {unit(u)}</label><input id={`c-${k}`} className="field" placeholder={`valor ${u}`} value={claims[k] ?? ""} onChange={(e) => setClaims({ ...claims, [k]: e.target.value })} /></div>)}
           </fieldset>
         )}
         {error && <Problem>{error}</Problem>}

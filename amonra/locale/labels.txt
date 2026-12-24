@@ -1,0 +1,345 @@
+# name in the engine | Spanish | English. `section.b` is b inside a section and `manning.b` is b in that calculator; `truss2d.nodes.* | * | *` keeps the names the person gave. After a change: python deploy/texts.py write
+L | Longitud L | Length L
+EI | Rigidez EI | Stiffness EI
+E | Módulo E | Modulus E
+A | Área A | Area A
+supports | Apoyos | Supports
+loads | Cargas | Loads
+type | Tipo | Type
+x | Posición x | Position x
+y | Posición y | Position y
+w | Carga w | Load w
+w1 | Carga inicial w1 | Start load w1
+w2 | Carga final w2 | End load w2
+a | Desde | From
+b | Hasta | To
+P | Fuerza P | Force P
+M | Momento M | Moment M
+reactions | Reacciones | Reactions
+force | Fuerza | Force
+moment | Momento | Moment
+M_max | Momento máximo | Maximum moment
+M_min | Momento mínimo | Minimum moment
+x_M_max | Posición del momento máximo | Position of maximum moment
+x_M_min | Posición del momento mínimo | Position of minimum moment
+V_abs_max | Cortante máximo | Maximum shear
+x_V_abs_max | Posición del cortante máximo | Position of maximum shear
+elements | Elementos de la malla | Mesh elements
+deflection_max | Flecha máxima | Maximum deflection
+x_deflection_max | Posición de la flecha máxima | Position of maximum deflection
+deflection_note | Signo de la flecha | Sign of the deflection
+nodes | Nudos | Nodes
+members | Barras | Members
+member | Barra | Member
+member_forces | Fuerzas en barras | Member forces
+state | Estado | State
+max_displacement | Desplazamiento máximo | Maximum displacement
+classification | Clasificación | Classification
+length_unit | Unidad de longitud | Length unit
+force_unit | Unidad de fuerza | Force unit
+name | Nombre | Name
+shape | Forma | Shape
+section | Sección | Section
+materials | Materiales | Materials
+labor | Mano de obra | Labour
+equipment | Equipo | Equipment
+description | Descripción | Description
+quantity | Cantidad | Quantity
+unit_price | Precio unitario | Unit price
+rate | Tarifa | Rate
+rate_per | Tarifa por | Rate per
+productivity | Rendimiento | Productivity
+per | Por | Per
+value | Valor | Value
+source | Fuente | Source
+initial | Costo inicial | Initial cost
+annual | Costo anual | Annual cost
+discount_pct | Tasa de descuento (%) | Discount rate (%)
+years | Años | Years
+year | Año | Year
+cost | Costo | Cost
+replacements | Reemplazos | Replacements
+alternatives | Alternativas | Alternatives
+layers | Capas | Layers
+thickness | Espesor | Thickness
+factor_of_safety | Factor de seguridad | Safety factor
+phi | Ángulo de fricción φ | Friction angle φ
+c | Cohesión c | Cohesion c
+gamma | Peso específico γ | Unit weight γ
+B | Ancho B | Width B
+Df | Profundidad Df | Depth Df
+waste_pct | Desperdicio (%) | Waste (%)
+density | Densidad | Density
+kind | Tipo | Type
+length | Longitud | Length
+width | Ancho | Width
+height | Alto | Height
+diameter | Diámetro | Diameter
+count | Cantidad | Quantity
+phase | Fase | Phase
+phases | Fases | Phases
+pf | Factor de potencia | Power factor
+output_unit | Unidad de obra | Unit of work
+indirect_pct | Indirectos (%) | Overheads (%)
+profit_pct | Utilidad (%) | Profit (%)
+system | Sistema | System
+V | Tensión V | Voltage V
+I | Corriente I | Current I
+resistors | Resistencias | Resistors
+voltage_sources | Fuentes de tensión | Voltage sources
+correction_factors | Factores de corrección | Correction factors
+limit_pct | Límite (%) | Limit (%)
+mode | Modo | Mode
+forces | Fuerzas | Forces
+geometry | Geometría | Geometry
+flow | Flujo | Flow
+present_value | Valor presente | Present value
+equivalent_annual_cost | Costo anual equivalente | Equivalent annual cost
+pv_initial | Valor presente inicial | Initial present value
+pv_annual | Valor presente de los costos anuales | Present value of annual costs
+pv_replacements | Valor presente de los reemplazos | Present value of replacements
+pv_salvage | Valor presente del rescate | Present value of salvage
+S | Potencia aparente S | Apparent power S
+Q | Potencia reactiva Q | Reactive power Q
+salvage | Valor de rescate | Salvage value
+escalation_pct | Escalación (%) | Escalation (%)
+direct | Costo directo | Direct cost
+indirect | Indirectos | Overheads
+financing | Financiamiento | Financing
+profit | Utilidad | Profit
+unit_price_before_tax | Precio unitario sin impuestos | Unit price before tax
+by_category | Por categoría | By category
+items | Matriz de conceptos | Item matrix
+minor_tools | Herramienta menor | Small tools
+minor_tools_pct | Herramienta menor (%) | Small tools (%)
+financing_pct | Financiamiento (%) | Financing (%)
+hours_per_day | Horas por jornada | Hours per day
+category | Categoría | Category
+rounded | Redondeado | Rounded
+unit | Unidad | Unit
+allowable_bearing | Capacidad admisible | Allowable capacity
+ultimate_bearing | Capacidad última | Ultimate capacity
+settlement | Asentamiento | Settlement
+section.b | Base b | Base b
+section.h | Canto h | Depth h
+section.d | Canto total d | Overall depth d
+bf | Ancho del patín bf | Flange width bf
+tf | Espesor del patín tf | Flange thickness tf
+tw | Espesor del alma tw | Web thickness tw
+d | Canto total d | Overall depth d
+D | Diámetro D | Diameter D
+Rx | Reacción Rx | Reaction Rx
+Ry | Reacción Ry | Reaction Ry
+C | Coeficiente C | Coefficient C
+F | Fuerza F | Force F
+i | Nudo inicial | Start node
+j | Nudo final | End node
+Fx | Fuerza Fx | Force Fx
+Fy | Fuerza Fy | Force Fy
+N | Fuerza axial N | Axial force N
+sum_Fx | Suma de fuerzas en x | Sum of forces in x
+sum_Fy | Suma de fuerzas en y | Sum of forces in y
+sum_M_origin | Suma de momentos en el origen | Sum of moments about the origin
+y_centroid_from_bottom | Altura del centroide desde la base | Centroid height from the bottom
+S_top | Módulo de sección superior | Section modulus, top
+S_bottom | Módulo de sección inferior | Section modulus, bottom
+Z_plastic | Módulo plástico | Plastic modulus
+r_gyration | Radio de giro | Radius of gyration
+sigma_axial | Esfuerzo axial | Axial stress
+sigma_top | Esfuerzo en la fibra superior | Stress at the top fibre
+sigma_bottom | Esfuerzo en la fibra inferior | Stress at the bottom fibre
+sigma_max_abs | Esfuerzo máximo | Maximum stress
+tau_max | Esfuerzo cortante máximo | Maximum shear stress
+von_mises_max_combined_bound | Cota de Von Mises | Von Mises bound
+utilisation_sigma | Uso del esfuerzo admisible | Share of the allowable stress used
+utilisation_tau | Uso del cortante admisible | Share of the allowable shear stress used
+allowable_sigma | Esfuerzo admisible | Allowable stress
+allowable_tau | Esfuerzo cortante admisible | Allowable shear stress
+q_ult | Capacidad de carga última | Ultimate bearing capacity
+q_allow | Capacidad de carga admisible | Allowable bearing capacity
+overburden_q | Sobrecarga del terreno | Overburden pressure
+shape_factors | Factores de forma | Shape factors
+depth_factors | Factores de profundidad | Depth factors
+Nc | Factor Nc | Factor Nc
+Nq | Factor Nq | Factor Nq
+Ngamma | Factor Nγ | Factor Nγ
+sc | Factor sc | Factor sc
+sq | Factor sq | Factor sq
+sgamma | Factor sγ | Factor sγ
+dc | Factor dc | Factor dc
+dq | Factor dq | Factor dq
+dgamma | Factor dγ | Factor dγ
+q | Presión q | Pressure q
+nu | Coeficiente de Poisson ν | Poisson's ratio ν
+influence_factor | Factor de influencia | Influence factor
+case | Caso | Case
+H | Altura H | Height H
+e0 | Relación de vacíos inicial e0 | Initial void ratio e0
+sigma0 | Esfuerzo efectivo inicial | Initial effective stress
+delta_sigma | Incremento de esfuerzo | Stress increase
+Cc | Índice de compresión Cc | Compression index Cc
+velocity | Velocidad | Velocity
+discharge | Caudal | Discharge
+area | Área | Area
+wetted_perimeter | Perímetro mojado | Wetted perimeter
+hydraulic_radius | Radio hidráulico | Hydraulic radius
+froude | Número de Froude | Froude number
+regime | Régimen | Flow regime
+z | Talud z | Side slope z
+manning.n | Coeficiente de Manning n | Manning coefficient n
+n | Cantidad de sustancia n | Amount of substance n
+head_loss | Pérdida de carga | Head loss
+gradient | Gradiente hidráulico | Hydraulic gradient
+convention | Convención | Convention
+form | Forma de la ecuación | Form of the equation
+coefficient | Coeficiente | Coefficient
+d_exponent | Exponente del diámetro | Exponent of the diameter
+q_exponent | Exponente del caudal | Exponent of the flow
+published_form_spread_pct | Diferencia entre formas publicadas (%) | Difference between published forms (%)
+volume | Volumen | Volume
+formwork_sides | Cimbra lateral | Side formwork
+net_volume | Volumen neto | Net volume
+gross_volume | Volumen con desperdicio | Volume with waste
+mass | Masa | Mass
+delta_V | Caída de tensión | Voltage drop
+delta_V_pct | Caída de tensión (%) | Voltage drop (%)
+delta_V_exact_phasor | Caída de tensión fasorial exacta | Exact phasor voltage drop
+R_per_km | Resistencia por km | Resistance per km
+X_per_km | Reactancia por km | Reactance per km
+power_loss | Pérdida de potencia | Power loss
+node_voltages | Tensiones en los nodos | Node voltages
+current_a_to_b | Corriente de a hacia b | Current from a to b
+power | Potencia | Power
+sources | Fuentes | Sources
+current_out_of_plus | Corriente que sale del positivo | Current out of the positive terminal
+power_dissipated | Potencia disipada | Power dissipated
+power_supplied | Potencia suministrada | Power supplied
+R | Resistencia R | Resistance R
+plus | Terminal positivo | Positive terminal
+minus | Terminal negativo | Negative terminal
+neutral_current | Corriente en el neutro | Neutral current
+current_unbalance_pct | Desequilibrio de corriente (%) | Current unbalance (%)
+total_P | Potencia activa total | Total active power
+V_LN | Tensión de fase a neutro | Line-to-neutral voltage
+Ib | Corriente de diseño Ib | Design current Ib
+Iz | Corriente admisible Iz | Current-carrying capacity Iz
+In | Corriente nominal del interruptor In | Breaker rating In
+I_table | Corriente admisible de tabla | Tabulated ampacity
+correction_product | Factor de corrección total | Total correction factor
+factors | Factores | Factors
+utilisation | Nivel de uso | Utilisation
+p | Presión p | Pressure p
+T | Temperatura T | Temperature T
+solved_for | Incógnita calculada | Solved for
+Q_rate | Flujo de calor | Heat rate
+cp | Calor específico cp | Specific heat cp
+T1 | Temperatura inicial T1 | Initial temperature T1
+T2 | Temperatura final T2 | Final temperature T2
+mdot | Caudal másico | Mass flow rate
+eta_carnot | Eficiencia de Carnot | Carnot efficiency
+COP_cooling_carnot | COP de Carnot en refrigeración | Carnot COP, cooling
+COP_heating_carnot | COP de Carnot en calefacción | Carnot COP, heating
+T_hot | Temperatura del foco caliente | Hot reservoir temperature
+T_cold | Temperatura del foco frío | Cold reservoir temperature
+claimed_efficiency | Eficiencia declarada | Claimed efficiency
+colebrook_iterations | Iteraciones de Colebrook | Colebrook iterations
+Re | Número de Reynolds | Reynolds number
+f | Factor de fricción | Friction factor
+dp_friction | Pérdida de presión por fricción | Friction pressure loss
+dp_minor | Pérdida de presión local | Minor pressure loss
+dp_elevation | Cambio de presión por altura | Pressure change with height
+dp_total | Cambio total de presión | Total pressure change
+head_loss_friction_minor | Pérdida de carga total | Total head loss
+relative_roughness | Rugosidad relativa | Relative roughness
+roughness | Rugosidad | Roughness
+rho | Densidad ρ | Density ρ
+mu | Viscosidad μ | Viscosity μ
+K_minor | Coeficiente de pérdidas locales K | Minor loss coefficient K
+R_total | Resistencia térmica total | Total thermal resistance
+U_ref_area | Transmitancia U | Overall coefficient U
+ref_area | Área de referencia | Reference area
+temperatures | Temperaturas | Temperatures
+after | Después de | After
+resistances | Resistencias térmicas | Thermal resistances
+element | Elemento | Element
+T_in | Temperatura interior | Inside temperature
+T_out | Temperatura exterior | Outside temperature
+k | Conductividad k | Conductivity k
+h_in | Coeficiente de convección interior | Inside convection coefficient
+h_out | Coeficiente de convección exterior | Outside convection coefficient
+T_hot_in | Entrada del fluido caliente | Hot fluid inlet
+T_hot_out | Salida del fluido caliente | Hot fluid outlet
+T_cold_in | Entrada del fluido frío | Cold fluid inlet
+T_cold_out | Salida del fluido frío | Cold fluid outlet
+C_hot | Capacidad térmica del fluido caliente | Heat capacity rate, hot fluid
+C_cold | Capacidad térmica del fluido frío | Heat capacity rate, cold fluid
+UA | Conductancia UA | Conductance UA
+UA_required | Conductancia UA necesaria | Required conductance UA
+LMTD | Diferencia media logarítmica | Log mean temperature difference
+C_ratio | Relación de capacidades | Capacity ratio
+NTU | Unidades de transferencia NTU | Transfer units NTU
+effectiveness | Efectividad | Effectiveness
+W | Humedad absoluta W | Humidity ratio W
+W1 | Humedad absoluta inicial | Initial humidity ratio
+W2 | Humedad absoluta final | Final humidity ratio
+RH | Humedad relativa | Relative humidity
+RH_pct | Humedad relativa (%) | Relative humidity (%)
+h | Entalpía h | Enthalpy h
+v | Volumen específico v | Specific volume v
+p_w | Presión parcial del vapor | Water vapour pressure
+p_ws | Presión de saturación | Saturation pressure
+T_dp | Punto de rocío | Dew point
+T_db | Temperatura de bulbo seco | Dry-bulb temperature
+derived_from | Calculado a partir de | Derived from
+mdot_dry_air | Caudal másico de aire seco | Dry air mass flow
+Q_total | Calor total | Total heat
+Q_sensible | Calor sensible | Sensible heat
+Q_latent | Calor latente | Latent heat
+SHR | Factor de calor sensible | Sensible heat ratio
+condensate | Condensado | Condensate
+state1_RH | Humedad relativa inicial | Initial relative humidity
+state2_RH | Humedad relativa final | Final relative humidity
+Vdot | Caudal volumétrico | Volume flow rate
+ranking_by_present_value | Orden por valor presente | Ranking by present value
+ranking_by_weighted_score | Orden por puntuación ponderada | Ranking by weighted score
+eac | Costo anual equivalente | Equivalent annual cost
+score | Puntuación | Score
+dominated | Alternativas superadas | Dominated alternatives
+alternative | Alternativa | Alternative
+dominated_by | Superada por | Dominated by
+winner_by_cost_weight | Mejor opción según el peso del costo | Winner by weight of cost
+weights_normalised | Pesos normalizados | Normalised weights
+section_properties.I | Momento de inercia I | Moment of inertia I
+section_properties.b | Base b | Base b
+section_properties.h | Canto h | Depth h
+section_properties.D | Diámetro exterior D | Outer diameter D
+beam.I | Momento de inercia I | Moment of inertia I
+member_stress.V | Fuerza cortante V | Shear force V
+consolidation_settlement.H | Espesor de la capa H | Layer thickness H
+manning.b | Ancho de la base b | Bottom width b
+manning.y | Tirante y | Flow depth y
+manning.S | Pendiente S | Slope S
+manning.P | Perímetro mojado P | Wetted perimeter P
+manning.T | Ancho superficial T | Top width T
+hazen_williams.Q | Caudal Q | Flow rate Q
+pipe_flow.Q | Caudal Q | Flow rate Q
+ac_power.P | Potencia activa P | Active power P
+load_balance.P | Potencia activa P | Active power P
+voltage_drop.P | Potencia activa P | Active power P
+cable_capacity.P | Potencia activa P | Active power P
+ideal_gas.V | Volumen V | Volume V
+heat_conduction.Q | Flujo de calor Q | Heat flow Q
+heat_exchanger.Q | Flujo de calor Q | Heat flow Q
+sensible_heat.Q | Calor Q | Heat Q
+heat_conduction.R | Resistencia térmica R | Thermal resistance R
+truss2d.nodes.* | * | *
+truss2d.supports.* | * | *
+truss2d.loads.* | * | *
+truss2d.reactions.* | * | *
+truss2d.displacements.* | * | *
+truss2d.member_forces.* | * | *
+load_balance.phases.* | * | *
+dc_network.node_voltages.* | * | *
+compare_alternatives.scores.* | * | *
+compare_alternatives.weights.* | * | *
+compare_alternatives.weights_normalised.* | * | *

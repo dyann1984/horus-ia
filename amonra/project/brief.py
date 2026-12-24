@@ -1,12 +1,14 @@
-"""Reads what somebody asks for in Spanish and turns it into a specification. No model: what is not written is not invented.
+"""Reads what somebody asks for in Spanish or English and turns it into a specification. No model: what is not written is not invented.
 
 Each requirement keeps its origin: "texto" (read in the request), "tuyo" (edited later) or "supuesto" (proposed by HORUS).
 """
 from __future__ import annotations
 
+import datetime as dt
 import re
 import unicodedata
 
+from amonra import english, i18n
 from amonra.project import prices
 
 # key: (label, unit, default, low, high, question). A question is asked when the request does not say it.
@@ -37,6 +39,12 @@ STATES = ("Aguascalientes", "Baja California Sur", "Baja California", "Campeche"
           "Estado de México", "Guanajuato", "Guerrero", "Hidalgo", "Jalisco", "Michoacán", "Morelos", "Nayarit", "Nuevo León", "Oaxaca", "Puebla",
           "Querétaro", "Quintana Roo", "San Luis Potosí", "Sinaloa", "Sonora", "Tabasco", "Tamaulipas", "Tecámac", "Tlaxcala", "Veracruz", "Yucatán", "Zacatecas", "México")
 OTHER = r"\b(bodega|nave industrial|puente|carretera|hospital|escuela|edificio|oficinas?|local comercial|hotel|alberca|presa|torre)\b"
+REWORK = r"\b(ampliar|remodelar|remodelacion|rehabilitar|rehabilitacion)\b|\bampliacion de\b"  # work on a building that exists
+LATER = r"(?:para|poder|se pueda|a) (?:ampliar|remodelar)[^.;\n]{0,20}?(?:despues|futuro|adelante|luego)"
+M2 = r"(?:m2|m\^2|mts2|mts\.? cuadrados|metros? cuadrados?)"
+LAND = r"\b(?:terreno|lote|predio|solar|jardin|patio)\b"
+BUILT = r"\b(?:constru\w+|vivienda|casa|habitable\w*)\b"
+NOT = r"\b(?:no|sin|ni|evitar|excepto|en vez de|en lugar de)\b"
 DELIVER = {"anteproyecto": r"anteproyecto|plano|planta|distribucion", "cantidades": r"cuantific|cantidades|materiales|volumetria",
            "presupuesto": r"presupuest|costo|cotiza|precio", "cronograma": r"cronograma|programa|calendario|plazo|tiempo"}
 
@@ -62,16 +70,52 @@ def _first(pattern: str, text: str):
     return number(next(g for g in m.groups() if g)) if m else None
 
 
+def _area(t: str) -> float | None:
+    """The built area. The square metres of the plot are not it, whatever the order in which both are written."""
+    built, other = [], []
+    for m in re.finditer(rf"(?<![\w.,]){N}\s*{M2}", t):
+        before, after = re.split(r"[.;\n,\d]", t[max(0, m.start() - 45):m.start()])[-1], t[m.end():m.end() + 25]
+        land, house = ([x.start() for x in re.finditer(p, before)] for p in (LAND, BUILT))
+        if re.match(rf"\s*(?:de |del )?{LAND}", after):
+            continue
+        said = re.match(r"\s*(?:de |ya )?(?:constru|habitable|vivienda\b|casa\b)", after)
+        if not said and land and (not house or land[-1] > house[-1]):
+            continue
+        (built if said else other).append(number(m.group(1)))
+    return next(iter(built + other), None)
+
+
+def _wanted(pattern: str, t: str) -> bool:
+    """The words appear, and not only to say that they are not wanted."""
+    for m in re.finditer(pattern, t):
+        before = re.split(r"[.;,\n]|\b(?:sino|pero|prefiero|mejor|con)\b", t[max(0, m.start() - 40):m.start()])[-1]
+        if not re.search(NOT, before):
+            return True
+    return False
+
+
+def _money(t: str) -> float | None:
+    """The first amount that can be the budget of a house, next to a word that says so."""
+    for m in re.finditer(r"(?:presupuesto|maximo|hasta|cuento con|tengo)[^.;\n]{0,30}?\$?\s*(\d+(?:[.,]\d+)*)\s*(millones|millon|mdp|mil)?\b", t):
+        raw, scale = m.groups()
+        value = float(raw.replace(",", "")) if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?", raw) else number(raw) if raw.count(",") + raw.count(".") < 2 else 0
+        value *= {"mil": 1e3, None: 1}.get(scale, 1e6)
+        if value >= 50_000:
+            return value
+    return None
+
+
 def read(text: str) -> dict:
     """{key: value} for what the request really says."""
-    t, out = plain(text), {}
-    m2 = r"(?:m2|m\^2|mts2|mts\.? cuadrados|metros? cuadrados?)"
-    out["area"] = _first(rf"(?:construir|construccion|construid[oa]s?|vivienda|casa)[^.;\n]{{0,40}}?{N}\s*{m2}", t) or _first(rf"(?<!terreno de ){N}\s*{m2}", t)
+    t, out = english.brief(plain(text)), {}
+    out["area"] = _area(t)
     out["levels"] = _first(rf"\b{N}\s*(?:niveles|nivel|plantas?|pisos)\b", t)
     if out["levels"] is None and re.search(r"planta baja y (?:planta )?alta|duplex", t):
         out["levels"] = 2
     out["bedrooms"] = _first(rf"\b{N}\s*(?:recamaras?|habitaciones|habitacion|dormitorios?|cuartos?)\b", t)
     out["bathrooms"] = _first(rf"\b{N}\s*(?:banos?|sanitarios?)\b", t)
+    if out["bathrooms"] and re.search(r"\b(?:banos?|sanitarios?) y medio\b", t):
+        out["bathrooms"] += 0.5  # HORUS plans whole bathrooms, so analyse() asks about it instead of dropping the half
     lot = re.search(r"(?:terreno|lote|predio)[^.;\n]{0,25}?(\d+(?:[.,]\d+)?)\s*(?:m|mts|metros)?\.?\s*(?:x|por|×)\s*(\d+(?:[.,]\d+)?)", t.replace("×", "x"))
     if lot:
         out["lot_width"], out["lot_depth"] = sorted(number(g) for g in lot.groups())
@@ -81,21 +125,21 @@ def read(text: str) -> dict:
     tons = _first(rf"{N}\s*(?:t|ton|toneladas)\s*(?:/|por)\s*m2", t)
     if out["soil_kpa"] is None and tons:
         out["soil_kpa"] = round(tons * 9.81, 1)
-    money = re.search(r"(?:presupuesto|maximo|hasta|cuento con|tengo)[^.;\n]{0,30}?\$?\s*(\d+(?:[.,]\d+)*)\s*(millones|millon|mdp|mil)?\s*(?:de )?(?:pesos|mxn)?", t)
-    if money:
-        raw, scale = money.groups()
-        value = float(raw.replace(",", "")) if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?", raw) else number(raw) if raw.count(",") + raw.count(".") < 2 else 0
-        value *= {"mil": 1e3, None: 1}.get(scale, 1e6)
-        out["budget"] = value if value >= 50_000 else None
+    out["budget"] = _money(t)
     for key, pattern, value in (("wall", r"aislad|aislante|termic", "block_aislado"), ("wall", r"tabique|ladrillo", "tabique"), ("wall", r"\bblock|\bbloque", "block"),
                                 ("roof", r"vigueta|bovedilla", "vigueta"), ("roof", r"losa maciza|losa de concreto|losa llena", "maciza"),
                                 ("finish", r"acabados? (?:medios?|de calidad|residencial)|nivel medio|tipo medio", "medio"), ("finish", r"acabados? basic|interes social|economic", "basico")):
-        if out.get(key) is None and re.search(pattern, t):
+        if out.get(key) is None and _wanted(pattern, t):
             out[key] = value
     place = next((s for s in STATES if re.search(rf"\b{plain(s)}\b", t)), None)
     if place:
         out["place"] = "México" if place == "México" else place
     return {k: v for k, v in out.items() if v is not None}
+
+
+def clean(text) -> str:
+    """One line without the characters that no document format admits."""
+    return re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f-\x9f\ud800-\udfff\ufffe\uffff]", " ", str(text or ""))).strip()
 
 
 def normal(spec: dict) -> dict:
@@ -126,10 +170,15 @@ def normal(spec: dict) -> dict:
             raise BriefError(f"precio desconocido: {str(k)[:40]}")
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 < v < 1e7:
             raise BriefError(f"{prices.CATALOG[k][0]}: el precio debe ser mayor que cero")
-    out.update(prices={k: float(v) for k, v in own.items()}, name=str(spec.get("name") or "Vivienda")[:120], place=str(spec.get("place") or "")[:80],
+    out.update(prices={k: float(v) for k, v in own.items()}, name=clean(spec.get("name"))[:120] or "Vivienda", place=clean(spec.get("place"))[:80],
                start=str(spec["start"]) if spec.get("start") else None)
-    if out["start"] and not re.fullmatch(r"20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])", out["start"]):
-        raise BriefError("Fecha de inicio: usa el formato AAAA-MM-DD")
+    if out["start"]:
+        try:
+            if not re.fullmatch(r"20\d\d-\d\d-\d\d", out["start"]):
+                raise ValueError
+            dt.date.fromisoformat(out["start"])
+        except ValueError:
+            raise BriefError("Fecha de inicio: escribe un día que exista, con el formato AAAA-MM-DD") from None
     return out
 
 
@@ -137,12 +186,15 @@ def analyse(text: str) -> dict:
     """The specification proposed for a request, what was read, what is assumed and what should be asked."""
     if len(text.strip()) < 8:
         raise BriefError("Describe el proyecto en una o dos frases.")
-    said, t, notes = read(text), plain(text), []
+    said, t, notes = read(text), english.brief(plain(text)), []
     other = re.search(OTHER, t)
     house = re.search(r"\b(vivienda|casa|hogar|residencia|casa habitacion|duplex)\b", t)
     if other and not house:
         return {"supported": False, "kind": other.group(1), "said": said, "spec": None, "questions": [], "notes": [
             f"El flujo automático todavía cubre solo vivienda de uno o dos niveles. Para «{other.group(1)}» puedes usar las consultas y las calculadoras de cada especialidad."]}
+    if re.search(REWORK, re.sub(LATER, "", t)):
+        return {"supported": False, "kind": "obra existente", "said": said, "spec": None, "questions": [], "notes": [
+            "El flujo automático cubre obra nueva. Una ampliación o una remodelación depende del edificio que ya existe, y HORUS no lo conoce. Para calcular sus partes usa las consultas y las calculadoras."]}
     kept = {}
     for k, v in said.items():
         if k in FIELDS:
@@ -164,6 +216,7 @@ def analyse(text: str) -> dict:
         if "levels" not in kept and spec["area"] > 180:
             spec["levels"] = 2
     spec["name"] = f"Vivienda de {spec['area']:g} m²" + (f", {spec['place']}" if spec["place"] else "")
+    spec["name"] = i18n.tr(spec["name"])
     asked = [{"key": k, "question": q, "label": FIELDS[k][0], "unit": FIELDS[k][1], "proposal": spec[k]} for k, (*_, q) in FIELDS.items() if q and k not in kept]
     if not spec["place"] or spec["place"] == "México":
         asked.append({"key": "place", "question": "¿En qué ciudad o municipio se construirá?", "label": "Ubicación", "unit": "", "proposal": spec["place"]})

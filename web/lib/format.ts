@@ -1,3 +1,5 @@
+import WORDS_JSON from "@/i18n/labels.json";
+import { locale, t } from "@/i18n/core";
 import type { CalcResult, Gates, GateStatus, Quantity } from "./api";
 
 export const isQuantity = (v: unknown): v is Quantity =>
@@ -23,35 +25,12 @@ export const unit = (u: string) =>
 
 export const quantity = (q: Quantity) => `${num(q.value, q.unit)}${q.unit && q.unit !== "1" ? ` ${unit(q.unit)}` : ""}`;
 
-const WORDS: Record<string, string> = {
-  L: "Longitud L", EI: "Rigidez EI", E: "Módulo E", A: "Área A", supports: "Apoyos", loads: "Cargas", type: "Tipo", x: "Posición x",
-  y: "Posición y", w: "Carga w", w1: "Carga inicial w1", w2: "Carga final w2", a: "Desde", b: "Hasta", P: "Fuerza P", M: "Momento M",
-  reactions: "Reacciones", force: "Fuerza", moment: "Momento", M_max: "Momento máximo", M_min: "Momento mínimo",
-  x_M_max: "Posición del momento máximo", x_M_min: "Posición del momento mínimo", V_abs_max: "Cortante máximo",
-  x_V_abs_max: "Posición del cortante máximo", elements: "Elementos", deflection_max: "Flecha máxima",
-  x_deflection_max: "Posición de la flecha máxima", deflection_note: "Signo de la flecha", nodes: "Nudos", members: "Barras",
-  member: "Barra", member_forces: "Fuerzas en barras", state: "Estado", max_displacement: "Desplazamiento máximo",
-  classification: "Clasificación", length_unit: "Unidad de longitud", force_unit: "Unidad de fuerza", name: "Nombre",
-  shape: "Forma", section: "Sección", materials: "Materiales", labor: "Mano de obra", equipment: "Equipo", description: "Descripción",
-  quantity: "Cantidad", unit_price: "Precio unitario", rate: "Tarifa", rate_per: "Tarifa por", productivity: "Rendimiento", per: "Por",
-  value: "Valor", source: "Fuente", initial: "Costo inicial", annual: "Costo anual", discount_pct: "Tasa de descuento (%)",
-  years: "Años", year: "Año", cost: "Costo", replacements: "Reemplazos", alternatives: "Alternativas", layers: "Capas",
-  thickness: "Espesor", factor_of_safety: "Factor de seguridad", phi: "Ángulo de fricción φ", c: "Cohesión c", gamma: "Peso específico γ",
-  B: "Ancho B", Df: "Profundidad Df", waste_pct: "Desperdicio (%)", density: "Densidad", kind: "Tipo", length: "Longitud",
-  width: "Ancho", height: "Alto", diameter: "Diámetro", count: "Cantidad", phase: "Fase", phases: "Fases", pf: "Factor de potencia",
-  output_unit: "Unidad de obra", indirect_pct: "Indirectos (%)", profit_pct: "Utilidad (%)", system: "Sistema", V: "Tensión V",
-  I: "Corriente I", resistors: "Resistencias", voltage_sources: "Fuentes de tensión", correction_factors: "Factores de corrección",
-  limit_pct: "Límite (%)", mode: "Modo", forces: "Fuerzas", geometry: "Geometría", flow: "Flujo",
-  present_value: "Valor presente", equivalent_annual_cost: "Costo anual equivalente", pv_initial: "Valor presente inicial",
-  pv_annual: "Valor presente de los costos anuales", pv_replacements: "Valor presente de los reemplazos", pv_salvage: "Valor presente del rescate",
-  S: "Potencia aparente S", Q: "Potencia reactiva Q", salvage: "Valor de rescate", escalation_pct: "Escalación (%)",
-  direct: "Costo directo", indirect: "Indirectos", financing: "Financiamiento", profit: "Utilidad", unit_price_before_tax: "Precio unitario sin impuestos",
-  by_category: "Por categoría", items: "Matriz de conceptos", minor_tools: "Herramienta menor", minor_tools_pct: "Herramienta menor (%)", financing_pct: "Financiamiento (%)",
-  hours_per_day: "Horas por jornada", category: "Categoría", rounded: "Redondeado", unit: "Unidad",
-  allowable_bearing: "Capacidad admisible", ultimate_bearing: "Capacidad última", settlement: "Asentamiento",
-};
 
-export const label = (key: string) => WORDS[key] ?? key.replaceAll("_", " ");
+const WORDS: Record<string, string> = WORDS_JSON;
+/** The name of a quantity. The same letter means something else inside a section or in another calculator (V: voltage, shear force or volume),
+ *  and the names the person gave, such as the joints of a truss, stay as they are. */
+export const label = (key: string, parent = "", calc = "") =>
+  WORDS[`${calc}.${parent}.*`] ? key : WORDS[`${parent}.${key}`] ?? WORDS[`${calc}.${key}`] ?? WORDS[key] ?? key.replaceAll("_", " ");
 
 export const GATES: { key: string; name: string; text: string }[] = [
   { key: "GATE 1", name: "Evidencia", text: "Cada dato de entrada declara de dónde sale." },
@@ -95,9 +74,9 @@ const cell = (s: string) => {
 };
 
 export function csv(r: CalcResult): string {
-  const rows: string[][] = [["grupo", "campo", "valor", "unidad"]];
-  for (const [k, v] of Object.entries(r.result.inputs)) for (const f of flatten(v.value, k)) rows.push(["entrada", ...f]);
-  for (const f of flatten(r.result.outputs)) rows.push(["resultado", ...f]);
+  const rows: string[][] = [["grupo", "campo", "valor", "unidad"].map(t)];
+  for (const [k, v] of Object.entries(r.result.inputs)) for (const f of flatten(v.value, k)) rows.push([t("entrada"), ...f]);
+  for (const f of flatten(r.result.outputs)) rows.push([t("resultado"), ...f]);
   for (const [k, v] of Object.entries(r.aegis.gates)) rows.push(["AEGIS", k, v.status, ""]);
   return "\ufeff" + rows.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }
@@ -115,6 +94,6 @@ export function titleOf(text: string): string {
   return s.length <= 60 ? s || "Conversación" : `${s.slice(0, 60).replace(/\s\S*$/, "")}…`;
 }
 export const when = (seconds: number) =>
-  new Date(seconds * 1000).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
+  new Date(seconds * 1000).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
 export const duration = (ms: number | null | undefined) =>
   ms == null ? "—" : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;

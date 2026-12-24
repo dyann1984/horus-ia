@@ -34,8 +34,8 @@ export function Beam({ d }: { d: BeamDrawing }) {
   const [at, setAt] = useState<number | null>(null);
   const X = (x: number) => PAD + (x / d.L) * (w - 2 * PAD);
   const beamY = 84, panels = [
-    { key: "V", name: "Cortante V (kN)", data: d.V, top: 150, color: "var(--color-volt-mark)", flip: 1 },
-    { key: "M", name: "Momento M (kN·m), positivo hacia abajo", data: d.M, top: 290, color: "var(--color-gold-mark)", flip: -1 },
+    { key: "V", unit: "kN", name: "Cortante V (kN)", data: d.V, top: 150, color: "var(--color-volt-mark)", flip: 1 },
+    { key: "M", unit: "kN·m", name: "Momento M (kN·m), positivo hacia abajo", data: d.M, top: 290, color: "var(--color-gold-mark)", flip: -1 },
   ];
   const H = 104, spread = Math.max(...d.loads.flatMap((l) => [Math.abs(l.w1 ?? 0), Math.abs(l.w2 ?? 0)]), 1e-9);
   const move = (clientX: number, box: DOMRect) => {
@@ -45,6 +45,8 @@ export function Beam({ d }: { d: BeamDrawing }) {
     setAt(best);
   };
   const peak = (a: number[]) => a.reduce((k, v, i) => (Math.abs(v) > Math.abs(a[k]) ? i : k), 0);
+  /** The highest and the lowest point; only one when the other is residue. */
+  const ends = (a: number[]) => { const hi = a.indexOf(Math.max(...a)), lo = a.indexOf(Math.min(...a)), top = Math.max(Math.abs(a[hi]), Math.abs(a[lo])); return [...new Set([hi, lo])].filter((k) => top > 0 && Math.abs(a[k]) > top * 1e-3); };
   return (
     <div ref={ref} className="w-full">
       {w > 0 && (
@@ -89,16 +91,19 @@ export function Beam({ d }: { d: BeamDrawing }) {
             const hi = Math.max(0, ...p.data), lo = Math.min(0, ...p.data), span = Math.max(hi - lo, 1e-6);
             const Y = (v: number) => p.top + 22 + (p.flip > 0 ? (hi - v) / span : (v - lo) / span) * (H - 22);
             const zero = Y(0), line = d.x.map((x, i) => `${i ? "L" : "M"}${X(x).toFixed(1)} ${Y(p.data[i]).toFixed(1)}`).join("");
-            const k = at ?? peak(p.data), px = X(d.x[k]), py = Y(p.data[k]);
+            const spots = at !== null ? [at] : ends(p.data);
             return (
               <g key={p.key}>
                 <text x={PAD} y={p.top + 6} fill="var(--color-ash)" fontSize="14">{p.name}</text>
                 <path d={`${line}L${X(d.x[d.x.length - 1])} ${zero}L${X(d.x[0])} ${zero}Z`} fill={p.color} opacity="0.2" />
                 <path d={`M${PAD} ${zero}H${w - PAD}`} stroke="var(--color-seam)" />
                 <path d={line} fill="none" stroke={p.color} strokeWidth="2" strokeLinejoin="round" />
-                <circle cx={px} cy={py} r="5" fill={p.color} stroke="var(--color-obsidian)" strokeWidth="2" />
-                <text x={px + (px > w - 110 ? -10 : 10)} y={Math.min(p.top + H + 2, Math.max(p.top + 34, py + (py > zero ? -8 : 16)))} textAnchor={px > w - 110 ? "end" : "start"}
-                  fill="var(--color-platinum)" fontSize="15" fontWeight="600" paintOrder="stroke" stroke="var(--color-obsidian)" strokeWidth="4">{num(p.data[k], "kN")}</text>
+                {spots.map((k) => { const px = X(d.x[k]), py = Y(p.data[k]), late = px > w - 150; return (
+                  <g key={k}>
+                    <circle cx={px} cy={py} r="5" fill={p.color} stroke="var(--color-obsidian)" strokeWidth="2" />
+                    <text x={px + (late ? -10 : 10)} y={Math.min(p.top + H + 2, Math.max(p.top + 34, py + (py > zero ? -8 : 16)))} textAnchor={late ? "end" : "start"}
+                      fill="var(--color-platinum)" fontSize="15" fontWeight="600" paintOrder="stroke" stroke="var(--color-obsidian)" strokeWidth="4">{`${num(p.data[k], "kN")} ${p.unit}`}</text>
+                  </g>); })}
               </g>
             );
           })}

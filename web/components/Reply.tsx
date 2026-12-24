@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { api, type Answer, type Calculator, type CalcResult, type Sheet } from "@/lib/api";
 import { addCard, type Turn } from "@/lib/talks";
 import { duration, num } from "@/lib/format";
+import { t } from "@/i18n/core";
 import { useApi } from "@/lib/useApi";
 import { openAccess } from "./Access";
 import { Problem } from "./Bits";
@@ -19,7 +20,7 @@ function checked(a: Answer): { tone: string; mark: string; text: string } {
   const g = a.grounding, some = g && g.quantities ? `${g.traced} de ${g.quantities} cantidades coinciden con un cálculo o con tus datos.` : "";
   switch (a.verdict) {
     case "TRACED": return { tone: "text-gold", mark: "✓", text: `Rastreada: ${some}` };
-    case "PARTIAL": return { tone: "text-platinum", mark: "!", text: `Rastreo parcial. ${some}${g?.untraced.length ? ` Sin respaldo: ${g.untraced.join("; ")}.` : ""}${a.assumed?.length ? ` Precios o cantidades que no aparecen en tu mensaje: ${a.assumed.join("; ")}.` : ""}` };
+    case "PARTIAL": return { tone: "text-platinum", mark: "!", text: ["Rastreo parcial.", some, g?.untraced.length ? `Sin respaldo: ${g.untraced.join("; ")}.` : "", a.assumed?.length ? `Precios o cantidades que no aparecen en tu mensaje: ${a.assumed.join("; ")}.` : ""].filter(Boolean).map((x) => t(x)).join(" ") };
     case "FAIL": return { tone: "text-fail", mark: "✕", text: "AEGIS rechazó un cálculo de esta respuesta. No la uses." };
     case "NUMERIC": return { tone: "text-gold", mark: "✓", text: `Los valores coinciden con el cálculo numérico${g?.quantities ? ` (${g.traced} de ${g.quantities})` : ""}. Es una aproximación, no una demostración.` };
     case "SOURCED": return { tone: "text-platinum", mark: "!", text: "Consultó tus documentos. Compara la respuesta con los pasajes citados." };
@@ -73,6 +74,19 @@ function Worksheet({ h }: { h: Sheet }) {
   );
 }
 
+const WHY = { norm: "Norma sin respaldo", method: "Dato del método", strength: "Conclusión sin comprobar" };
+
+/** What HORUS took out of the model's text because nothing supports it. It stays readable, apart from the answer. */
+function Withheld({ list }: { list: NonNullable<Answer["withheld"]> }) {
+  return (
+    <details className="border-l-2 border-gold-mark pl-3">
+      <summary className="min-h-9 py-1 font-semibold">Corregido y retirado por HORUS ({list.length})</summary>
+      <p className="py-1 text-ash">HORUS quitó de esta respuesta lo que ningún cálculo ni documento respalda.</p>
+      <ul className="space-y-1.5 pb-2 text-[0.95rem]">{list.map((w, i) => <li key={i}><b className="font-semibold">{WHY[w.kind]}</b>: <s translate="no" className="text-ash">{w.text}</s>{w.value && <> <span>{`Corregido a ${w.value}`}</span></>}</li>)}</ul>
+    </details>
+  );
+}
+
 export function Reply({ t, talk, turn, again }: { t: Turn; talk: string; turn: number; again: () => void }) {
   const a = t.answer, [copied, setCopied] = useState(false), now = t.steps.at(-1);
   const total = t.steps.reduce((n, s) => n + (s.ms ?? 0), 0), check = a && checked(a);
@@ -92,11 +106,12 @@ export function Reply({ t, talk, turn, again }: { t: Turn; talk: string; turn: n
         <section>
           <h3 className="mb-2">Fuentes</h3>
           <ul className="space-y-1">{a.sources.map((h, i) => (
-            <li key={i}><details className="border-l-2 border-gold-mark pl-3"><summary className="min-h-9 py-1 [overflow-wrap:anywhere]">{h.path}, líneas {h.lines}</summary>
-              <p className="whitespace-pre-wrap py-2 text-ash [overflow-wrap:anywhere]">{h.text}</p><p className="pb-2 text-[0.9rem] text-ash">Huella SHA-256: {h.sha256_12}</p></details></li>
+            <li key={i}><details className="border-l-2 border-gold-mark pl-3"><summary className="min-h-9 py-1 [overflow-wrap:anywhere]"><span translate="no">{h.path}</span>, líneas {h.lines}</summary>
+              <p translate="no" className="whitespace-pre-wrap py-2 text-ash [overflow-wrap:anywhere]">{h.text}</p><p className="pb-2 text-[0.9rem] text-ash">Huella SHA-256: {h.sha256_12}</p></details></li>
           ))}</ul>
         </section>
       )}
+      {!!a?.withheld?.length && <Withheld list={a.withheld} />}
       {t.error && <Problem retry={again}>{t.error}</Problem>}
       {a?.note && <p className="text-ash">{a.note} {(a.reason === "needs_access" || a.reason === "allowance") && <button className="underline hover:text-platinum" onClick={openAccess}>Abrir acceso</button>}</p>}
       {a && check && (
