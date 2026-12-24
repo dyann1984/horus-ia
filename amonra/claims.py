@@ -24,7 +24,9 @@ SOUND = (r"(?:es|est[aá]|resulta|queda|ser[aá]|is|are|remains?)\s+(?:\w+mente\
          r"estables?|resistentes?|safe|adequate|acceptable|sufficient|satisfactory|strong enough|within (?:the )?limits?|dentro de(?:l| los)? l[ií]mites?)\b")
 HOLDS = re.compile(rf"\b(?:resiste[n]?|resistir[aá]n?|soporta[n]?|soportar[aá]n?|aguanta[n]?|cumple[n]?|cumplir[aá]n?|satisface[n]?|verifica la resistencia|no (?:requiere|necesita) refuerzo|"
                    rf"no (?:va a )?falla(?:r[aá])?|withstands?|resists?|can (?:safely )?(?:carry|support|withstand|resist)|compl(?:y|ies)|passes|satisf(?:y|ies)|meets? (?:the )?(?:code|standard|requirements?|limits?)|will not fail|{SOUND})(?!\w)", re.I)  # "resistencia" is not "resiste"
-FAILS = re.compile(r"(?:\bno (?:resiste[n]?|soporta[n]?|aguanta[n]?|cumple[n]?|satisface[n]?)|\b(?:does|do|will) not (?:resist|withstand|comply|meet|satisfy|pass)|\bes insegur[ao]s?|\bis unsafe)(?!\w)", re.I)
+FAILS = re.compile(r"(?:\bno (?:resiste[n]?|soporta[n]?|aguanta[n]?|cumple[n]?|satisface[n]?)|\b(?:(?:does|do|will) not|(?:does|do|wo)n't) (?:resist|withstand|comply|meet|satisfy|pass)|\bes insegur[ao]s?|\bis unsafe)(?!\w)", re.I)
+# "no es segura": it contains "es segura", and says the opposite
+UNSOUND = re.compile(r"\b(?:no|not)\s+" + SOUND + r"|\b(?:is|are) not (?:safe|adequate|acceptable|sufficient|satisfactory|strong enough|within (?:the )?limits?)\b", re.I)
 # a sentence that denies knowing, or says what is missing, concludes nothing
 OPEN = re.compile(r"\bno (?:se )?(?:puede|puedo|es posible|permite|implica|significa|certifica|comprueba|demuestra|garantiza|indica|afirma|hay)|\bsin (?:conocer|saber|la secci|el material|datos)|"
                   r"\bfaltan?\b|\bhace[n]? falta\b|\bpara (?:saber|comprobar|verificar|confirmar|determinar|certificar|evaluar)\b|\b(?:debe|deber[ií]a|debes|conviene|necesita|requiere|hay que)\b|\bsi (?:la|el|los|las|se)\b|\?|¿|"
@@ -90,7 +92,13 @@ def _pieces(line: str) -> list[str]:
     return re.split(r"(?<=[.!?;])(?<!\bp\.)(?<!\bej\.)(?<!\be\.g\.)(?<!\bi\.e\.)\s+(?=[^\s])", line)
 
 
+def _plain(piece: str) -> str:
+    """The words without emphasis, typographic apostrophes or special spaces: "does **not** resist" is "does not resist"."""
+    return re.sub(r"[\u00a0\u2000-\u200a\u202f]", " ", piece.replace("\u2019", "'")).replace("*", "").replace("__", "")
+
+
 def _problem(piece: str, known: set[str], names: str, limits: dict, quoted: bool) -> str | None:
+    piece = _plain(piece)
     for m in STANDARD.finditer(piece):
         if not _backed(norm(*m.groups()), known):
             return "norm"
@@ -105,6 +113,8 @@ def _problem(piece: str, known: set[str], names: str, limits: dict, quoted: bool
         return None
     if FAILS.search(piece):
         return None if "FAIL" in limits.values() else "strength"
+    if "FAIL" in limits.values():  # the engine says no: the same conclusion in the text is right, and the rest is still judged
+        piece = UNSOUND.sub("", piece)
     if HOLDS.search(piece):
         strong = {k: v for k, v in limits.items() if "deflection" not in k or re.search(r"flecha|deflexi|deflection|servicio|serviceab", piece, re.I)}
         if not strong or set(strong.values()) != {"PASS"}:

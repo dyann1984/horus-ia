@@ -99,6 +99,18 @@ class Claims(unittest.TestCase):
         none = {k: v for k, v in SECTION.items() if k != "allowable_sigma"}
         self.assertEqual(self.kinds("La sección resiste.", cards(("member_stress", none))), ["strength"])
 
+    def test_a_failure_the_engine_found_is_always_said(self):
+        """Live reply of the V8 deployment: "does **not** resist", right at 20.25 MPa against 12 MPa, was taken out."""
+        good, bad = cards(("member_stress", SECTION)), cards(("member_stress", {**SECTION, "allowable_sigma": "5 MPa"}))
+        for text in ("*Result:* It does **not** resist the moment.", "It does\u202fnot\u00a0resist.", "The section doesn\u2019t resist.", "It won't withstand it.",
+                     "La sección **no** resiste.", "La sección no es segura.", "La sección no\u202fes adecuada.", "It is not safe."):
+            self.assertEqual(self.kinds(text, bad), [], text)
+        for text in ("It does **not** resist.", "La sección **no** resiste."):
+            self.assertEqual(self.kinds(text, good), ["strength"], text)
+            self.assertEqual(self.kinds(text), ["strength"], text)
+        for text in ("La sección **resiste**.", "La sección\u202fes\u202fsegura.", "No es adecuada la carga, pero la sección es segura.", "It is **safe**."):
+            self.assertEqual(self.kinds(text, bad), ["strength"], text)
+
     def test_a_deflection_limit_does_not_prove_strength(self):
         card = cards(("beam", {**BEAM, "EI": "40000 kN*m^2", "deflection_limit_ratio": 360}))
         self.assertEqual(self.kinds("La flecha cumple con L/360.", card), [])
