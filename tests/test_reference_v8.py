@@ -9,7 +9,7 @@ try:
 except ImportError:  # the PLE entry's environment has no web dependencies
     raise unittest.SkipTest("requirements-api.txt is not installed") from None
 
-from amonra.project.run import execute  # noqa: E402
+from amonra.project.run import TASKS, WORK, execute, order  # noqa: E402
 from amonra.project.scenarios import search  # noqa: E402
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference")
@@ -32,6 +32,16 @@ class SameFigures(unittest.TestCase):
     def test_the_same_refusals(self):
         self.assertTrue(all(V8["refused"].values()))
         self.assertEqual({k: make.refusal(execute, v) for k, v in make.REFUSED.items()}, V8["refused"])
+
+    def test_the_order_comes_from_what_each_task_needs(self):
+        shuffled = dict(reversed(list(TASKS.items())))
+        for tasks in (TASKS, shuffled):
+            got = order(tasks)
+            self.assertEqual(sorted(got), sorted(TASKS))
+            self.assertTrue(all(got.index(a) < got.index(t) for t in got for a in TASKS[t][2]))
+        self.assertEqual(set(TASKS), set(WORK))
+        with self.assertRaises(ValueError):
+            order({"a": ("", "", ["b"], []), "b": ("", "", ["a"], [])})
 
     def test_scenario_lab(self):
         for name, sha in V8["search"].items():

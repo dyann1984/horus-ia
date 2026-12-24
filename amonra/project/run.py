@@ -332,77 +332,127 @@ def _supplies(supplies: dict, table: dict) -> list:
                     "url": table[k]["url"], "date": table[k]["date"]} for k, q in supplies.items()), key=lambda i: -i["amount"])
 
 
-def execute(spec: dict, origins: dict | None = None, emit=None) -> dict:
-    """The whole project. origins: {field: "texto" | "tuyo" | "supuesto"}."""
-    spec = normal(spec)
-    origins, found = origins or {}, {}
-    run = Run(spec, emit, origins)
-    table = prices.table(spec["prices"])
-    run.begin("requisitos")
+# ---------------------------------------------------------------- the modules: what each task does with what the others left in `got`
+def _task_requirements(run: Run, got: dict):
+    spec, origins = run.spec, run.origins
     needs = [{"key": k, "label": v[0], "value": spec[k], "unit": v[1], "origin": origins.get(k, "supuesto") if spec[k] is not None else "falta"} for k, v in FIELDS.items()]
     needs += [{"key": k, "label": label, "value": options[spec[k]], "unit": "", "origin": origins.get(k, "supuesto")} for k, (label, options, _) in CHOICES.items()]
     needs.append({"key": "place", "label": "Ubicación", "value": spec["place"] or None, "unit": "", "origin": origins.get("place", "supuesto") if spec["place"] else "falta"})
+    got["requirements"] = needs
     open_, known = [n for n in needs if n["origin"] == "falta"], sum(n["origin"] in ("texto", "tuyo") for n in needs)
     run.hand("plan", f"{len(needs)} requisitos, {known} dados por ti")
     if open_:
         run.alert("baja", "Datos sin definir", ", ".join(n["label"].lower() for n in open_) + ".")
-    run.end(f"{len(needs)} requisitos: {known} tuyos, {len(needs) - known - len(open_)} supuestos, {len(open_)} sin definir")
-    run.begin("plan")
+    return f"{len(needs)} requisitos: {known} tuyos, {len(needs) - known - len(open_)} supuestos, {len(open_)} sin definir"
+
+
+def _task_order(run: Run, _got: dict):
+    spec = run.spec
     run.hand("plano", f"Vivienda de {spec['area']:g} m² en {spec['levels']} {'nivel' if spec['levels'] == 1 else 'niveles'}")
-    run.end(f"{len(TASKS)} tareas para {len({t[0] for t in TASKS.values()})} especialistas")
-    run.begin("plano")
-    try:
-        plan = layout.build(spec)
-    except layout.LayoutError as exc:
-        run.end(str(exc), "failed")
-        raise
+    return f"{len(TASKS)} tareas para {len({t[0] for t in TASKS.values()})} especialistas"
+
+
+def _task_plan(run: Run, got: dict):
+    spec = run.spec
+    plan = got["plan"] = layout.build(spec)
     run.hand("losa", f"Claro crítico de {plan['span']:.2f} m")
     run.hand("cimentacion", "Ejes de muros de carga")
     run.hand("electrica", f"{len(plan['rooms'])} locales")
     run.hand("hidraulica", f"{spec['bathrooms']} {'baño' if spec['bathrooms'] == 1 else 'baños'}")
     run.hand("envolvente", CHOICES["wall"][1][spec["wall"]])
-    run.end(f"Planta de {plan['width']:.2f} × {plan['depth']:.2f} m con {len(plan['rooms'])} locales, {len(plan['walls'])} muros y {len(plan['openings'])} vanos")
-    run.begin("losa")
-    slab = found["slab"] = _slab(run, plan)
+    return f"Planta de {plan['width']:.2f} × {plan['depth']:.2f} m con {len(plan['rooms'])} locales, {len(plan['walls'])} muros y {len(plan['openings'])} vanos"
+
+
+def _task_slab(run: Run, got: dict):
+    slab = got["design"]["slab"] = _slab(run, got["plan"])
     run.hand("cimentacion", f"{sum(r['service'] for r in slab['levels']):.2f} kPa de carga de servicio")
     run.hand("cantidades", f"Losa de {slab['thickness_cm']:g} cm")
-    run.end(f"{CHOICES['roof'][1][spec['roof']]} de {slab['thickness_cm']:g} cm; momento último de {max(r['Mu'] for r in slab['levels']):.2f} kN·m por metro")
-    run.begin("cimentacion")
-    base = found["foundation"] = _foundation(run, plan, slab)
+    return f"{CHOICES['roof'][1][run.spec['roof']]} de {slab['thickness_cm']:g} cm; momento último de {max(r['Mu'] for r in slab['levels']):.2f} kN·m por metro"
+
+
+def _task_foundation(run: Run, got: dict):
+    base = got["design"]["foundation"] = _foundation(run, got["plan"], got["design"]["slab"])
     run.hand("cantidades", f"Zapata de {base['width']:.2f} m")
-    run.end(f"Zapata corrida de {base['width']:.2f} × {base['thickness']:.2f} m, al {base['use'] * 100:.0f} % de la capacidad del suelo")
-    run.begin("electrica")
-    e = found["electric"] = _electric(run, plan)
+    return f"Zapata corrida de {base['width']:.2f} × {base['thickness']:.2f} m, al {base['use'] * 100:.0f} % de la capacidad del suelo"
+
+
+def _task_electric(run: Run, got: dict):
+    e = got["design"]["electric"] = _electric(run, got["plan"])
     run.hand("cantidades", f"Alimentador calibre {e['awg']}, {e['length_m']:g} m")
-    run.end(f"{e['demand_va']:,} VA demandados, {e['amps']:.1f} A, cobre calibre {e['awg']} con {e['drop_pct']:.2f} % de caída")
-    run.begin("hidraulica")
-    w = found["water"] = _water(run, plan)
+    return f"{e['demand_va']:,} VA demandados, {e['amps']:.1f} A, cobre calibre {e['awg']} con {e['drop_pct']:.2f} % de caída"
+
+
+def _task_water(run: Run, got: dict):
+    w = got["design"]["water"] = _water(run, got["plan"])
     run.hand("cantidades", f"Consumo de {w['daily_l']:,} L al día")
-    run.end(f"{w['daily_l']:,} L al día para {w['people']} personas; bomba para {w['pump_head_m']:.1f} m de carga")
-    run.begin("envolvente")
-    found["envelope"] = _envelope(run)
-    run.end(f"Transmitancia de {found['envelope']['U']:.2f} W/m²K")
-    run.begin("cantidades")
-    q = found["quantities"] = _quantities(run, plan, slab, base)
-    rows = costs.catalogue(spec, found)
+    return f"{w['daily_l']:,} L al día para {w['people']} personas; bomba para {w['pump_head_m']:.1f} m de carga"
+
+
+def _task_envelope(run: Run, got: dict):
+    got["design"]["envelope"] = _envelope(run)
+    return f"Transmitancia de {got['design']['envelope']['U']:.2f} W/m²K"
+
+
+def _task_quantities(run: Run, got: dict):
+    q = got["design"]["quantities"] = _quantities(run, got["plan"], got["design"]["slab"], got["design"]["foundation"])
+    rows = got["rows"] = costs.catalogue(run.spec, got["design"])
     run.hand("programa", f"{len(rows)} conceptos con cantidad y rendimiento")
     run.hand("presupuesto", f"{q['concrete_total']:.1f} m³ de concreto y {q['steel']:,.0f} kg de acero")
-    run.end(f"{q['concrete_total']:.1f} m³ de concreto, {q['steel']:,.0f} kg de acero y {q['wall_area']:.0f} m² de muro")
-    run.begin("programa")
-    time_ = schedule.build(rows, spec)
+    return f"{q['concrete_total']:.1f} m³ de concreto, {q['steel']:,.0f} kg de acero y {q['wall_area']:.0f} m² de muro"
+
+
+def _task_schedule(run: Run, got: dict):
+    time_ = got["schedule"] = schedule.build(got["rows"], run.spec)
     run.hand("presupuesto", f"{time_['weeks']:.1f} semanas de gastos de campo")
-    run.end(f"{time_['days']} días hábiles, {time_['weeks']:.1f} semanas, con {sum(a['critical'] for a in time_['activities'])} actividades críticas")
-    run.begin("presupuesto")
-    budget = _budget(run, rows, time_["weeks"], table)
+    return f"{time_['days']} días hábiles, {time_['weeks']:.1f} semanas, con {sum(a['critical'] for a in time_['activities'])} actividades críticas"
+
+
+def _task_budget(run: Run, got: dict):
+    budget = got["budget"] = _budget(run, got["rows"], got["schedule"]["weeks"], got["prices"])
     run.hand("validacion", f"Total de {budget['total']:,.2f} MXN")
-    run.end(f"{len(budget['items'])} conceptos, {budget['total']:,.2f} MXN sin IVA")
-    run.begin("validacion")
-    checks, supplies = _validate(run, plan, found, budget, time_, rows, table)
+    return f"{len(budget['items'])} conceptos, {budget['total']:,.2f} MXN sin IVA"
+
+
+def _task_validation(run: Run, got: dict):
+    checks, got["supplies"] = _validate(run, got["plan"], got["design"], got["budget"], got["schedule"], got["rows"], got["prices"])
+    got["checks"] = checks
     bad, warn = sum(c["state"] == "falla" for c in checks), sum(c["state"] == "aviso" for c in checks)
-    run.end(f"{len(checks) - bad - warn} de {len(checks)} comprobaciones correctas" + (f", {warn} avisos" if warn else "") + (f", {bad} fallas" if bad else ""), "warn" if bad or warn else "done")
-    return {"spec": spec, "requirements": needs, "plan": plan, "design": found, "schedule": time_, "budget": budget, "supplies": supplies, "checks": checks, "alerts": sorted(run.alerts, key=lambda a: ("alta", "media", "baja").index(a["level"])),
+    return f"{len(checks) - bad - warn} de {len(checks)} comprobaciones correctas" + (f", {warn} avisos" if warn else "") + (f", {bad} fallas" if bad else ""), "warn" if bad or warn else "done"
+
+
+WORK = {"requisitos": _task_requirements, "plan": _task_order, "plano": _task_plan, "losa": _task_slab, "cimentacion": _task_foundation, "electrica": _task_electric, "hidraulica": _task_water,
+        "envolvente": _task_envelope, "cantidades": _task_quantities, "programa": _task_schedule, "presupuesto": _task_budget, "validacion": _task_validation}
+
+
+def order(tasks: dict) -> list:
+    """The tasks so that each one comes after what it needs; among the ones that are ready, the first declared goes first."""
+    out, left = [], dict(tasks)
+    while left:
+        ready = next((t for t, (_, _, after, _) in left.items() if all(a in out for a in after)), None)
+        if ready is None:
+            raise ValueError(sorted(left))  # they wait for each other, or for a task that does not exist
+        out.append(ready)
+        del left[ready]
+    return out
+
+
+def execute(spec: dict, origins: dict | None = None, emit=None) -> dict:
+    """The whole project. origins: {field: "texto" | "tuyo" | "supuesto"}."""
+    spec = normal(spec)
+    run = Run(spec, emit, origins)
+    got = {"design": {}, "prices": prices.table(spec["prices"])}
+    for tid in order(TASKS):
+        run.begin(tid)
+        try:
+            said = WORK[tid](run, got)
+        except layout.LayoutError as exc:
+            run.end(str(exc), "failed")
+            raise
+        run.end(*(said if isinstance(said, tuple) else (said,)))
+    return {"spec": spec, "requirements": got["requirements"], "plan": got["plan"], "design": got["design"], "schedule": got["schedule"], "budget": got["budget"], "supplies": got["supplies"], "checks": got["checks"],
+            "alerts": sorted(run.alerts, key=lambda a: ("alta", "media", "baja").index(a["level"])),
             "tasks": run.tasks, "handoffs": run.handoffs, "calcs": run.calcs, "assumptions": ASSUMPTIONS, "disclaimer": DISCLAIMER, "ms": run.now(),
-            "prices": table, "summary": summary(spec, plan, found, budget, time_, checks)}
+            "prices": got["prices"], "summary": summary(spec, got["plan"], got["design"], got["budget"], got["schedule"], got["checks"])}
 
 
 def summary(spec, plan, found, budget, time_, checks) -> dict:
