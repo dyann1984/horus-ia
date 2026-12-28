@@ -23,7 +23,7 @@ fi
 [ -n "$(git -C "$ENTRY" status --porcelain)" ] || git -C "$ENTRY" pull -q --ff-only || stop "entry cannot be updated"
 # The harness must stay the same for every task: only artifacts/ may differ from the commit.
 [ -z "$(git -C "$ENTRY" status --porcelain | grep -v ' "\?artifacts/')" ] || stop "entry has changes outside artifacts/"
-H=$(git -C "$ENTRY" log -1 --format=%h -- . ':!artifacts' ':!docs')
+H=$(git -C "$ENTRY" log -1 --format=%h -- . ':!artifacts' ':!docs' ':!README.md')  # texts do not change the harness
 [ "$(/workspaces/horus_campaign_lock.sh --status)" = FREE ] || stop "campaign lock busy"
 export GROQ_API_KEY=$(bash -lc 'echo $GROQ_API_KEY') HF_TOKEN=$(bash -lc 'echo $HF_TOKEN')
 [ -n "$GROQ_API_KEY" ] && [ -n "$HF_TOKEN" ] || stop "GROQ_API_KEY or HF_TOKEN missing in the Codespace secrets"
