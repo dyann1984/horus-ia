@@ -46,7 +46,7 @@ def architecture():
             b.append(arrow(30 + n * 188 - 30, 104, 30 + n * 188 - 2, 104))
     b += ['<path d="M673,148 v26 h-188 v-24" fill="none" stroke="#1d2733" stroke-width="1.5" marker-end="url(#a)"/>',
           text(579, 190, "missing or broken file: back to work, at most 3 rounds", 12, SOFT, "middle")]
-    low = (("Guard", ["refuses filler, restores the last", "valid file, rebuilds the ZIP"]),
+    low = (("Guard", ["blocks filler, restores", "valid files, rebuilds ZIP"]),
            ("Document readers", ["PDF, Word, Excel, DXF", "as text"]),
            ("PTAH + AEGIS", ["unit-checked calculators,", "six verification gates"]),
            ("THOTH", ["finds and quotes passages", "of the task's documents"]),

@@ -24,7 +24,7 @@ An agent harness for Google's *Physical-Engineering's Last Exam* (PLE). Not a pr
 | `horus_tools.py` | `bash`, `python`, `read_file`, `write_file`, `edit_file`, `calculate_apu` and MCP tools; a bad call returns an error to the model and never ends the task |
 | `horus_core.py` | MIDAS: exact decimal APU (list or JSON string input, unit, limit and precision checks) |
 | `horus_evidence.py` | Per-task working memory, in RAM only, dropped when the task ends |
-| `ptah/` | PTAH deterministic engine: 26 unit-checked calculators (IMHOTEP, ATLAS, TESLA, VULCAN, MIDAS), AEGIS six-gate verification (PASS/FAIL/UNKNOWN/NOT APPLICABLE), ORACLE per-task cache and budget; exposed as the `ptah_calc` tool for active roles only |
+| `ptah/` | PTAH deterministic engine: 27 unit-checked calculators (IMHOTEP, ATLAS, TESLA, VULCAN, MIDAS), AEGIS six-gate verification (PASS/FAIL/UNKNOWN/NOT APPLICABLE), ORACLE per-task cache and budget; exposed as the `ptah_calc` tool for active roles only |
 | `taskbridge.py` | Official protocol implementation (logging minimised) |
 
 Roles are prompt briefs and tool permissions inside one conversation per stage, not separate agents. Stages share a compact factual digest, not transcripts. The final message is the worker's result. It never claims a review that did not happen, and it lists the reviewer's open items only when they were not addressed.

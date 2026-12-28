@@ -39,7 +39,7 @@ None of these rules knows any task. Each follows from a file format or from the 
 
 One conversation per stage: a deterministic triage, a read-only planner, a worker, a deterministic delivery gate, and a reviewer that starts from a clean conversation with read-only tools (Figure 1).
 
-**Calculation is taken away from the model.** PTAH is a library of 26 calculators with units on every input. The model picks the calculation and its inputs; code computes, checks the result with a second method where one exists, and reports PASS, FAIL, UNKNOWN or NOT APPLICABLE. The model can pass its own number as a claim and have it verified. This engine has had defects too. A shaft bending calculation missed the jump at a concentrated moment; it is now evaluated on both sides of the section. An 8 % rate entered as 8 instead of 0.08 is now caught by its unit.
+**Calculation is taken away from the model.** PTAH is a library of 27 calculators with units on every input. The model picks the calculation and its inputs; code computes, checks the result with a second method where one exists, and reports PASS, FAIL, UNKNOWN or NOT APPLICABLE. The model can pass its own number as a claim and have it verified. This engine has had defects too. The beam calculation evaluated only one side of a section where the moment jumps, and reported 39.50 instead of 40 kN·m for a cantilever: an error on the unsafe side, now covered by closed-form tests. A discount rate given as 0.08 was once read as 0.08 %; a bare number below 1 in a percent field is now refused, with both readings spelled out.
 
 **Walk-through against a licensed engineer.** [PENDING: one measured dev task. Which document the engineer would take as governing, what HORUS took, where the two diverge, and what that cost in the score.]
 
@@ -51,7 +51,7 @@ The harness never branches on the model's name for engineering behaviour. Three 
 
 ## 4. Efficiency and scaling
 
-Figure 2 plots score against tokens for each measured run. Run 1 used 20,612 tokens and run 2 used 189,934 (47 % of its input came from cache). Nine times the tokens gave the same score, 0.0: with the work being overwritten, more budget bought nothing.
+Figure 2 plots score against tokens for each measured run. Run 1 used 20,612 tokens and run 2 used 189,934 (49 % of its input came from cache). Nine times the tokens gave the same score, 0.0: with the work being overwritten, more budget bought nothing.
 
 Under an 8,000 tokens-per-minute limit, tool schemas are a large share of each request. HORUS then sends the calculator list by name only and gives a calculator's inputs when it is asked. In a scripted simulation of that limit (18 cases, no model), 0 of 384 requests were refused and all of them kept the calculation tool. This measures the harness, not engineering quality.
 
