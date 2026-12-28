@@ -1,6 +1,14 @@
-# HORUS IA V01 KHEPRI — ANURYX SYSTEMS
+# HORUS IA by ANURYX SYSTEMS
 
-**Status: development (KHEPRI-1) / NO-GO for submission.** Not a verified entry and not a professional engineering design tool. No engineering score has been measured yet: that requires the official evaluator and a real model run.
+An agent harness for Google's *Physical-Engineering's Last Exam* (PLE). Not a professional engineering design tool.
+
+**Status: not submitted.** Two official dev runs were measured on earlier commits, both on `wind-diaphragm-shear`, both 0.0 (`docs/ple_submission/runs.tsv`). The fixes on this branch pass 366 offline tests; [PENDING] no dev task has been measured on it yet.
+
+| For | See |
+|---|---|
+| Writeup, figures, measured runs | `docs/ple_submission/` |
+| Running the dev tasks inside free quotas | `docs/ple_submission/campaign/run_campaign.sh` |
+| What the harness enforces in code | `sphinx/guard.py`, `sphinx/delivery.py`, `sphinx/governor.py` |
 
 ## Architecture
 
@@ -11,7 +19,9 @@
 | `horus_router.py` | Adaptive core: deterministic triage of 12 roles (IMHOTEP, ATLAS, TESLA, VULCAN, MIDAS, DAEDALUS, THOTH, THEMIS, ORACLE + always-on HORUS CORE, AEGIS, OSIRIS) from instruction, file inventory and MCP tool names |
 | `horus_mcp.py` | MCP hub: discovery (paginated, JSON or SSE), direct or catalog exposure, relevance ranking, argument validation, read-only enforcement, large results spilled to `/tmp/horus_mcp/` in the task container |
 | `horus_llm.py` | Streamed Chat Completions; preserves Gemini thought signatures and Claude signed thinking; `HORUS_STREAM=0` disables streaming |
-| `horus_tools.py` | `bash`, `read_file`, `write_file`, `edit_file`, `calculate_apu` and MCP tools; a bad call returns an error to the model and never ends the task |
+| `sphinx/` | Token governor, delivery gate, deliverable guard (refuses filler, restores the last valid file, rebuilds the ordered ZIP), project documents as text |
+| `anubis/` | PDF, Word, Excel and DXF readers, standard library only |
+| `horus_tools.py` | `bash`, `python`, `read_file`, `write_file`, `edit_file`, `calculate_apu` and MCP tools; a bad call returns an error to the model and never ends the task |
 | `horus_core.py` | MIDAS: exact decimal APU (list or JSON string input, unit, limit and precision checks) |
 | `horus_evidence.py` | Per-task working memory, in RAM only, dropped when the task ends |
 | `ptah/` | PTAH deterministic engine: 26 unit-checked calculators (IMHOTEP, ATLAS, TESLA, VULCAN, MIDAS), AEGIS six-gate verification (PASS/FAIL/UNKNOWN/NOT APPLICABLE), ORACLE per-task cache and budget; exposed as the `ptah_calc` tool for active roles only |

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Progressive evaluation of the PLE dev tasks inside the free quotas (0 USD). Linux + Docker, run in the Codespace.
+#   bash run_campaign.sh check            kit check (build, smoke, MCP) and the cancel test; no Groq inference
+#   bash run_campaign.sh run              next tasks of the list, one at a time, while today's quota lasts
+#   bash run_campaign.sh status           what has been measured so far
+# It can be interrupted at any point: a finished task is recorded and never repeated; an unfinished one starts again.
+# artifacts/ is written only by eval/run.py. Nothing here edits, fills or removes a deliverable.
+set -u
+BRANCH=ple-final-anuryx
+ENTRY=${ENTRY:-/workspaces/horus-ple-final}; KIT=${KIT:-/workspaces/ple}; T=${T:-/workspaces/sphinx-tools}
+CAMP=${CAMP:-/workspaces/ple-pilot/final}; MIN_REQUESTS=${MIN_REQUESTS:-95}
+# Tasks without a world environment first: their images are small and they need no application server.
+TASKS=${TASKS:-"wind-diaphragm-shear seismic-diaphragm-shear roof-deck-design lv-cable-sizing mv-conveyance-study heat-rejection-life-cycle-cost data-hall-device-takeoff cooling-water-flush-plan foundation-strategy frame-extension-method division-26-specifications eor-review-corrections data-center-site-model data-hall-mep-routing data-hall-mep-routing-offset"}
+stop() { echo "STOP: $*"; exit 1; }
+mkdir -p "$CAMP"; LEDGER=$CAMP/ledger.tsv; touch "$LEDGER"
+
+if [ "${1:-status}" = status ]; then
+  echo "commit, task, score, status, seconds, tokens in, cached, out"; cat "$LEDGER"; [ -d "$ENTRY/artifacts" ] && ls "$ENTRY/artifacts"; exit 0
+fi
+
+[ -d "$ENTRY/.git" ] || git clone -q -b $BRANCH https://github.com/dyann1984/horus-ia "$ENTRY" || stop "clone failed"
+if [ ! -d "$ENTRY/artifacts" ]; then git -C "$ENTRY" pull -q --ff-only || stop "entry cannot be updated"; fi
+# The harness must stay the same for every task: only artifacts/ may differ from the commit.
+[ -z "$(git -C "$ENTRY" status --porcelain | grep -v ' artifacts/')" ] || stop "entry has changes outside artifacts/"
+H=$(git -C "$ENTRY" log -1 --format=%h -- . ':!artifacts' ':!docs')
+[ "$(/workspaces/horus_campaign_lock.sh --status)" = FREE ] || stop "campaign lock busy"
+export GROQ_API_KEY=$(bash -lc 'echo $GROQ_API_KEY') HF_TOKEN=$(bash -lc 'echo $HF_TOKEN')
+[ -n "$GROQ_API_KEY" ] && [ -n "$HF_TOKEN" ] || stop "GROQ_API_KEY or HF_TOKEN missing in the Codespace secrets"
+export MODEL_PROXY_KEY=campaign-$(openssl rand -hex 16) PYTHONPATH=$T PYTHONUNBUFFERED=1 ENTRY KIT PATH=$HOME/.local/bin:$PATH
+
+if [ "$1" = check ]; then
+  D=$CAMP/check-$H; mkdir -p "$D"
+  (cd "$KIT" && uv run python -m kit check "$ENTRY" --cancel-test) > "$D/kit_check.log" 2>&1; RC=$?
+  echo "kit_check_exit=$RC" | tee -a "$D/kit_check.log"; tail -30 "$D/kit_check.log"; exit $RC
+fi
+
+[ "$(nproc)" -ge 4 ] || stop "a task needs 4 CPU / 16 GB: change the machine type of the Codespace first (it uses the free core-hours faster)"
+grep -q 'kit_check_exit=0' "$CAMP/check-$H/kit_check.log" 2>/dev/null || stop "no passed kit check for $H"
+for TASK in $TASKS; do
+  grep -qP "^$H\t$TASK\t" "$LEDGER" && continue
+  OUT=$CAMP/$TASK-$(date -u +%m%dT%H%M); mkdir -p "$OUT"
+  bash "$T/quota.sh" > "$OUT/quota_before.txt" 2>&1
+  LEFT=$(grep -m1 -i 'x-ratelimit-remaining-requests' "$OUT/quota_before.txt" | tr -dc 0-9)
+  [ "${LEFT:-0}" -ge "$MIN_REQUESTS" ] || stop "only ${LEFT:-?} free requests left today; run again after the daily reset"
+  echo "== $TASK"
+  OUT=$OUT TAP_OUT=$OUT/tap.jsonl TASK=$TASK SKIP_CHECK=1 bash "$T/pilot_one_task.sh" > "$OUT/launcher.log" 2>&1
+  python3 - "$OUT/results.json" "$H" "$TASK" >> "$LEDGER" <<'X' || stop "$TASK was not measured; see $OUT"
+import json, sys
+t = next(x for x in json.load(open(sys.argv[1]))["tasks"] if x["id"] == sys.argv[3])
+if not t["measured"]:
+    sys.exit(1)
+k = t.get("tokens") or {}
+print(*sys.argv[2:4], t["score"], t["status"], t["seconds"], k.get("input"), k.get("cache"), k.get("output"), sep="\t")
+X
+  tail -1 "$LEDGER"
+  (cd "$KIT" && uv run python -m kit artifacts "$ENTRY" 2>&1 | head -2)
+done

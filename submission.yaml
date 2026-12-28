@@ -12,9 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Official candidate (mission 015): V5 AMUN on gpt-oss-120b, the model family all development used.
-# Only verified capabilities are on: neither HORUS_OSIRIS (no proven gain over AMUN yet) nor HORUS_ANUBIS
-# (not in this code; never measured with a model).
+# Final candidate (mission 022): the V5 agent with the token governor, the delivery gate and the deliverable guard, on the
+# model family used for all development.
 name: horus-amun
 model_api: google-cloud/gpt-oss-120b
 install: >-
