@@ -56,7 +56,7 @@ START=$(date +%s)
 RC=0
 /workspaces/horus_campaign_lock.sh ple-pilot bash -c "
   if [ '${SKIP_CHECK:-0}' = 1 ]; then echo 'kit check skipped: passed on this commit before (SKIP_CHECK=1)' > '$OUT/kit_check.log'; else
-  uv run python -m kit check '$ENTRY' --env-file '$OUT/local.env' > '$OUT/kit_check.log' 2>&1;
+  uv run python -m kit check '$ENTRY' ${CHECK_ARGS:-} --env-file '$OUT/local.env' > '$OUT/kit_check.log' 2>&1;
   echo kit_check_exit=\$? >> '$OUT/kit_check.log'; fi;
   [ '${CHECK_ONLY:-0}' = 1 ] && exit 0;
   uv run python eval/run.py '$ENTRY' --tasks '$TASK' --env-file '$OUT/local.env' > '$OUT/run.log' 2>&1" || RC=$?

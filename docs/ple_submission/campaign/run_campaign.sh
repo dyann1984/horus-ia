@@ -30,7 +30,8 @@ export MODEL_PROXY_KEY=campaign-$(openssl rand -hex 16) PYTHONPATH=$T PYTHONUNBU
 
 if [ "$1" = check ]; then
   D=$CAMP/check-$H; mkdir -p "$D"
-  (cd "$KIT" && uv run python -m kit check "$ENTRY" --cancel-test) > "$D/kit_check.log" 2>&1; RC=$?
+  OUT=$D CHECK_ONLY=1 CHECK_ARGS=--cancel-test bash "$T/pilot_one_task.sh" > "$D/launcher.log" 2>&1
+  RC=$(grep -oP "kit_check_exit=\K[0-9]+" "$D/kit_check.log" || echo 1)
   echo "kit_check_exit=$RC" | tee -a "$D/kit_check.log"; tail -30 "$D/kit_check.log"; exit $RC
 fi
 
