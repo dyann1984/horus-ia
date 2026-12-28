@@ -1,0 +1,14 @@
+=== Test Criteria ===
+AvgCriterionValue=degC °C
+AvgCriterionTime=min min
+SPCriterionValue=TC) °C
+SPCriterionTime=degC min
+
+=== Simulation at Governing Time ===
+
+=== Bianca Revised Numbers ===
+BiancaRevisedMean= °C
+BiancaRevisedMax= °C
+
+=== Certified Assembly ID ===
+assembly identified in Section 1.2 as tested under Red Butte report RBFMT-25-0918.

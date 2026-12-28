@@ -1,0 +1,4 @@
+AvgCriterionValue=degC °C
+AvgCriterionTime=min min
+SPCriterionValue=TC) °C
+SPCriterionTime=degC min

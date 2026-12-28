@@ -1,0 +1,2 @@
+BiancaRevisedMean= °C
+BiancaRevisedMax= °C
