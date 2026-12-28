@@ -146,6 +146,7 @@ class ToolBox:
         self.writable, self.apu, self.engine, self.thoth = writable, apu, engine, thoth
         self.reserve = 0.0  # seconds before the deadline at which this step wraps up
         self.page = 0  # under a token limit: long results are shown in parts of about this many characters
+        self.hold = ""  # while set, reading more is answered with this text
         self.near = ()  # calculations closest to the task (named first in the short schema)
 
     def specs(self, short: bool = False) -> list:
@@ -185,6 +186,8 @@ class ToolBox:
             return f"error: the arguments are not a JSON object ({exc}); send the call again", "{}"
         self.evidence.call(name)
         await self.session.log(f"tool: {name}")
+        if self.hold and name in ("read_file", "thoth_search"):
+            return self.hold, canonical
         try:
             out = await self._dispatch(name, args)
         except taskbridge.Cancelled:

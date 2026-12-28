@@ -53,10 +53,11 @@ def _sha(data: bytes) -> str:
 
 
 class Guard:
-    def __init__(self, session, required=(), inventory=(), task: str = "", changed=None):
+    def __init__(self, session, required=(), inventory=(), task: str = "", changed=None, folder: str = ""):
         """`changed`: async callable giving {path: size} of the files modified during the task."""
         self.session, self.task, self.changed = session, task, changed
         self.items = [i for i in required if i.firm]
+        self.folder = folder  # absolute, with a final slash; every file in it is a deliverable
         self.names = {posixpath.basename(i.name) for i in self.items}
         self.sources = [self._norm(p) for p in inventory if _ext(p) in SOURCE_EXT and not NOT_SOURCE.search(p)]
         self.opened: set = set()
@@ -73,7 +74,7 @@ class Guard:
         return path[2:] if path.startswith("./") else path
 
     def is_deliverable(self, path: str) -> bool:
-        return posixpath.basename(path) in self.names
+        return posixpath.basename(path) in self.names or bool(self.folder) and path.startswith(self.folder)
 
     # ------------------------------------------------------------ project documents
     def saw(self, text: str, command: bool = False) -> None:
@@ -162,7 +163,7 @@ class Guard:
 
     async def observe(self) -> str:
         """Opens the required files that changed. Returns a note for the model, or ''."""
-        if not self.items or self.changed is None:
+        if not (self.items or self.folder) or self.changed is None:
             return ""
         notes = []
         self.tick += 1
@@ -197,7 +198,7 @@ class Guard:
     # ------------------------------------------------------------ before a statement
     async def settle(self) -> list:
         """Puts lost valid files back and rebuilds ordered packages. Returns lines for the log."""
-        if not self.items:
+        if not (self.items or self.folder):
             return []
         await self.observe()
         log = []

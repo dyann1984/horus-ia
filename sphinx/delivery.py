@@ -52,10 +52,42 @@ class Item:
     sha256: str = ""
     findings: list = dataclasses.field(default_factory=list)
     inside: str = ""  # the package it was found in
+    folder: bool = False  # a file of an answer folder: the task names the folder, not the file
 
     @property
     def ext(self) -> str:
         return self.name.rsplit(".", 1)[-1].lower()
+
+
+FOLDER = re.compile(r"(?:\bunder|\binto|\bin|\bto)\s+(?:the\s+)?(?:folder\s+|directory\s+)?[`'\"]((?:/|\./)?[\w.\-]+(?:/[\w.\-]+)*)/[`'\"]", re.I)
+KINDS = ((re.compile(r"\b(?:as|give|deliver|write|prepare|produce|need)\b[^.\n]{0,60}\bWord\b"), "docx"),
+         (re.compile(r"\b(?:as|give|deliver|write|prepare|produce|need)\b[^.\n]{0,60}\bExcel\b"), "xlsx"))
+
+
+def answer_folder(task: str) -> str:
+    """The folder in which the task wants its answer files ('' when it names none)."""
+    for m in FOLDER.finditer(task or ""):
+        if re.search(r"\b(?:save|write|put|place|store|deliver)\b", task[max(0, m.start() - 160):m.start()], re.I):
+            return m.group(1)[2:] if m.group(1).startswith("./") else m.group(1)
+    return ""
+
+
+def answer_kind(task: str) -> str:
+    return next((ext for pattern, ext in KINDS if pattern.search(task or "")), "")
+
+
+async def inspect_folder(session, folder: str, task: str, found) -> list:
+    """The files made in the answer folder, each opened; one missing item while the expected kind is not there."""
+    root = (folder if folder.startswith("/") else posixpath.join(session.workdir, folder)).rstrip("/") + "/"
+    items = []
+    for path in sorted(p for p in found if p.startswith(root))[:MAX_FILES]:
+        item = Item(path, True, folder=True)
+        await _open(session, item, path, found[path] or 0)
+        items.append(item)
+    kind = answer_kind(task)
+    if not any(i.status in (OK, UNCHECKED) and kind in ("", i.ext) for i in items):
+        items.append(Item(f"{folder}/ (the answer{', as a .' + kind + ' file' if kind else ''})", True, MISSING, folder=True))
+    return items
 
 
 def is_stub(text: str) -> bool:
@@ -369,6 +401,8 @@ def statement(summary: str, items, known=()) -> str:
                 "INCOMPLETE. Deliverables that do not pass the file check:\n") + "\n".join("- " + _describe(i) for i in bad)
         if shown:
             text += "\n\nFiles that do exist:\n" + shown
+        if summary and all(i.folder for i in firm):  # the reply itself is part of such an answer
+            return f"{summary}\n\n{text}"
         return text + ("\n\nThe engineer's own summary is withheld because it describes files that do not exist or do not open."
                        if summary else "")
     if any(i.status == UNCHECKED and not i.path for i in firm):

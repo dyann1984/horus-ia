@@ -18,6 +18,9 @@ import secrets
 import taskbridge
 
 PLAN_LIMIT = "\n\nKeep the plan short: at most 12 numbered steps, no restated task text."
+SCRIPT_LIMIT = ("\n\nTo run a script do not call a tool: reply with exactly one fenced ```python or ```bash block and nothing else. "
+                "HORUS runs it and returns its output. At most 90 lines a block: build a long document in parts, and save after "
+                "each part. The budget is small, so write a complete first version of the deliverable early, then improve it.")
 CATALOG_DETAIL = 3
 SPILL_DIR = "/tmp/horus_sphinx"  # nosec B108 - inside the per-task container, not on a shared host
 COST_WORDS = re.compile(r"\bAPU\b|unit[- ]price|\bcost|\bprice|budget|precio|costo|presupuesto|\$|\bUSD\b|\bEUR\b", re.I)
@@ -81,6 +84,12 @@ def fenced_call(text: str, names) -> dict:
         return {}
     return {0: {"id": f"call_0_{secrets.token_hex(4)}", "name": name, "arguments": json.dumps({key: m.group(2)}, ensure_ascii=False),
                 "extra": {}, "function_extra": {}}}
+
+
+def bare_block(text: str) -> bool:
+    """The reply is a code block to run, not an answer that quotes code."""
+    m = FENCE.search(text or "")
+    return bool(m) and len((text or "").strip()) - len(m.group(0)) < 400
 
 
 def lenient_object(text: str):

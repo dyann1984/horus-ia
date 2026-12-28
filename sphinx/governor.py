@@ -174,7 +174,7 @@ def _record_line(turn) -> list:
             if isinstance(args, dict):
                 what = str(args.get("path") or args.get("command") or args.get("calc") or args.get("query") or "")
             result = " ".join(results.get(call.get("id"), "").split())
-            lines.append(f"- {fn.get('name')}: {' '.join(what.split())[:150]} -> {result[:130]}")
+            lines.append(f"- {fn.get('name')}: {' '.join(what.split())[:150]} -> {result[:220]}")
         if not m.get("tool_calls") and m.get("content"):
             lines.append("- note: " + " ".join(_content(m["content"]).split())[:200])
     return lines
@@ -269,6 +269,8 @@ class Governor:
         self.refused: set = set()
         self.hold_until = 0.0
         self._sizes: dict = {}  # text -> tokens, for this task only
+        self.spent, self.budget = 0, 0  # tokens charged to this task, and what it may spend under a small limit
+        self.waited = 0.0  # seconds spent waiting for a daily quota
         self.stats = {"requests": 0, "reduced": 0, "refusals": 0, "peak_total": 0, "paced_sec": 0.0}
 
     @property
@@ -299,6 +301,19 @@ class Governor:
         if n is None:
             n = self._sizes[text] = estimate_text(text)
         return n
+
+    def charge(self, usage=None, lost: int = 0) -> None:
+        """Counts what a call cost. Cached prompt tokens are not charged by the provider's limits; lost calls are."""
+        if usage is not None:
+            details = getattr(usage, "prompt_tokens_details", None)
+            lost = (getattr(usage, "prompt_tokens", 0) or 0) + (getattr(usage, "completion_tokens", 0) or 0)
+            cached = getattr(details, "cached_tokens", 0)
+            lost -= cached if isinstance(cached, int) else 0
+        self.spent += max(0, lost)
+
+    def share(self) -> float:
+        """How much of the task's budget is spent (0 without a small limit)."""
+        return self.spent / self.budget if self.on and self.budget else 0.0
 
     # -------------------------------------------------------------- building
     def fit(self, messages, tools, max_output: int) -> Fitted:

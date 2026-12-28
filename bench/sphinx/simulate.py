@@ -43,6 +43,8 @@ def main():
             system = request["messages"][0]["content"]
             last = request["messages"][-1]
             asked = "HORUS looked for the deliverables" in json.dumps(request["messages"])
+            if system.startswith(("You read project documents", "You prepare an engineering task")):
+                return step("- station 12.50: level 101.337 m [survey]\n" * 12)  # the dossier questions of mission 024
             if system.startswith("You check"):
                 return step("PASS")
             if system.startswith("You plan"):
@@ -108,6 +110,7 @@ def main():
                 "with_ptah": sum("ptah_calc" in {t["function"]["name"] for t in r.get("tools") or []} for r in model.requests),
                 "with_thoth": sum("thoth_search" in {t["function"]["name"] for t in r.get("tools") or []}
                                   for r in model.requests),
+                "tokens": sum(i + o for _m, i, o, *_c in session.usages),
                 "largest_sent": max((r for *_x, r, _o in model.log), default=0),
                 "package_exists": exists, "claims_package": PACKAGE.rsplit("/", 1)[-1] in final and "INCOMPLETE" not in final
                 or (exists and "built" in final and "INCOMPLETE" not in final),
@@ -124,6 +127,7 @@ def main():
                "sent_again_unchanged": sum(r["refused_and_sent_again_unchanged"] for r in rows),
                "minute_full": sum(r["minute_full"] for r in rows), "ok": sum(r["ok"] for r in rows),
                "with_ptah": sum(r["with_ptah"] for r in rows), "with_thoth": sum(r["with_thoth"] for r in rows),
+               "tokens_per_case_max": max(r["tokens"] for r in rows),
                "errors": sum(bool(r["error"]) for r in rows)}
     if a.out:
         with open(a.out, "w", encoding="utf-8", newline="\n") as f:

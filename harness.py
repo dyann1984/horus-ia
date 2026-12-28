@@ -53,8 +53,8 @@ from horus_tools import ToolBox
 from ptah.aegis import deliverable_integrity
 from ptah.deliverables import BINARY_EXT, binary_integrity
 from ptah.oracle import Engine
-from sphinx import delivery
-from sphinx.focus import (FENCE_HINT, Pages, GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SPILL_DIR, WRONG_TOOL, clip_result, failed_generation,
+from sphinx import delivery, dossier
+from sphinx.focus import (FENCE_HINT, Pages, GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SCRIPT_LIMIT, bare_block, SPILL_DIR, WRONG_TOOL, clip_result, failed_generation,
                           fenced_call, nearest, needs_apu, plain_name, salvage_calls)
 from sphinx.guard import Guard
 from sphinx.governor import DAILY, TOO_LARGE, Governor, RequestTooLarge
@@ -94,6 +94,13 @@ MIN_CALL_SEC = 0.05  # with less than this before the wrap-up a request could no
 FENCE_AFTER = 2  # malformed tool calls in a row before the model is asked for a plain code block
 DRAFT_AFTER = (10, 18, 26)  # tool calls of the worker, under a limit, at which missing deliverables are named
 # The evaluation stops a task at 100 M tokens (input and output, cached ones included): wrap up well before.
+# Mission 024: under a small limit a task gets this many tokens (cached ones are free there), so that a daily quota of
+# 200,000 is never used up before the deliverable exists. The shares say when each stage has to stop.
+RUN_TOKENS = int(os.environ.get("HORUS_RUN_TOKENS", "150000"))
+DRAFT_SHARES = (0.35, 0.5, 0.65)  # missing deliverables are named again at these shares
+HOLD_SHARE, WORK_SHARE, REVIEW_SHARE = 0.5, 0.85, 0.6
+DOSSIER = True  # documents are condensed once under a small limit; without documents the planner works as before
+DAILY_WAIT_SEC = 2700  # most time one task waits for a daily quota that refills continuously
 TASK_TOKENS = int(os.environ.get("HORUS_TASK_TOKENS", "80000000"))
 MODEL_ERRORS = (openai.APIError, StreamCut, StreamBadRequest, RequestTooLarge)
 COMPACT_NOTE = "\n[... {n} characters cut by HORUS context compaction; run the tool again if you need them ...]\n"
@@ -184,6 +191,13 @@ async def recover(session, messages, exc, waits, until, gov=None, fitted=None):
   if status == 400 and await drop_unsupported(session, messages, str(exc)):
     return True
   if status == 429 and gov is not None and gov.on and DAILY.search(str(exc)):
+    pause, left = gov.note_wait(str(exc)) + 2, session.time_left()
+    if 2 < pause and gov.waited + pause <= DAILY_WAIT_SEC and (left is None or left - until > pause + MIN_STEP_SEC):
+      gov.waited += pause
+      await session.log(f"daily quota of the model used up; it refills in {pause:.0f} s: waiting")
+      await asyncio.sleep(pause)
+      return True
+    gov.hold_until = 0.0
     await session.log("daily quota of the model used up; not retried")
     return False
   wait = next(waits, None)
@@ -264,11 +278,13 @@ def conversation(system, session, prompt, mcp_text=""):
 
 
 async def agent(session, messages, tools: ToolBox, until, final=False, gov=None, attest=None, limit_note="",
-                remind=None):
+                remind=None, spend=1.0, probe=False):
   """Runs the tool-calling loop until the model answers; wraps up `until` s before the deadline.
 
   `gov` fits every request to the token limit. `attest(text)` turns an answer of the model into the message the
   files on disk support; without it the text is taken as it is. `limit_note` joins the prompt under a token limit.
+  Under a limit the step wraps up once `spend` of the task's budget is used; `probe` ends it, with '', as soon as a small
+  limit is known (then the dossier replaces the plan).
   `remind()` names the deliverables still missing; asked at a few points of a run under a limit.
   """
   nudges, head, waits = 0, "", iter(RETRY_WAITS)
@@ -284,7 +300,8 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
 
   while True:
     left = session.time_left()
-    wrap_up = (left is not None and left < until + MIN_CALL_SEC) or gov.stats.get("tokens", 0) >= TASK_TOKENS
+    wrap_up = (left is not None and left < until + MIN_CALL_SEC) or gov.stats.get("tokens", 0) >= TASK_TOKENS or \
+        gov.share() >= spend
     if wrap_up and messages[-1:] != [WRAP_UP]:
       messages.append(dict(WRAP_UP))
     limited = gov.on
@@ -339,6 +356,8 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
       if getattr(exc, "status_code", None) in (400, 413, 429) and not GENERATION_FAILED.search(str(exc)):
         gov.release(booked)  # refused before running
       malformed = bool(GENERATION_FAILED.search(str(exc)))
+      if malformed:
+        gov.charge(lost=fitted.prompt + 800)
       raw = failed_generation(exc) if malformed else ""
       salvaged = salvage_calls(raw, names) if raw else {}
       if not salvaged:
@@ -358,7 +377,7 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
       reply = Reply()
       reply.calls, reply.finish = salvaged, "tool_calls"
       await session.log(f"malformed tool call salvaged ({', '.join(c['name'] for c in salvaged.values())})")
-    if fence and not reply.calls:
+    if not reply.calls and not wrap_up and (fence or limited and bare_block(reply.text)):
       reply.calls = fenced_call(reply.text, names)
       if reply.calls:
         reply.text, reply.finish = "", "tool_calls"
@@ -368,6 +387,7 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
       messages[:] = [m for m in messages if m is not hint]
       hint = None
     gov.settle(booked, reply.usage, fitted.prompt)
+    gov.charge(reply.usage)
     learned = gov.learn(reply.limits)
     if learned:
       await session.log("token governor: " + learned)
@@ -379,6 +399,8 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
       details = getattr(reply.usage, "prompt_tokens_details", None)
       await session.usage(MODEL, reply.usage.prompt_tokens or 0, reply.usage.completion_tokens or 0,
                           getattr(details, "cached_tokens", 0) or 0)
+    if probe and gov.on and not gov.probing:
+      return ""
     cut = reply.finish == "length"
     text = visible(head + reply.text)
     if final and text and (wrap_up or not reply.calls):
@@ -406,11 +428,16 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
         content = await pages.show(session, content, TPM_RESULT_CHARS, gov.results, fn["name"] == "read_file")
       messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
     done += len(calls)
-    if gov.on and remind and any(done - len(calls) < n <= done for n in DRAFT_AFTER):
+    shares, gov.told = sum(gov.share() >= s for s in DRAFT_SHARES), getattr(gov, "told", 0)
+    if gov.on and remind and (any(done - len(calls) < n <= done for n in DRAFT_AFTER) or shares > gov.told):
       note = await remind()
+      gov.told = shares
+      tools.hold = note if gov.share() >= HOLD_SHARE else ""
       if note:
         await session.log("draft reminder sent")
         messages[-1]["content"] += "\n" + note
+    elif tools.hold and remind:
+      tools.hold = await remind()  # reading is open again once the first version exists
     if left is not None:
       minutes = int(max(0, (session.time_left() or 0) - until) // 60)
       messages[-1]["content"] += f"\n[{minutes} minutes left for this step]"
@@ -545,6 +572,22 @@ def is_pass(verdict: str) -> bool:
   return verdict.strip("*_. \r\n\t").upper() == "PASS"
 
 
+class SmallLimit(Exception):
+  """The provider's small limit is already known: the dossier takes the place of the plan."""
+
+
+class Quiet:
+  """The toolbox of a question that needs no tools."""
+
+  reserve, page, hold = 0.0, 0, ""
+
+  def specs(self, short=False):
+    return []
+
+  async def run(self, name, raw_arguments):
+    return "error: no tools are offered for this question; answer it in text", "{}"
+
+
 async def solve(session):
   """Triage, plan, work, check and fix; returns the final message."""
   total = session.time_left()
@@ -569,23 +612,27 @@ async def solve(session):
   async def changed():
     return await discover(session, (time.monotonic() - started) / 60)
 
-  guard = Guard(session, required, known, task, changed)
+  folder = "" if any(i.firm for i in required) else delivery.answer_folder(task)
+  root = (folder if folder.startswith("/") else f"{session.workdir.rstrip('/')}/{folder}").rstrip("/") + "/" if folder else ""
+  tracked = bool(required or folder)
+  guard = Guard(session, required, known, task, changed, root)
 
   async def look():
     """What is on disk now: the evidence every statement about deliverables rests on."""
     for line in await guard.settle():
       await session.log("guard: " + line)
-    found = await changed() if required else {}
-    return await delivery.inspect(session, required, list(dict.fromkeys(list(found) + list(evidence.files_written))),
+    found = await changed() if tracked else {}
+    items = await delivery.inspect(session, required, list(dict.fromkeys(list(found) + list(evidence.files_written))),
                                   task)
+    return items + (await delivery.inspect_folder(session, folder, task, found) if folder else [])
 
   async def attest(text):
     return delivery.statement(text, await look(), known + list(evidence.files_written))
 
   async def remind():
     """What is still missing, for a worker that has read for long under a small limit; '' when nothing is."""
-    missing = [i.name for i in delivery.failures(await look())] if required else []
-    if required and not missing or not required and any(evidence.files_written.values()):
+    missing = [i.name for i in delivery.failures(await look())] if tracked else []
+    if tracked and not missing or not tracked and any(evidence.files_written.values()):
       return ""
     return ("[HORUS: the budget of this task is limited and " + (", ".join(missing[:6]) or "no deliverable") +
             (" is still missing." if missing else " exists yet.") + " Write its first complete version now, from what you have "
@@ -623,28 +670,53 @@ async def solve(session):
     except taskbridge.TaskError:
       gov.task_file = ""
 
-  plan = ""
+  async def ask(system, user):
+    """One question without tools, for the dossier."""
+    try:
+      return await agent(session, [{"role": "system", "content": system}, {"role": "user", "content": user}], Quiet(),
+                         until(1 - tri.plan_share), gov=gov, spend=HOLD_SHARE) or ""
+    except MODEL_ERRORS as exc:
+      await session.log(f"dossier question failed ({type(exc).__name__})")
+      return ""
+
+  gov.budget = RUN_TOKENS
+  plan = facts = ""
   try:
+    if DOSSIER and guard.sources and gov.on and not gov.probing:
+      raise SmallLimit
     plan = await agent(session, conversation(PLANNER, session, task + policy, mcp_text), readers,
-                       until(1 - tri.plan_share), gov=gov, limit_note=PLAN_LIMIT)
+                       until(1 - tri.plan_share), gov=gov, limit_note=PLAN_LIMIT, probe=DOSSIER and bool(guard.sources))
     if gov.on and len(plan) > TPM_PLAN_CHARS:
       plan = plan[:TPM_PLAN_CHARS].rsplit("\n", 1)[0] + "\n[... plan cut]"
+  except SmallLimit:
+    pass
   except MODEL_ERRORS as exc:
     await session.log(f"planner unavailable ({type(exc).__name__}); working without a plan")
+  if DOSSIER and guard.sources and gov.on and not gov.probing and not plan:
+    facts, read = await dossier.build(session, task, guard.sources, ask)
+    guard.opened.update(p for p in guard.sources if p in read)
+    await session.log(f"dossier: {len(read)} of {len(guard.sources)} documents read, {len(facts)} characters of facts, "
+                      f"{gov.spent} of {gov.budget} tokens spent")
   await session.log("planning stage complete")
 
   if gov.on:
     mcp_text = offer_mcp()  # the limit may have become known during planning
-  work = conversation(WORKER, session, f"{task}{policy}\n\n## Plan\n{plan or '(no plan: inspect the files first)'}",
-                      mcp_text)
+  if facts:  # the role notes stay out from the start: the same beginning in every request is cached and not charged
+    prompt = (f"{task}\n\nUse only evidence from the task and its files. Never fabricate inputs, standards, results or files; say what "
+              f"stays open.\n\n## Facts from the project documents (already read for you; open a file again only for a detail "
+              f"that is not here)\n{facts}")
+  else:
+    prompt = f"{task}{policy}\n\n## Plan\n{plan or '(no plan: inspect the files first)'}"
+  work = conversation(WORKER, session, prompt, mcp_text)
   try:
-    summary = await agent(session, work, workers, until(CHECK_SHARE), final=True, gov=gov, attest=attest, remind=remind)
+    summary = await agent(session, work, workers, until(CHECK_SHARE), final=True, gov=gov, attest=attest, remind=remind,
+                          spend=WORK_SHARE, limit_note=SCRIPT_LIMIT)
   except MODEL_ERRORS as exc:
     state = await look()
     if not session.final_message and not evidence.files_written and not any(i.path for i in state):
       raise  # nothing produced: let the evaluator count the task as not started and run it again
     await session.log(f"worker stopped ({type(exc).__name__}); delivering what exists")
-    return delivery.statement(compose_final(session.final_message if not required else "", "", evidence), state,
+    return delivery.statement(compose_final(session.final_message if not tracked else "", "", evidence), state,
                               known + list(evidence.files_written))
   gaps = ""
 
@@ -652,7 +724,7 @@ async def solve(session):
     """Sends the worker back while a required file is missing or does not open (bounded rounds)."""
     for n in range(RECOVERY_ROUNDS):
       state = await look()
-      if not delivery.failures(state) or not time_for(reserve):
+      if not delivery.failures(state) or not time_for(reserve) or gov.share() >= 1:
         break
       await session.log(f"SPHINX: recovery round {n + 1}: {len(delivery.failures(state))} deliverable(s) missing or invalid")
       work.append({"role": "user", "content": delivery.repair_request(state)})
@@ -676,6 +748,9 @@ async def solve(session):
   for _ in range(tri.fix_rounds):
     if not time_for(until(CHECK_SHARE / 2)):
       break
+    if gov.share() >= REVIEW_SHARE:
+      await session.log("review skipped: the token budget is kept for the deliverables")
+      break
     await osiris_check(session, evidence, (time.monotonic() - started) / 60, thoth)
     check_policy = POLICY.format(roles=", ".join(tri.active), briefs=tri.brief(("AEGIS", "OSIRIS"))) + (
         PTAH_POLICY if engine else "")
@@ -685,7 +760,7 @@ async def solve(session):
     if engine and workers.near and not evidence.tool_calls.get("ptah_calc"):
       record += ("\nNo result was checked with ptah_calc. Calculations close to this task: " + ", ".join(workers.near)
                  + ". Recompute the key numbers there, passing the reported values as claims.")
-    review = (f"## Task\n{task}\n\n## Plan\n{plan}\n\n## The engineer's summary\n{summary}\n\n"
+    review = (f"## Task\n{task}\n\n{'## Facts' if facts else '## Plan'}\n{facts or plan}\n\n## The engineer's summary\n{summary}\n\n"
               f"## Session record\n{record}{check_policy}")
     gov.optional_text = [tri.brief(("AEGIS", "OSIRIS")), PTAH_POLICY, f"## Plan\n{plan}"]
     try:
@@ -716,15 +791,15 @@ async def solve(session):
     # The fix round answered these gaps; a later review may reopen them. Answered is not verified,
     # so nothing is claimed as verified either way.
     gaps = ""
-  if required:  # a fix round may have removed or broken a file
+  if tracked:  # a fix round may have removed or broken a file
     gov.optional_text = [tri.brief(), PTAH_POLICY]
     summary = await deliver(summary, WRAP_UP_SEC)
   state = await look()
   if gov.on:
     await session.log("token governor: " + json.dumps(gov.stats))
-  if required:
+  if tracked:
     await session.log("guard: " + json.dumps({**guard.stats, "documents": len(guard.sources), "opened": len(guard.opened)}))
-  answer = summary if required else summary or session.final_message
+  answer = summary if tracked else summary or session.final_message
   return delivery.statement(compose_final(answer, gaps, evidence), state, known + list(evidence.files_written))
 
 

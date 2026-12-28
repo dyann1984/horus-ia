@@ -284,6 +284,9 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
     """The whole harness against the simulated free tier."""
 
     def setUp(self):
+        off = mock.patch.object(harness, "DOSSIER", False)  # these replays cover the planner; test_dossier.py the dossier
+        off.start()
+        self.addCleanup(off.stop)
         self.clock = Clock()
         window = governor.collections.deque()
         for p in (mock.patch.object(harness, "Governor", lambda: Governor(LIMIT, window=window, clock=self.clock)),
@@ -342,6 +345,9 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("INCOMPLETE", final)
 
     async def test_long_run_stays_inside_the_limit(self):
+        budget = mock.patch.object(harness, "RUN_TOKENS", 10 ** 6)  # only the limit per minute is measured here
+        budget.start()
+        self.addCleanup(budget.stop)
         reads = [step(calls=[("bash", {"command": f"cat survey{n}.csv"})]) for n in range(25)]
         final = await self.solve([step(calls=[("bash", {"command": "cat a"})]), step("plan")] + reads
                                  + [step(calls=[("bash", {"command": MAKE})]), step("Built."), step("PASS")])
@@ -372,7 +378,7 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
 
     async def test_daily_quota_is_not_hammered(self):
         daily = status_error(429, "Rate limit reached on tokens per day (TPD): Limit 200000, Used 199000, Requested 6000. "
-                                  "Please try again in 38m24s.")
+                                  "Please try again in 5h38m24s.")
         with self.assertRaises(Exception):
             await self.solve([step(error=daily), step(error=daily)])
         self.assertEqual(len(self.model.requests), 2)  # one for the planner, one for the worker, no repeats
