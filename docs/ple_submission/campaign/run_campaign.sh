@@ -2,18 +2,18 @@
 # Progressive evaluation of the PLE dev tasks inside the free quotas (0 USD). Linux + Docker, run in the Codespace.
 #   bash run_campaign.sh check            kit check (build, smoke, MCP) and the cancel test; no Groq inference
 #   bash run_campaign.sh run              next tasks of the list, one at a time, while today's quota lasts
+#   bash run_campaign.sh daily            check (only if this harness has none passed) and then run: one call a day
 #   bash run_campaign.sh status           what has been measured so far
 # It can be interrupted at any point: a finished task is recorded and never repeated; an unfinished one starts again.
 # artifacts/ is written only by eval/run.py. Nothing here edits, fills or removes a deliverable.
 set -u
 BRANCH=ple-final-anuryx
 ENTRY=${ENTRY:-/workspaces/horus-ple-final}; KIT=${KIT:-/workspaces/ple}; T=${T:-/workspaces/sphinx-tools}
-CAMP=${CAMP:-/workspaces/ple-pilot/final}; MIN_REQUESTS=${MIN_REQUESTS:-95}
-# Tasks without a world environment first: their images are small and they need no application server.
-# First the tasks with few project files to read: under 200,000 tokens a day, reading is what runs out first.
-TASKS=${TASKS:-"data-center-site-model fire-test-validation-memo landscape-sheet-revision wind-diaphragm-shear seismic-diaphragm-shear roof-deck-design lv-cable-sizing mv-conveyance-study heat-rejection-life-cycle-cost data-hall-device-takeoff cooling-water-flush-plan foundation-strategy frame-extension-method division-26-specifications eor-review-corrections data-hall-mep-routing data-hall-mep-routing-offset"}
+CAMP=${CAMP:-/workspaces/ple-pilot/final}; MIN_REQUESTS=${MIN_REQUESTS:-55}
+# Order and reasons: docs/ple_submission/TAREAS.md. First the tasks that state partial credit and need no judge.
+TASKS=${TASKS:-"data-center-site-model seismic-diaphragm-shear roof-deck-design wind-diaphragm-shear data-hall-device-takeoff division-26-specifications mv-conveyance-study heat-rejection-life-cycle-cost cooling-water-flush-plan landscape-sheet-revision fire-test-validation-memo lv-cable-sizing frame-extension-method foundation-strategy eor-review-corrections data-hall-mep-routing data-hall-mep-routing-offset"}
 stop() { echo "STOP: $*"; exit 1; }
-mkdir -p "$CAMP"; LEDGER=$CAMP/ledger.tsv; touch "$LEDGER"
+mkdir -p "$CAMP"; LEDGER=$CAMP/ledger.tsv; [ -e "$LEDGER" ] || touch "$LEDGER"  # its date tells when the last run ended
 
 if [ "${1:-status}" = status ]; then
   echo "commit, task, score, status, seconds, tokens in, cached, out"; cat "$LEDGER"; [ -d "$ENTRY/artifacts" ] && ls "$ENTRY/artifacts"; exit 0
@@ -29,6 +29,13 @@ export GROQ_API_KEY=$(bash -lc 'echo $GROQ_API_KEY') HF_TOKEN=$(bash -lc 'echo $
 [ -n "$GROQ_API_KEY" ] && [ -n "$HF_TOKEN" ] || stop "GROQ_API_KEY or HF_TOKEN missing in the Codespace secrets"
 export MODEL_PROXY_KEY=campaign-$(openssl rand -hex 16) PYTHONPATH=$T PYTHONUNBUFFERED=1 ENTRY KIT PATH=$HOME/.local/bin:$PATH
 
+# Groq gives the daily tokens back evenly over 24 hours (seen on 2026-12-28), and no header states what is left.
+AGE=$(( $(date +%s) - $(stat -c %Y "$LEDGER") ))
+rested() { [ ! -s "$LEDGER" ] || [ $AGE -ge 72000 ] || [ -n "${FORCE:-}" ] || stop "last run ended $((AGE / 3600)) h ago; wait 20 h, when five sixths of the daily tokens are back (FORCE=1 to run anyway)"; }
+passed() { grep -q 'kit_check_exit=0' "$CAMP/check-$H/kit_check.log" 2>/dev/null; }
+if [ "$1" = daily ]; then
+  rested; passed || bash "$0" check || stop "kit check not passed for $H"
+fi
 if [ "$1" = check ]; then
   D=$CAMP/check-$H; mkdir -p "$D"
   OUT=$D CHECK_ONLY=1 CHECK_ARGS=--cancel-test bash "$T/pilot_one_task.sh" > "$D/launcher.log" 2>&1
@@ -37,10 +44,8 @@ if [ "$1" = check ]; then
 fi
 
 [ "$(nproc)" -ge 4 ] || stop "a task needs 4 CPU / 16 GB: change the machine type of the Codespace first (it uses the free core-hours faster)"
-grep -q 'kit_check_exit=0' "$CAMP/check-$H/kit_check.log" 2>/dev/null || stop "no passed kit check for $H"
-# Groq gives the daily tokens back evenly over 24 hours (seen on 2026-12-28), and no header states what is left.
-AGE=$(( $(date +%s) - $(stat -c %Y "$LEDGER") ))
-[ ! -s "$LEDGER" ] || [ $AGE -ge 82800 ] || [ -n "${FORCE:-}" ] || stop "last run ended $((AGE / 3600)) h ago; the daily tokens need 24 h (FORCE=1 to run anyway)"
+passed || stop "no passed kit check for $H"
+rested
 for TASK in $TASKS; do
   grep -qP "^$H\t$TASK\t" "$LEDGER" && continue
   OUT=$CAMP/$TASK-$(date -u +%m%dT%H%M); mkdir -p "$OUT"

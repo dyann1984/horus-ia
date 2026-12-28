@@ -16,7 +16,7 @@ import taskbridge
 from sphinx import documents
 
 PART = 9000  # characters of documents per request
-MAX_PARTS = 9  # requests spent on reading
+MAX_PARTS = 6  # requests spent on reading: two more, and half of the simulated runs had no budget left for the deliverable
 MAX_FILES = 9
 PER_FILE = 3  # parts of one long document
 FACTS = 7500  # characters of facts that stay in the conversation, less for a long task text (both travel in every request)
@@ -132,8 +132,8 @@ async def build(session, task: str, sources, ask) -> tuple[str, list]:
     limit = max(FACTS_LEAST, min(FACTS, TASK_AND_FACTS - len(task)))
     if len(text) > limit:  # every document keeps its share
         share = limit // len(kept)
-        spare = sum(max(0, share - len(k)) for k in kept) // max(1, sum(len(k) > share for k in kept))
-        text = "\n".join(k if len(k) <= share + spare else k[: share + spare].rsplit("\n", 1)[0] for k in kept)
+        left = sum(max(0, share - len(k)) for k in kept) // max(1, sum(len(k) > share for k in kept))
+        text = "\n".join(k if len(k) <= share + left else k[: share + left].rsplit("\n", 1)[0] for k in kept)
     if text:
         text = f"Files read: {', '.join(read)}\n{text}"
     return text, read

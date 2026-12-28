@@ -606,6 +606,9 @@ async def solve(session):
   files = await inventory(session)
   known = [p for _, p in files]
   required = delivery.required_files(task, known)
+  templates = delivery.starting_files(task, known)
+  at_start = {i.name: i.sha256 for i in await delivery.inspect(session, templates)}
+  required += templates
   if required:
     await session.log(f"SPHINX: {len(required)} deliverable(s) named, {sum(i.firm for i in required)} required")
 
@@ -624,6 +627,7 @@ async def solve(session):
     found = await changed() if tracked else {}
     items = await delivery.inspect(session, required, list(dict.fromkeys(list(found) + list(evidence.files_written))),
                                   task)
+    delivery.unchanged(items, at_start)
     return items + (await delivery.inspect_folder(session, folder, task, found) if folder else [])
 
   async def attest(text):

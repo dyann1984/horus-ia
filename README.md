@@ -2,7 +2,7 @@
 
 An agent harness for Google's *Physical-Engineering's Last Exam* (PLE). Not a professional engineering design tool.
 
-**Status: not submitted.** Three dev runs were measured, all 0.0 (`docs/ple_submission/runs.tsv`). `artifacts/` holds the third one, `fire-test-validation-memo`, exactly as `eval/run.py` wrote it with harness 0dbe1e0. The fixes made after it pass 371 offline tests; [PENDING] no dev task has been measured with them yet.
+**Status: not submitted.** Three dev runs were measured, all 0.0 (`docs/ple_submission/runs.tsv`). `artifacts/` holds the third one, `fire-test-validation-memo`, exactly as `eval/run.py` wrote it with harness 0dbe1e0. The fixes made after it pass 382 offline tests; [PENDING] no dev task has been measured with them yet.
 
 | For | See |
 |---|---|

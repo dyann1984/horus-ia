@@ -37,7 +37,7 @@ def arrow(x1, y1, x2, y2):
 def architecture():
     b = ['<defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto">'
          f'<path d="M0,0 L8,4 L0,8 z" fill="{INK}"/></marker></defs>', text(30, 34, "HORUS: one task, from brief to checked files", 20, weight="bold")]
-    stages = (("Triage", ["roles, tier, required files", "no model call"]), ("Planner", ["reads the documents", "read-only tools"]),
+    stages = (("Triage", ["roles, tier, required files", "no model call"]), ("Planner / dossier", ["reads documents once,", "keeps facts + source"]),
               ("Worker", ["computes, writes files", "all tools"]), ("Delivery gate", ["opens every required file", "no model call"]),
               ("Reviewer", ["fresh conversation", "read-only tools"]))
     for n, (title, lines) in enumerate(stages):

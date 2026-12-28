@@ -60,6 +60,14 @@ class Pieces(unittest.TestCase):
         self.assertEqual(len(parts), dossier.PER_FILE)
         self.assertTrue(any("duty point flow is 120" in p for p in parts))
 
+    def test_a_starting_file_is_not_a_deliverable_until_it_changes(self):
+        task = "Fill in `submission/model.ifc`. Read `docs/example.ifc`. Deliver the model as text."
+        items = delivery.starting_files(task, ["./submission/model.ifc", "./docs/example.ifc"])
+        self.assertEqual([i.name for i in items], ["submission/model.ifc"])
+        items[0].status, items[0].sha256 = delivery.OK, "a"
+        self.assertEqual(delivery.failures(delivery.unchanged(items, {"submission/model.ifc": "b"})), [])
+        self.assertEqual(len(delivery.failures(delivery.unchanged(items, {"submission/model.ifc": "a"}))), 1)
+
     def test_code_block_or_answer(self):
         self.assertTrue(focus.bare_block("```python\nprint(1)\n```"))
         self.assertFalse(focus.bare_block("The memo is ready. " * 40 + "```python\nprint(1)\n```"))

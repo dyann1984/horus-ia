@@ -145,6 +145,26 @@ def required_files(task: str, existing=()) -> list:
     return items[:MAX_FILES]
 
 
+HAND_IN = re.compile(r"(?:^|/)(?:out|outputs?|deliver\w*|submissions?|entrega\w*|salida)/", re.I)
+
+
+def starting_files(task: str, existing=()) -> list:
+    """Files the task wants handed in that are there from the start (an empty template to fill in)."""
+    if not WRITE.search(task or ""):
+        return []
+    have = [posixpath.normpath(p).lstrip("./") for p in existing]
+    names = [n for n in named_files(task) if HAND_IN.search(n) and any(h == n or h.endswith("/" + n.lstrip("/")) for h in have)]
+    return [Item(n, True) for n in names if not any(o != n and o.endswith("/" + n.lstrip("/")) for o in names)]
+
+
+def unchanged(items, at_start: dict) -> list:
+    """A template that is still as the task gave it is not a deliverable."""
+    for i in items:
+        if i.sha256 and at_start.get(i.name) == i.sha256:
+            i.status, i.findings = MISSING, ["it is still the starting file of the task: nothing was handed in"]
+    return items
+
+
 # ------------------------------------------------------------------ format checks
 def _dxf(data: bytes) -> list:
     if data.startswith(b"AutoCAD Binary DXF"):

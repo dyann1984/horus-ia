@@ -29,6 +29,8 @@ Our first three measured runs scored 0.0. Each failed for a different reason, an
 
 The rule that saved tokens per request had made the whole run more expensive. Opening a document again now shows its next part; under a small limit the first broken call leads straight to a plain code block; and after 10, 18 and 26 tool calls the agent is told which deliverables do not exist yet and asked for a complete first version.
 
+Then we changed the plan itself. Under a small limit the planner is replaced by a dossier: code reads the documents once, in at most six requests, and the model condenses each part into short facts with their source. Those facts stay at a fixed place of every later request, so nothing has to be reopened. Each task also has a token budget (150,000, below the daily quota): missing deliverables are named at 35, 50 and 65 % of it, reading closes at 50 % until a first version exists, and the review is skipped after 60 %. This has passed tests and a simulation; no measured run has confirmed it yet.
+
 **What we learned.** Telling the model "check your files" was not enough: every run had that instruction. What was missing were rules enforced in code, at the moment of the mistake:
 
 | Observed failure | Rule now in code |
@@ -38,7 +40,8 @@ The rule that saved tokens per request had made the whole run more expensive. Op
 | No document opened | Writing a deliverable first is refused, at most twice; then one explicit reading round |
 | Broken JSON | A `python` tool that also accepts bare code; after two failures (one under a small limit), a plain code block is requested and run |
 | Same report read five times | A long document is shown in parts; opening it again continues where it stopped |
-| Reading until the quota ends | Missing deliverables are named at fixed points of the run |
+| Reading until the quota ends | One dossier per task, a token budget with stages, reading closed until a first version exists |
+| The brief names a folder, not a file, so nothing counted as missing | The ordered folder and format are tracked; an untouched template counts as missing |
 | False summary | If any required file is missing or does not open, the model's summary is withheld and replaced by what is on disk |
 
 None of these rules knows any task. Each follows from a file format or from the files the brief names.
@@ -63,7 +66,7 @@ The harness never branches on the model's name for engineering behaviour. Three 
 
 Figure 2 plots score against tokens for each measured run. Run 1 used 20,612 tokens, run 2 used 189,934 (49 % of its input came from cache) and run 3 used 129,346 (28 %). Nine times the tokens gave the same score, 0.0: more budget bought nothing while the work was overwritten or never started. The provider had counted 198,866 tokens for that day; the difference is most likely the smoke test of the same day and the calls it rejected, which our own usage record does not see.
 
-Under an 8,000 tokens-per-minute limit, tool schemas are a large share of each request. HORUS then sends the calculator list by name only and gives a calculator's inputs when it is asked. In a scripted simulation of that limit (18 cases, no model), 0 of 384 requests were refused and all of them kept the calculation tool. This measures the harness, not engineering quality.
+Under an 8,000 tokens-per-minute limit, tool schemas are a large share of each request. HORUS then sends the calculator list by name only and gives a calculator's inputs when it is asked. In a scripted simulation of that limit (18 cases, no model), 0 of 390 requests were refused and every request of the working stages kept the calculation tool. This measures the harness, not engineering quality.
 
 [PENDING: score against budget over the measured tasks.]
 
