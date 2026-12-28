@@ -6,7 +6,8 @@ An agent harness for Google's *Physical-Engineering's Last Exam* (PLE). Not a pr
 
 | For | See |
 |---|---|
-| Writeup, figures, measured runs | `docs/ple_submission/` |
+| Writeup, technical report, figures, measured runs | `docs/ple_submission/` |
+| How to reproduce every result | `docs/ple_submission/REPRODUCE.md` |
 | Running the dev tasks inside free quotas | `docs/ple_submission/campaign/run_campaign.sh` |
 | What the harness enforces in code | `sphinx/guard.py`, `sphinx/delivery.py`, `sphinx/governor.py` |
 
@@ -19,7 +20,7 @@ An agent harness for Google's *Physical-Engineering's Last Exam* (PLE). Not a pr
 | `horus_router.py` | Adaptive core: deterministic triage of 12 roles (IMHOTEP, ATLAS, TESLA, VULCAN, MIDAS, DAEDALUS, THOTH, THEMIS, ORACLE + always-on HORUS CORE, AEGIS, OSIRIS) from instruction, file inventory and MCP tool names |
 | `horus_mcp.py` | MCP hub: discovery (paginated, JSON or SSE), direct or catalog exposure, relevance ranking, argument validation, read-only enforcement, large results spilled to `/tmp/horus_mcp/` in the task container |
 | `horus_llm.py` | Streamed Chat Completions; preserves Gemini thought signatures and Claude signed thinking; `HORUS_STREAM=0` disables streaming |
-| `sphinx/` | Token governor, delivery gate, deliverable guard (refuses filler, restores the last valid file, rebuilds the ordered ZIP), project documents as text |
+| `sphinx/` | Token governor with a budget per task, document dossier, delivery gate, deliverable guard (refuses filler, restores the last valid file, rebuilds the ordered ZIP), project documents as text |
 | `anubis/` | PDF, Word, Excel and DXF readers, standard library only |
 | `horus_tools.py` | `bash`, `python`, `read_file`, `write_file`, `edit_file`, `calculate_apu` and MCP tools; a bad call returns an error to the model and never ends the task |
 | `horus_core.py` | MIDAS: exact decimal APU (list or JSON string input, unit, limit and precision checks) |
@@ -34,6 +35,7 @@ Roles are prompt briefs and tool permissions inside one conversation per stage, 
 Python 3.12 in the official build; local tests also pass on 3.13.
 ```sh
 python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\...
+.venv/bin/pip install openpyxl                                      # used by the tests only
 python -m unittest discover -s tests -v       # unit, MCP mock, integration, WebSocket end-to-end, regression
 python bench/run_bench.py --tasks 30          # synthetic benchmark; appends to experiments/registro.jsonl
 python bench/ptah_lab.py                      # PTAH lab: dev/validation analytic cases, units, metamorphic, ablations
