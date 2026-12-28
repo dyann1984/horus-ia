@@ -7,18 +7,24 @@ the task. Logs carry tool names only, never arguments or contents.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import posixpath
+import shlex
 
 import taskbridge
 from horus_core import ApuError, calculate_apu
 from ptah import CALCS
 from ptah.oracle import compact
+from sphinx import documents
 
 RESULT_CHARS = 20_000
 BASH_DEFAULT = 120
 BASH_MAX = 600
 BASH_MARGIN = 60  # a command stops this long before the step's wrap-up
+SCRIPT_DIR = "/tmp/horus_sphinx/scripts"  # nosec B108 - inside the per-task container
+REPEATS = 3  # from this call on, an identical call with an identical result is answered with a reminder
+REPEAT_CHARS = 600
 
 
 def tool(name, description, required, **props):
@@ -30,9 +36,13 @@ S, I, B = {"type": "string"}, {"type": "integer"}, {"type": "boolean"}
 BASH = tool("bash", "Run a bash command in the task container (a fresh shell each call, starting in the work "
             "directory) and return its exit code and output.", ["command"], command=S,
             timeout_sec={"type": "integer", "description": "seconds before the command is stopped (default 120)"})
-READ = tool("read_file", "Read a text file from the task container (long files are cut in the middle; use bash "
-            "with sed/grep for parts).", ["path"], path=S)
-WRITE = tool("write_file", "Create or overwrite a file in the task container; parent folders are created.",
+PYTHON = tool("python", "Run a Python 3 script in the task container (a fresh process each call, starting in the work "
+              "directory); print what you need to see. Prefer it to bash for calculations and for writing Excel, Word, PDF, "
+              "DXF, IFC or ZIP files.", ["code"], code=S, timeout_sec={"type": "integer"})
+READ = tool("read_file", "Read a file from the task container as text: plain text, PDF, Word, Excel (cell by cell, with "
+            "formulas) and DXF (long files are cut in the middle; use bash with sed/grep for parts).", ["path"], path=S)
+WRITE = tool("write_file", "Create or overwrite a text file in the task container; parent folders are created. Not for "
+             "Excel, Word, PDF, ZIP or images: create those with python.",
              ["path", "content"], path=S, content=S,
              append={"type": "boolean", "description": "append instead of overwrite (write large files in parts)"})
 EDIT = tool("edit_file", "Replace exact text in a file; old_text must occur exactly once unless replace_all.",
@@ -80,6 +90,14 @@ def ptah_spec(engine) -> dict:
 
 # Mission 020: the same tools in few tokens, for requests under a per-minute limit. The long descriptions are loaded
 # on demand: ptah_calc without inputs returns the inputs of that calculation, a wrong call returns what is missing.
+BASH_SHORT = tool("bash", "Run a bash command (fresh shell, starts in the work directory).", ["command"], command=S, timeout_sec=I)
+PYTHON_SHORT = tool("python", "Run a Python 3 script; use it for calculations and for Excel, Word, PDF, DXF, IFC or ZIP files.",
+                    ["code"], code=S, timeout_sec=I)
+READ_SHORT = tool("read_file", "Read a file as text (also PDF, Word, Excel, DXF).", ["path"], path=S)
+WRITE_SHORT = tool("write_file", "Write a text file (never Excel, Word, PDF, ZIP).", ["path", "content"], path=S, content=S,
+                   append=B)
+EDIT_SHORT = tool("edit_file", "Replace exact text that occurs once.", ["path", "old_text", "new_text"], path=S, old_text=S,
+                  new_text=S, replace_all=B)
 APU_SHORT = tool("calculate_apu", "Exact decimal unit-price analysis. items_json: JSON array of {description, unit, "
                  "quantity, unit_price}. Percentages as plain numbers.", ["items_json"], items_json=S, indirect_pct=S,
                  financing_pct=S, profit_pct=S)
@@ -122,15 +140,18 @@ def clip(text: str, limit: int = RESULT_CHARS) -> str:
 class ToolBox:
     """The tools of one role in one task session."""
 
-    def __init__(self, session, evidence, mcp=None, *, writable: bool, apu: bool = True, engine=None, thoth=None):
-        self.session, self.evidence, self.mcp = session, evidence, mcp
+    def __init__(self, session, evidence, mcp=None, *, writable: bool, apu: bool = True, engine=None, thoth=None, guard=None):
+        self.session, self.evidence, self.mcp, self.guard = session, evidence, mcp, guard
+        self.seen: dict = {}  # (tool, arguments) -> (hash of the result, times in a row)
         self.writable, self.apu, self.engine, self.thoth = writable, apu, engine, thoth
         self.reserve = 0.0  # seconds before the deadline at which this step wraps up
         self.near = ()  # calculations closest to the task (named first in the short schema)
 
     def specs(self, short: bool = False) -> list:
         """The tools of this role. `short`: every specialist tool stays available, with a schema of few tokens."""
-        out = [BASH, READ] + ([WRITE, EDIT] if self.writable else [])
+        out = [BASH_SHORT, PYTHON_SHORT, READ_SHORT] if short else [BASH, PYTHON, READ]
+        if self.writable:
+            out += [WRITE_SHORT, EDIT_SHORT] if short else [WRITE, EDIT]
         if self.apu:
             out.append(APU_SHORT if short else APU)
         if self.engine is not None and self.engine.allowed:
@@ -149,7 +170,12 @@ class ToolBox:
     async def run(self, name: str, raw_arguments) -> tuple[str, str]:
         """Returns (result text, canonical arguments JSON for the conversation history)."""
         try:
-            args = json.loads(raw_arguments or "{}") if isinstance(raw_arguments, str) else raw_arguments
+            try:
+                args = json.loads(raw_arguments or "{}") if isinstance(raw_arguments, str) else raw_arguments
+            except ValueError:
+                if name != "python":
+                    raise
+                args = {"code": raw_arguments}  # some models send the bare script
             if not isinstance(args, dict):
                 raise TypeError("not a JSON object")
             canonical = json.dumps(args, ensure_ascii=False, allow_nan=False)
@@ -174,27 +200,55 @@ class ToolBox:
             self.evidence.error(name, out[7:])
             if name == "ptah_calc" and self.engine is not None and args.get("calc") in self.engine.allowed:
                 out += "\n" + ptah_help(self.engine, args["calc"])  # all it needs at once, not one error per call
-        return clip(out), canonical
+        if self.guard is not None and name in ("bash", "python", "write_file", "edit_file"):
+            out = clip(out) + await self.guard.observe()
+        return self._repeated(name, canonical, clip(out, RESULT_CHARS + 2000)), canonical
+
+    def _repeated(self, name: str, canonical: str, out: str) -> str:
+        """Tells the model when it is going in circles: the same call, with the same result, several times."""
+        mark = hashlib.sha256(out.encode("utf-8", "replace")).hexdigest()
+        last, times = self.seen.get((name, canonical), ("", 0))
+        times = times + 1 if last == mark else 1
+        self.seen[(name, canonical)] = (mark, times)
+        if times < REPEATS:
+            return out
+        return (f"[This exact {name} call has now been made {times} times with the same result. Do not make it again: go on to "
+                f"the next step of the plan.]\n{clip(out, REPEAT_CHARS)}")
+
+    async def _run(self, command: str, timeout) -> str:
+        timeout = BASH_DEFAULT if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) else timeout
+        left = self.session.time_left()
+        if left is not None:
+            timeout = min(timeout, max(5, left - self.reserve - BASH_MARGIN))
+        result = await self.session.exec(command, int(max(1, min(timeout, BASH_MAX))))
+        note = " (stopped: timed out)" if result.get("timed_out") else ""
+        note += " (output cut by the evaluator)" if result.get("truncated") else ""
+        return f"exit code {result.get('exit_code')}{note}\n{result.get('output', '')}"
 
     async def _dispatch(self, name: str, args: dict) -> str:
         if name == "bash":
             command = args.get("command")
             if not isinstance(command, str) or not command.strip():
                 return "error: 'command' must be a non-empty string"
-            timeout = args.get("timeout_sec", BASH_DEFAULT)
-            timeout = BASH_DEFAULT if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) else timeout
-            left = self.session.time_left()
-            if left is not None:
-                timeout = min(timeout, max(5, left - self.reserve - BASH_MARGIN))
-            result = await self.session.exec(command, int(max(1, min(timeout, BASH_MAX))))
-            note = " (stopped: timed out)" if result.get("timed_out") else ""
-            note += " (output cut by the evaluator)" if result.get("truncated") else ""
-            return f"exit code {result.get('exit_code')}{note}\n{result.get('output', '')}"
+            if self.guard is not None:
+                self.guard.saw(command, command=True)
+            return await self._run(command, args.get("timeout_sec", BASH_DEFAULT))
+        if name == "python":
+            code = args.get("code")
+            if not isinstance(code, str) or not code.strip():
+                return "error: 'code' must be a non-empty string"
+            if self.guard is not None:
+                self.guard.saw(code)
+            path = f"{SCRIPT_DIR}/{hashlib.sha256(code.encode('utf-8', 'replace')).hexdigest()[:10]}.py"
+            await self.session.write_file(path, code)
+            return await self._run(f"python3 {shlex.quote(path)}", args.get("timeout_sec", BASH_DEFAULT))
         if name == "read_file":
             path = self.path(args.get("path"))
             data = await self.session.read_file(path)
             self.evidence.files_read.add(path)
-            return data.decode("utf-8", "replace")
+            if self.guard is not None:
+                self.guard.saw(path)
+            return await documents.read(self.session, path, data)
         if name in ("write_file", "edit_file"):
             if not self.writable:
                 return f"error: this stage is read-only; {name} is not available"
@@ -203,6 +257,9 @@ class ToolBox:
                 content = args.get("content")
                 if not isinstance(content, str):
                     return "error: 'content' must be a string"
+                refused = self.guard.refuse_write(path, content, bool(args.get("append"))) if self.guard is not None else ""
+                if refused:
+                    return refused
                 size = await self.session.write_file(path, content, bool(args.get("append")))
             else:
                 old, new = args.get("old_text"), args.get("new_text")

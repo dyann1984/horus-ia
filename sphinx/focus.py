@@ -26,7 +26,13 @@ GENERATION_FAILED = re.compile(r"failed to parse tool call|tool_use_failed|tool 
                                r"model called \S+ tool which was not enabled|attempted to call tool", re.I)
 GENERATION_HINT = ("Your last tool call was rejected by the model provider: the tool does not exist or its arguments were not valid JSON. Send "
                    "the call again as one JSON object: escape quotes and newlines inside strings, and keep long file "
-                   "contents short or write them in parts. Call only the tools offered here; run Python with bash.")
+                   "contents short or write them in parts. Call only the tools offered here; run Python with python or bash.")
+# Mission 022: 17 of the 22 lost calls of the second pilot were scripts whose JSON quoting broke. From the second failure
+# in a row the model is asked for a plain code block, which needs no quoting, and HORUS runs it.
+FENCE_HINT = ("Your tool calls keep arriving as invalid JSON. For this step do not call a tool: reply with exactly one fenced "
+              "code block, ```python or ```bash, and nothing after it. HORUS runs it in the task container and gives you the "
+              "output. Keep it under 80 lines.")
+FENCE = re.compile(r"```(python|py|bash|sh)[ \t]*\r?\n(.*?)(?:\r?\n```|\Z)", re.S | re.I)
 HARMONY_CALL = re.compile(r"to=(?:functions\.)?([\w\-]+)[^\n<]*?(?:<\|constrain\|>\s*\w+)?\s*<\|message\|>(.*?)"
                           r"(?:<\|call\|>|<\|end\|>|<\|return\|>|$)", re.S)
 
@@ -57,6 +63,23 @@ def failed_generation(exc) -> str:
     return ""
 
 
+def plain_name(name) -> str:
+    """gpt-oss sometimes calls `functions/bash` or `functions.bash`."""
+    return re.sub(r"^functions[./]", "", name or "")
+
+
+def fenced_call(text: str, names) -> dict:
+    """The first code block of a reply as a tool call, in Reply.calls form; {} without one."""
+    m = FENCE.search(text or "")
+    if not m or not m.group(2).strip():
+        return {}
+    name, key = ("python", "code") if m.group(1).lower().startswith("py") else ("bash", "command")
+    if name not in names:
+        return {}
+    return {0: {"id": f"call_0_{secrets.token_hex(4)}", "name": name, "arguments": json.dumps({key: m.group(2)}, ensure_ascii=False),
+                "extra": {}, "function_extra": {}}}
+
+
 def lenient_object(text: str):
     """A JSON object from model text: raw newlines in strings allowed, fences and trailing text ignored."""
     text = re.sub(r"^```(?:json)?\s*|\s*```\s*$", "", (text or "").strip())
@@ -72,7 +95,8 @@ def lenient_object(text: str):
 
 def salvage_calls(text: str, names) -> dict:
     """Tool calls recoverable from an unparsed reply, as Reply.calls; {} unless every one of them is readable."""
-    found = [(name, lenient_object(body)) for name, body in HARMONY_CALL.findall(text or "")]
+    found = [(name, lenient_object(body) or ({"code": body} if name == "python" and body.strip() else None))
+             for name, body in HARMONY_CALL.findall(text or "")]  # gpt-oss writes python calls as bare code
     if not found:
         whole = lenient_object(text)
         items = whole.get("tool_calls") if isinstance(whole, dict) and isinstance(whole.get("tool_calls"), list) \

@@ -161,14 +161,16 @@ def beam(raw, budget: str = "normal") -> CalcResult:
         v -= sum(_dist_resultant_left(d, x)[0] for d in dists)
         return v
 
-    def moment(x):
+    def moment(x, side=+1):
+        """Bending moment at x; a concentrated moment acting exactly at x counts only on its right side (side=+1)."""
+        xe = x + 1e-12 * L * side
         m = sum(f * (x - xr) for xr, f in R_forces if xr <= x)
         m -= sum(P * (x - xp) for xp, P in points if xp <= x)
         for d in dists:
             f, arm = _dist_resultant_left(d, x)
             m -= f * arm
-        m -= sum(c for xm, c in moments if xm <= x)
-        m -= sum(c for xm, c in R_moms if xm <= x)
+        m -= sum(c for xm, c in moments if xm <= xe)
+        m -= sum(c for xm, c in R_moms if xm <= xe)
         return m
 
     cands = set(nodes)
@@ -185,7 +187,8 @@ def beam(raw, budget: str = "normal") -> CalcResult:
                     lo = mid
             cands.add((lo + hi) / 2)
     cands = sorted(cands)
-    mvals = [(x, moment(x)) for x in cands]
+    # both sides of every section: M jumps at a concentrated moment and at a fixed support
+    mvals = [(x, moment(x, s)) for x in cands for s in (-1, +1) if (x > 0 or s > 0) and (x < L or s < 0)]
     vvals = [(x, s * 1.0, shear(x, s)) for x in nodes for s in (-1, +1)]
     mmax = max(mvals, key=lambda t: t[1])
     mmin = min(mvals, key=lambda t: t[1])

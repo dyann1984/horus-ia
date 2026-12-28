@@ -276,6 +276,10 @@ class Delivery(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(delivery.statement("M = 10 kN*m", [], []), "M = 10 kN*m")
 
 
+MAKE = "make package CRITERIA=project/criteria_rev2.pdf"  # the scripted engineer builds from a project document
+BREAK = "make broken CRITERIA=project/criteria_rev2.pdf"
+
+
 class PilotReplay(unittest.IsolatedAsyncioTestCase):
     """The whole harness against the simulated free tier."""
 
@@ -294,11 +298,11 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
         s = FakeSession(instruction=BRIEF, files=dict(INPUTS), workdir="/filesystem")
 
         def run(command, _timeout):
-            if command == "make package":
+            if command == MAKE:
                 s.fs[PACKAGE] = package()
                 s.modified.add(PACKAGE)
                 return {"exit_code": 0, "output": "built"}
-            if command == "make broken":
+            if command == BREAK:
                 s.fs[PACKAGE] = package(skip=(MEMBERS[0],))
                 s.modified.add(PACKAGE)
                 return {"exit_code": 0, "output": "built"}
@@ -315,8 +319,8 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
         return await harness.solve(self.s)
 
     async def test_false_delivery_triggers_recovery(self):
-        final = await self.solve([step("1. read 2. compute"), step(FALSE_SUMMARY),
-                                  step(calls=[("bash", {"command": "make package"})]), step("Package built."), step("PASS")])
+        final = await self.solve([step("1. read 2. compute"), step(FALSE_SUMMARY), step(FALSE_SUMMARY),
+                                  step(calls=[("bash", {"command": MAKE})]), step("Package built."), step("PASS")])
         asked = [m["content"] for r in self.model.requests for m in r["messages"] if m["role"] == "user"]
         self.assertTrue(any("HORUS looked for the deliverables on disk" in a and PACKAGE in a for a in asked))
         self.assertIn("Package built.", final)
@@ -325,22 +329,22 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.model.refused, [])
 
     async def test_false_delivery_that_persists_is_reported_incomplete(self):
-        final = await self.solve([step("plan")] + [step(FALSE_SUMMARY)] * 4 + [step("PASS")] + [step(FALSE_SUMMARY)] * 3)
+        final = await self.solve([step("plan")] + [step(FALSE_SUMMARY)] * 5 + [step("PASS")] + [step(FALSE_SUMMARY)] * 3)
         self.assertTrue(final.startswith("INCOMPLETE"))
         self.assertNotIn("1,234,567", final)
         self.assertNotIn("certified", final)
         self.assertTrue(self.s.final_message.startswith("INCOMPLETE"))  # also what a timeout would deliver
 
     async def test_broken_package_is_repaired(self):
-        final = await self.solve([step("plan"), step(calls=[("bash", {"command": "make broken"})]), step("Done."),
-                                  step(calls=[("bash", {"command": "make package"})]), step("Rebuilt."), step("PASS")])
+        final = await self.solve([step("plan"), step(calls=[("bash", {"command": BREAK})]), step("Done."),
+                                  step(calls=[("bash", {"command": MAKE})]), step("Rebuilt."), step("PASS")])
         self.assertIn("Rebuilt.", final)
         self.assertNotIn("INCOMPLETE", final)
 
     async def test_long_run_stays_inside_the_limit(self):
         reads = [step(calls=[("bash", {"command": f"cat survey{n}.csv"})]) for n in range(25)]
         final = await self.solve([step(calls=[("bash", {"command": "cat a"})]), step("plan")] + reads
-                                 + [step(calls=[("bash", {"command": "make package"})]), step("Built."), step("PASS")])
+                                 + [step(calls=[("bash", {"command": MAKE})]), step("Built."), step("PASS")])
         self.assertIn("Built.", final)
         self.assertEqual(self.model.outcomes(), {"ok": 30})
         for *_, requested, _o in self.model.log:
@@ -349,7 +353,7 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
     async def test_refusals_are_answered_with_smaller_requests(self):
         # a provider that counts 60 % more than the estimate: refusals happen, and each retry is a new, smaller request
         final = await self.solve([step("plan"), step(calls=[("bash", {"command": "cat a"})]),
-                                  step(calls=[("bash", {"command": "make package"})]), step("Built."), step("PASS")],
+                                  step(calls=[("bash", {"command": MAKE})]), step("Built."), step("PASS")],
                                  count=lambda m, t=None: int(1.6 * estimate_prompt(m, t)))
         self.assertIn("Built.", final)
         self.assertTrue(self.model.refused)
@@ -358,7 +362,7 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
 
     async def test_real_413_status(self):
         self.model = ScriptedModel([step(error=status_error(413, "Request Entity Too Large")), step("plan"),
-                                    step(calls=[("bash", {"command": "make package"})]), step("Built."), step("PASS")])
+                                    step(calls=[("bash", {"command": MAKE})]), step("Built."), step("PASS")])
         harness.set_client(self.model)
         self.s = self.session()
         self.assertIn("Built.", await harness.solve(self.s))
@@ -376,11 +380,11 @@ class PilotReplay(unittest.IsolatedAsyncioTestCase):
     async def test_call_to_a_tool_that_does_not_exist_is_asked_again(self):
         # recorded live on 2026-12-21: Groq answers 400 and the stage ended
         bad = status_error(400, "Model called python tool which was not enabled for this request")
-        final = await self.solve([step("plan"), step(error=bad), step(calls=[("bash", {"command": "make package"})]),
+        final = await self.solve([step("plan"), step(error=bad), step(calls=[("bash", {"command": MAKE})]),
                                   step("Built."), step("PASS")])
         self.assertIn("Built.", final)
-        self.assertIn("run Python with bash", self.model.requests[2]["messages"][-1]["content"])
-        self.assertNotIn("run Python with bash", json.dumps(self.model.requests[3]["messages"]))
+        self.assertIn("run Python with python or bash", self.model.requests[2]["messages"][-1]["content"])
+        self.assertNotIn("run Python with python or bash", json.dumps(self.model.requests[3]["messages"]))
 
     async def test_nothing_produced_and_no_model_raises(self):
         bad = status_error(400, "bad request")
@@ -407,7 +411,7 @@ class Profile(PilotReplay):
         self.s = self.session()
         return await harness.solve(self.s)
 
-    SCRIPT = [("bash", {"command": "cat a"})], [("bash", {"command": "cat b"})], [("bash", {"command": "make package"})]
+    SCRIPT = [("bash", {"command": "cat a"})], [("bash", {"command": "cat b"})], [("bash", {"command": MAKE})]
 
     def script(self):
         a, b, c = self.SCRIPT

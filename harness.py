@@ -15,6 +15,7 @@
 # Modified for HORUS IA / ANURYX SYSTEMS, 2026 (KHEPRI-1: streaming, MCP,
 # adaptive role routing, per-task evidence, error isolation, honest final message).
 # SPHINX recovery (mission 019): token governor, delivery gate, OSIRIS savings.
+# PLE final (mission 022): deliverable guard, documents read as text, python tool, code blocks without JSON.
 
 """HORUS plan-work-verify harness with adaptive role activation.
 
@@ -53,8 +54,9 @@ from ptah.aegis import deliverable_integrity
 from ptah.deliverables import BINARY_EXT, binary_integrity
 from ptah.oracle import Engine
 from sphinx import delivery
-from sphinx.focus import (GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SPILL_DIR, clip_result, failed_generation,
-                          nearest, needs_apu, salvage_calls)
+from sphinx.focus import (FENCE_HINT, GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SPILL_DIR, clip_result, failed_generation,
+                          fenced_call, nearest, needs_apu, plain_name, salvage_calls)
+from sphinx.guard import Guard
 from sphinx.governor import DAILY, TOO_LARGE, Governor, RequestTooLarge
 from thoth import Thoth, citations
 
@@ -88,6 +90,10 @@ TPM_RESULT_CHARS = 3000
 TPM_PLAN_CHARS = 1800
 TPM_MCP_CHARS = 2500
 RECOVERY_ROUNDS = 3
+MIN_CALL_SEC = 0.05  # with less than this before the wrap-up a request could not even be sent
+FENCE_AFTER = 2  # malformed tool calls in a row before the model is asked for a plain code block
+# The evaluation stops a task at 100 M tokens (input and output, cached ones included): wrap up well before.
+TASK_TOKENS = int(os.environ.get("HORUS_TASK_TOKENS", "80000000"))
 MODEL_ERRORS = (openai.APIError, StreamCut, StreamBadRequest, RequestTooLarge)
 COMPACT_NOTE = "\n[... {n} characters cut by HORUS context compaction; run the tool again if you need them ...]\n"
 
@@ -267,20 +273,22 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
   gov = gov or Governor()
   names = {s.get("function", {}).get("name") for s in tools.specs()}
   hint = None  # the one-off note after a malformed tool call; removed once a call succeeds
+  malformed_run = 0
 
   async def publish(text):
     session.final_message = await attest(text) if attest else text
 
   while True:
     left = session.time_left()
-    wrap_up = left is not None and left < until
+    wrap_up = (left is not None and left < until + MIN_CALL_SEC) or gov.stats.get("tokens", 0) >= TASK_TOKENS
     if wrap_up and messages[-1:] != [WRAP_UP]:
       messages.append(dict(WRAP_UP))
     limited = gov.on
     if limited and not gov.probing and limit_note:
       messages[1]["content"] += limit_note
       limit_note = ""
-    specs = tools.specs(short=limited)
+    fence = malformed_run >= FENCE_AFTER and not wrap_up
+    specs = [] if fence else tools.specs(short=limited)
     cut_chars = compact_history(messages, min(COMPACT_CHARS, LIMITED_COMPACT_CHARS) if limited else None)
     if cut_chars:
       await session.log(f"context compaction: {cut_chars} characters of old tool output cut")
@@ -310,6 +318,8 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
                    reasoning_effort=LIMITED_EFFORT if limited else EFFORT, max_completion_tokens=fitted.max_output)
     if fitted.tools:
       request["tools"] = fitted.tools
+    else:
+      request.pop("tool_choice")  # providers refuse a tool choice without tools
     booked = gov.reserve(fitted.total)
     try:
       await asyncio.wait_for(complete(get_client(), reply, **request), timeout)
@@ -327,17 +337,29 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
       raw = failed_generation(exc) if malformed else ""
       salvaged = salvage_calls(raw, names) if raw else {}
       if not salvaged:
-        if malformed and hint is None:
-          hint = {"role": "user", "content": GENERATION_HINT}
-          messages.append(hint)
+        if malformed:
+          malformed_run += 1
+          wanted = FENCE_HINT if malformed_run >= FENCE_AFTER else GENERATION_HINT
+          if hint is None or hint["content"] != wanted:
+            messages[:] = [m for m in messages if m is not hint]
+            hint = {"role": "user", "content": wanted}
+            messages.append(hint)
+        elif fence:
+          malformed_run = 0  # this provider does not take a request without tools: back to the normal one
         if await recover(session, messages, exc, waits, until, gov, fitted):
           continue
         raise
       reply = Reply()
       reply.calls, reply.finish = salvaged, "tool_calls"
       await session.log(f"malformed tool call salvaged ({', '.join(c['name'] for c in salvaged.values())})")
+    if fence and not reply.calls:
+      reply.calls = fenced_call(reply.text, names)
+      if reply.calls:
+        reply.text, reply.finish = "", "tool_calls"
+        await session.log(f"code block run as a {reply.calls[0]['name']} call")
+    malformed_run = 0
     if hint is not None:
-      messages.remove(hint)
+      messages[:] = [m for m in messages if m is not hint]
       hint = None
     gov.settle(booked, reply.usage, fitted.prompt)
     learned = gov.learn(reply.limits)
@@ -347,6 +369,7 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
         continue  # an answer given under the settings of a small limit: asked again with the full ones
     waits = iter(RETRY_WAITS)
     if reply.usage:
+      gov.stats["tokens"] = gov.stats.get("tokens", 0) + (reply.usage.prompt_tokens or 0) + (reply.usage.completion_tokens or 0)
       details = getattr(reply.usage, "prompt_tokens_details", None)
       await session.usage(MODEL, reply.usage.prompt_tokens or 0, reply.usage.completion_tokens or 0,
                           getattr(details, "cached_tokens", 0) or 0)
@@ -370,6 +393,7 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
     messages.append(turn)
     for call in calls:
       fn = call["function"]
+      fn["name"] = plain_name(fn.get("name"))
       content, fn["arguments"] = await tools.run(fn.get("name", ""), fn.get("arguments"))
       if gov.on:
         gov.results = getattr(gov, "results", 0) + 1
@@ -405,7 +429,7 @@ DISCOVER_PRUNE = ("/tmp", "/proc", "/sys", "/dev", "/usr", "/lib", "/lib64", "/b
 
 async def discover(session, minutes):
   """Deliverable-type files modified during the task (written by scripts, not only by write_file); read-only."""
-  names = " -o ".join(f"-iname \"*.{e}\"" for e in BINARY_EXT + INTEGRITY_EXT)
+  names = " -o ".join(f"-iname \"*.{e}\"" for e in dict.fromkeys(BINARY_EXT + INTEGRITY_EXT + delivery.EXTS))
   prune = " -o ".join(f"-path {p}" for p in DISCOVER_PRUNE)
   command = (f"find / \\( {prune} -o -name .git -o -name node_modules -o -name __pycache__ \\) -prune -o -type f "
              f"-mmin -{max(1, int(minutes) + 1)} \\( {names} \\) -printf \"%s\\t%p\\n\" 2>/dev/null | head -n 200")
@@ -530,9 +554,16 @@ async def solve(session):
   if required:
     await session.log(f"SPHINX: {len(required)} deliverable(s) named, {sum(i.firm for i in required)} required")
 
+  async def changed():
+    return await discover(session, (time.monotonic() - started) / 60)
+
+  guard = Guard(session, required, known, task, changed)
+
   async def look():
     """What is on disk now: the evidence every statement about deliverables rests on."""
-    found = await discover(session, (time.monotonic() - started) / 60) if required else {}
+    for line in await guard.settle():
+      await session.log("guard: " + line)
+    found = await changed() if required else {}
     return await delivery.inspect(session, required, list(dict.fromkeys(list(found) + list(evidence.files_written))),
                                   task)
 
@@ -559,8 +590,8 @@ async def solve(session):
   if not engine.allowed:
     engine = None
   thoth = Thoth(session, files)  # V4: per-task evidence index, built on first use; dropped with this call
-  readers = ToolBox(session, evidence, hub, writable=False, apu=use_apu, engine=engine, thoth=thoth)
-  workers = ToolBox(session, evidence, hub, writable=True, apu=use_apu, engine=engine, thoth=thoth)
+  readers = ToolBox(session, evidence, hub, writable=False, apu=use_apu, engine=engine, thoth=thoth, guard=guard)
+  workers = ToolBox(session, evidence, hub, writable=True, apu=use_apu, engine=engine, thoth=thoth, guard=guard)
   readers.near = workers.near = nearest(engine, task)
   policy = POLICY.format(roles=", ".join(tri.active), briefs=tri.brief()) + (PTAH_POLICY if engine else "")
   gov.task, gov.optional_text = task, [tri.brief(), PTAH_POLICY]
@@ -611,6 +642,15 @@ async def solve(session):
         break
     return summary
 
+  if guard.sources and not guard.opened and time_for(until(CHECK_SHARE)):
+    await session.log(f"guard: none of {len(guard.sources)} project documents was opened; asking for it")
+    asked = {"role": "user", "content": guard.reading_request()}
+    work.append(asked)
+    try:
+      summary = await agent(session, work, workers, until(CHECK_SHARE), final=True, gov=gov, attest=attest) or summary
+    except MODEL_ERRORS as exc:
+      await session.log(f"reading round failed ({type(exc).__name__})")
+    asked["content"] = "Open the project documents that govern the task and correct the deliverables with their values."
   summary = await deliver(summary, until(CHECK_SHARE / 2))
   for _ in range(tri.fix_rounds):
     if not time_for(until(CHECK_SHARE / 2)):
@@ -619,6 +659,11 @@ async def solve(session):
     check_policy = POLICY.format(roles=", ".join(tri.active), briefs=tri.brief(("AEGIS", "OSIRIS"))) + (
         PTAH_POLICY if engine else "")
     record = evidence.digest() + (("\n" + engine.digest()) if engine and engine.digest() else "")
+    if guard.coverage():
+      record += "\n" + guard.coverage()
+    if engine and workers.near and not evidence.tool_calls.get("ptah_calc"):
+      record += ("\nNo result was checked with ptah_calc. Calculations close to this task: " + ", ".join(workers.near)
+                 + ". Recompute the key numbers there, passing the reported values as claims.")
     review = (f"## Task\n{task}\n\n## Plan\n{plan}\n\n## The engineer's summary\n{summary}\n\n"
               f"## Session record\n{record}{check_policy}")
     gov.optional_text = [tri.brief(("AEGIS", "OSIRIS")), PTAH_POLICY, f"## Plan\n{plan}"]
@@ -656,6 +701,8 @@ async def solve(session):
   state = await look()
   if gov.on:
     await session.log("token governor: " + json.dumps(gov.stats))
+  if required:
+    await session.log("guard: " + json.dumps({**guard.stats, "documents": len(guard.sources), "opened": len(guard.opened)}))
   answer = summary if required else summary or session.final_message
   return delivery.statement(compose_final(answer, gaps, evidence), state, known + list(evidence.files_written))
 

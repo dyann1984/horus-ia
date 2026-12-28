@@ -36,6 +36,9 @@ WRITE = re.compile(r"\b(?:writ(?:e|es|ing|ten)|wrote|deliver\w*|creat\w+|produc\
 READ = re.compile(r"\b(?:read|see|given|using|use|from|input|template|based on|refer\w*|open|lee|leer|usa\w*|según)\b[^.\n]{0,40}$",
                   re.I)
 OUT_DIR = re.compile(r"(?:^|/)(?:out|outputs?|deliver\w*|results?|submissions?|entrega\w*|salida)/", re.I)
+STUB = re.compile(r"\b(?:placeholder|dummy|lorem ipsum|to be (?:completed|filled|added|written)|coming soon|stub|sample content|"
+                  r"TBD|TODO)\b", re.I)
+STUB_CHARS = 200  # a text this short that announces itself as filler is not a deliverable
 CERTIFY = re.compile(r"\b(?:certif\w+|guarantee\w*|garantiz\w+)\b", re.I)
 
 
@@ -53,6 +56,12 @@ class Item:
     @property
     def ext(self) -> str:
         return self.name.rsplit(".", 1)[-1].lower()
+
+
+def is_stub(text: str) -> bool:
+    """Empty text, or a short text that says it is filler."""
+    text = (text or "").strip()
+    return not text or (len(text) < STUB_CHARS and bool(STUB.search(text)))
 
 
 def _clean(path: str) -> str:
@@ -152,6 +161,8 @@ def _check(name: str, ext: str, data: bytes) -> tuple[str, list]:
         doubts = [f for f in verdict["findings"] if re.search(r"placeholder|no cached value|not inspected", f)]
         return (UNCHECKED if any("not inspected" in f for f in doubts) else OK), doubts
     if ext in TEXT_EXT:
+        if is_stub(data.decode("utf-8", "replace")):
+            return INVALID, ["the file only holds filler text"]
         verdict = deliverable_integrity(name, len(data), data.decode("utf-8", "replace"))
         if verdict["status"] == "FAIL":
             return INVALID, verdict["findings"]
@@ -168,6 +179,16 @@ def _members(data: bytes) -> dict:
             if not info.is_dir():
                 out[info.filename] = z.read(info) if info.file_size <= MAX_BYTES else None
     return out
+
+
+def good_members(data: bytes) -> dict:
+    """{member: bytes} of the members of a package that open; {} when the archive itself is unusable."""
+    try:
+        if binary_integrity("x.zip", len(data), data)["status"] == "FAIL":
+            return {}
+        return {m: c for m, c in _members(data).items() if c and check_bytes(m, c)[0] == OK}
+    except Exception:  # pylint: disable=broad-exception-caught  # an unreadable archive has no good members
+        return {}
 
 
 # ------------------------------------------------------------------ inspection of the container
@@ -271,7 +292,7 @@ async def inspect(session, items: list, written=(), task: str = "") -> list:
                 i.status = INVALID
                 i.findings.append(f"member {m}: {'; '.join(why)[:160]}")
         names = {posixpath.basename(m) for m in members}
-        if _lists_members(task, i.name):
+        if lists_members(task, i.name):
             absent = [x.name for x in listed if x.name != i.name and x.name not in names]
             if absent:
                 i.status = INVALID
@@ -282,7 +303,7 @@ async def inspect(session, items: list, written=(), task: str = "") -> list:
     return items
 
 
-def _lists_members(task: str, package: str) -> bool:
+def lists_members(task: str, package: str) -> bool:
     base = re.escape(posixpath.basename(package))
     return bool(re.search(base + r"`?\**\s*(?:,\s*)?(?:\w+\s+){0,3}(?:containing|contains|with|contiene|con)\b", task or "", re.I))
 
@@ -343,15 +364,13 @@ def statement(summary: str, items, known=()) -> str:
     good = [i for i in items if i.status in (OK, UNCHECKED) and i.path]
     shown = "\n".join(_evidence(i) for i in good)
     bad = failures(items)
-    if absent(items):
-        text = "INCOMPLETE. Required deliverables that were not delivered:\n" + "\n".join("- " + _describe(i) for i in bad)
+    if bad:  # missing or unusable: the model's text describes files that are not there as it says (both pilots)
+        text = ("INCOMPLETE. Required deliverables that were not delivered:\n" if absent(items) else
+                "INCOMPLETE. Deliverables that do not pass the file check:\n") + "\n".join("- " + _describe(i) for i in bad)
         if shown:
             text += "\n\nFiles that do exist:\n" + shown
-        return text + ("\n\nThe engineer's own summary is withheld because it describes files that do not exist."
+        return text + ("\n\nThe engineer's own summary is withheld because it describes files that do not exist or do not open."
                        if summary else "")
-    if bad:
-        summary = "INCOMPLETE. Deliverables that do not pass the file check:\n" + \
-            "\n".join("- " + _describe(i) for i in bad) + "\n\n" + summary
     if any(i.status == UNCHECKED and not i.path for i in firm):
         summary += "\n\nThe files could not be checked on disk; nothing here is confirmed."
     if shown:
