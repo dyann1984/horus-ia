@@ -1,0 +1,5 @@
+{
+  "harness": "6d76eb062eb2b42ee4c9aa50c4bfd78abb6ec647",
+  "kit_check": "Passed in full on harness 0dbe1e0 (28 December 2026). On a6b76cf, the version before the current one, build, model, connection and smoke test passed; MCP and cancelling could not be tested because the daily free quota was used up. To be repeated on the current harness.",
+  "kit_artifacts": "1 of 29 development tasks usable (fire-test-validation-memo, score 0.0). It warns that the harness changed after that run and that its final message is empty."
+}

@@ -1,4 +1,4 @@
-"""The three Writeup figures, as SVG. Figures 2 and 3 are drawn only from measured runs in runs.tsv.
+"""The three Writeup figures and one for the technical report, as SVG. Figures 2 to 4 are drawn only from measured runs in runs.tsv.
 
 usage: python docs/ple_submission/figures.py
 runs.tsv columns: commit, task, score, status, seconds, tokens in, cached, out, main failure (the campaign ledger plus the
@@ -11,7 +11,7 @@ import pathlib
 
 HERE = pathlib.Path(__file__).parent
 DEV_TASKS = 29
-INK, SOFT, LINE, BLUE, GREY = "#1d2733", "#5b6776", "#c9d1da", "#1f6feb", "#e9edf2"
+INK, SOFT, LINE, BLUE, GREY = "#1d2733", "#5b6776", "#c9d1da", "#257de0", "#e9edf2"
 
 
 def svg(width, height, body):
@@ -50,7 +50,7 @@ def architecture():
            ("Document readers", ["PDF, Word, Excel, DXF", "as text"]),
            ("PTAH + AEGIS", ["unit-checked calculators,", "six verification gates"]),
            ("THOTH", ["finds and quotes passages", "of the task's documents"]),
-           ("Token governor", ["fits requests to the", "provider's stated limit"]))
+           ("Token governor", ["fits requests to limits,", "150k tokens per task"]))
     b.append(text(30, 226, "Deterministic code around the model (no inference)", 14, weight="bold"))
     for n, (title, lines) in enumerate(low):
         b += box(30 + n * 188, 240, 158, 88, title, lines, GREY)
@@ -64,20 +64,40 @@ def load():
 
 def score_vs_cost(runs):
     x0, y0, w, h = 80, 60, 640, 300
-    top = max(int(r["tokens_in"]) + int(r["tokens_out"]) for r in runs) * 1.15
+    top = 50_000 * (1 + (max(int(r["tokens_in"]) + int(r["tokens_out"]) for r in runs) + 5_000) // 50_000)
     b = [text(30, 34, "Dev score against tokens, one point per measured run", 18, weight="bold")]
     for v in (0, 0.25, 0.5, 0.75, 1):
         y = y0 + h * (1 - v)
         b += [f'<line x1="{x0}" y1="{y}" x2="{x0 + w}" y2="{y}" stroke="{LINE}"/>', text(x0 - 10, y + 5, v, 12, SOFT, "end")]
-    for n in range(5):
-        b.append(text(x0 + w * n / 4, y0 + h + 22, f"{top * n / 4000:.0f}k", 12, SOFT, "middle"))
-    for r in runs:
+    for n in range(0, top + 1, 50_000):
+        b.append(text(x0 + w * n / top, y0 + h + 22, f"{n // 1000}k", 12, SOFT, "middle"))
+    for n, r in enumerate(sorted(runs, key=lambda r: int(r["tokens_in"]) + int(r["tokens_out"]))):
         tokens = int(r["tokens_in"]) + int(r["tokens_out"])
         x, y = x0 + w * tokens / top, y0 + h * (1 - float(r["score"]))
-        b += [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{BLUE}"/>',
-              text(x, y - 12, f'{r["task"]} ({r["commit"]})', 11, INK, "end" if x > x0 + w * 0.6 else "start")]
+        lift = 17 * (n % 4)
+        b += [f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{x:.1f}" y2="{y - 10 - lift:.1f}" stroke="{SOFT}"/>',
+              f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{BLUE}" stroke="#fff" stroke-width="2"/>',
+              text(x, y - 14 - lift, f'{r["task"]} ({r["commit"]})', 11, INK, "end" if x > x0 + w * 0.6 else "start")]
     b.append(text(x0 + w / 2, y0 + h + 46, "input + output tokens of the run", 13, SOFT, "middle"))
     return svg(760, 420, b)
+
+
+def tokens_by_kind(runs):
+    kinds = (("new input", BLUE), ("input from cache", "#f47230"), ("output", "#00b894"))
+    rows = [(r, (int(r["tokens_in"]) - int(r["tokens_cached"]), int(r["tokens_cached"]), int(r["tokens_out"]))) for r in runs]
+    top = max(sum(v) for _, v in rows)
+    b = [text(30, 34, "Tokens of each measured run", 18, weight="bold")]
+    for n, (name, color) in enumerate(kinds):
+        b += [f'<rect x="{30 + n * 150}" y="50" width="12" height="12" rx="2" fill="{color}"/>', text(48 + n * 150, 61, name, 13)]
+    for n, (r, values) in enumerate(rows):
+        y, x = 86 + n * 52, 30.0
+        b.append(text(30, y + 10, f'{r["task"]} ({r["commit"]}), score {r["score"]}', 13))
+        for value, (_, color) in zip(values, kinds):
+            width = value / top * 610
+            b.append(f'<rect x="{x:.1f}" y="{y + 16}" width="{max(1.0, width - 2):.1f}" height="16" rx="2" fill="{color}"/>')
+            x += width
+        b.append(text(x + 8, y + 29, f"{sum(values):,}", 13))
+    return svg(760, 96 + 52 * len(rows), b)
 
 
 def failures(runs):
@@ -95,6 +115,6 @@ def failures(runs):
 if __name__ == "__main__":
     data = load()
     for name, content in (("fig1_architecture", architecture()), ("fig2_score_vs_cost", score_vs_cost(data)),
-                          ("fig3_failures", failures(data))):
+                          ("fig3_failures", failures(data)), ("fig4_tokens", tokens_by_kind(data))):
         (HERE / f"{name}.svg").write_text(content, encoding="utf-8", newline="\n")
         print(name)

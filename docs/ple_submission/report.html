@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>HORUS: technical report</title>
+<style>
+@page { size: A4; margin: 18mm 17mm; }
+body { font: 10.5pt/1.5 "Segoe UI", Helvetica, Arial, sans-serif; color: #1d2733; margin: 0; }
+h1 { font-size: 23pt; line-height: 1.2; margin: 0 0 4mm; }
+h2 { font-size: 14pt; margin: 8mm 0 2mm; break-after: avoid; }
+h3 { font-size: 11pt; margin: 5mm 0 1mm; break-after: avoid; }
+p, ul, ol { margin: 0 0 3mm; } li { margin-bottom: 1mm; }
+.sub { color: #5b6776; margin-bottom: 6mm; }
+table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; font-size: 9.3pt; break-inside: avoid; }
+th, td { border-bottom: 1px solid #c9d1da; padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+th { border-bottom: 1.5px solid #1d2733; } tr { break-inside: avoid; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+figure { margin: 3mm 0 5mm; break-inside: avoid; } figure svg { width: 100%; height: auto; }
+figcaption { color: #5b6776; font-size: 9pt; }
+.box { border: 1px solid #1d2733; border-radius: 4px; padding: 3mm 4mm; margin: 0 0 4mm; }
+code { font: 9pt Consolas, monospace; }
+</style></head><body>
+
+<h1>HORUS: an engineering agent that must show the file before it may claim it</h1>
+<p class="sub">Technical report. ANURYX SYSTEMS, entry for <em>Physical-Engineering's Last Exam</em>.<br>
+Version of {{DATE}}. Declared model: <code>google-cloud/gpt-oss-120b</code>. Branch <code>ple-final-anuryx</code>, harness commit <code>{{HARNESS}}</code>.</p>
+
+<div class="box"><strong>Where the project stands.</strong> {{STATUS}} The harness passes its 382 offline tests on Windows and Linux. That shows the rules work as written; it is not evidence of engineering quality.</div>
+
+<h2>1. Problem</h2>
+<p>The benchmark gives an agent a brief, a folder of project documents and a workspace, and asks for engineering files: workbooks, drawings, models, memos. Our first runs showed that a language model fails there in ways that have little to do with engineering. It describes files that do not exist, replaces good files with filler, or reads until its quota ends. HORUS puts deterministic code around the model to stop those failures at the moment they happen.</p>
+
+<h2>2. Architecture</h2>
+<figure>{{FIG1}}<figcaption>Figure 1. Stages of one task (top) and the code that surrounds the model (bottom). Grey boxes make no model call.</figcaption></figure>
+<table><tr><th>Stage</th><th>What it does</th></tr>
+<tr><td>Triage</td><td>Chooses roles and depth from the brief, the file list and the tools offered. It finds the files the brief orders, the answer folder and templates that still have to be filled in.</td></tr>
+<tr><td>Planner or dossier</td><td>With an ample provider, a planner reads the documents. Under a small token limit, code reads them once, in at most six requests, and the model condenses each part into facts with their source.</td></tr>
+<tr><td>Worker</td><td>Computes and writes the files with <code>bash</code>, <code>python</code>, file tools, the calculators and the task's MCP tools.</td></tr>
+<tr><td>Delivery gate</td><td>Opens every ordered file and checks its format. A missing or broken file sends the worker back, at most three rounds.</td></tr>
+<tr><td>Reviewer</td><td>Starts from a clean conversation with read-only tools. It is skipped when the budget is needed for the deliverables.</td></tr></table>
+
+<h3>Calculation engine</h3>
+<p>PTAH holds 27 calculators with units on every input. The model chooses the calculation; code computes it and, where one exists, checks it with a second method. The result is PASS, FAIL, UNKNOWN or NOT APPLICABLE. The engine had defects of its own: a cantilever moment was reported as 39.50 instead of 40 kN·m because only one side of a jump was evaluated. Closed-form tests now cover that case.</p>
+
+<h3>Token budget</h3>
+<p>The free tier we used allows 8,000 tokens a minute and 200,000 a day. Each request is fitted to the first limit. Each task gets a budget of 150,000 tokens for the second:</p>
+<table><tr><th>Share of the budget</th><th>What happens</th></tr>
+<tr><td>35, 50 and 65 %</td><td>Missing deliverables are named and a complete first version is requested</td></tr>
+<tr><td>50 %</td><td>Reading more documents is closed until a first version exists</td></tr>
+<tr><td>60 %</td><td>The review is skipped</td></tr>
+<tr><td>85 %</td><td>The worker finishes; the rest is kept for repairing deliverables</td></tr></table>
+<p>These rules act only when the provider states a small limit. Otherwise HORUS runs with its full settings, which we have not measured.</p>
+
+<h2>3. Measured results</h2>
+<p>All scores come from the official evaluator. Input tokens include those served from cache.</p>
+{{RUNS}}
+<figure>{{FIG2}}<figcaption>Figure 2. Score against tokens. {{FIG2NOTE}}</figcaption></figure>
+<figure>{{FIG3}}<figcaption>Figure 3. Main failure in the latest run of each task. Tasks without a run are counted as not run, never as zero.</figcaption></figure>
+<figure>{{FIG4}}<figcaption>Figure 4. Tokens by kind, as the harness recorded them. Calls the provider refused or could not parse are not included.</figcaption></figure>
+
+<h2>4. Failure analysis of the first three runs</h2>
+<table><tr><th>Run</th><th>What happened</th><th>What changed</th></tr>
+<tr><td>1<br><code>06ee631</code></td><td>20 of 23 requests were refused as too large. The last message described a ZIP file that did not exist.</td><td>Requests are fitted to the stated limit. A delivery gate opens each file before the final message.</td></tr>
+<tr><td>2<br><code>683d0b6</code></td><td>A valid workbook and a valid drawing were overwritten with filler of 0 to 43 bytes. No project document was opened. 17 tool calls were lost to broken JSON.</td><td>Filler cannot replace a valid file; the last valid version is restored. Writing before reading is refused at most twice. Scripts can be sent as plain code.</td></tr>
+<tr><td>3<br><code>0dbe1e0</code></td><td>The daily quota ended before any draft of the memo. 15 of 59 tool calls were exact repeats, and the test report was opened five times.</td><td>One dossier per task, a budget with stages, and the answer folder tracked even when the brief names no file.</td></tr></table>
+<p>An instruction to check the files was present in all three runs and did not prevent any of these failures. Rules enforced in code are our response; the changes made after run 3 still have to be confirmed by a measured run unless the table in section 3 already shows one.</p>
+
+<h2>5. Verification</h2>
+<table><tr><th>Check</th><th>Result</th></tr>
+<tr><td>Offline tests, Windows 11 and Linux, Python 3.12</td><td>382 of 382 passed (28 December 2026)</td></tr>
+<tr><td>Scripted simulation of the free tier, 18 cases</td><td>0 of 390 requests refused; at most 154,947 tokens in one case; 0 false claims about files</td></tr>
+<tr><td>Official <code>kit check</code></td><td>{{KITCHECK}}</td></tr>
+<tr><td>Official <code>kit artifacts</code></td><td>{{ARTIFACTS}}</td></tr>
+<tr><td>Search for keys in the artifacts before publishing</td><td>None found</td></tr></table>
+
+<h2>6. Limits</h2>
+<ul>
+<li>HORUS is not a design tool and certifies nothing. An automated check is not a professional review, and no licensed engineer has reviewed its output.</li>
+<li>One model was measured, on one free provider. Local judged tasks use <code>qwen/qwen3.8-27b</code>, which is not a frontier model.</li>
+<li>The free quota covers about one task a day, so the 29 development tasks cannot all be run before the deadline.</li>
+<li>The dossier shortens long documents. A fact outside the parts it reads can be missed.</li>
+<li>Drawings and scans are read only as far as their text or vectors allow.</li>
+</ul>
+
+<h2>7. Integrity and provenance</h2>
+<ul>
+<li><code>artifacts/</code> is written only by the official evaluator. Nothing in it is edited or filled in.</li>
+<li>The harness holds no rule about any particular task, and never reads graders or <code>artifacts/</code>.</li>
+<li>Development cost: 0 USD, inside free quotas.</li>
+<li>The planner, worker and reviewer loop and the protocol adapter derive from Google's Apache-2.0 samples. HORUS was built with AI coding assistants.</li>
+</ul>
+<p>Commands to repeat every check are in <code>REPRODUCE.md</code>.</p>
+</body></html>
