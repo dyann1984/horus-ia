@@ -6,9 +6,11 @@
   arguments are readable, instead of paying for another sample.
 - `PLAN_LIMIT`: a short plan, because the plan travels with every later request.
 - `clip_result`: a long tool result is saved in the container and shown by its head and tail.
+- `Pages`: a long document is shown in parts, the next one each time it is opened again.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import secrets
@@ -24,6 +26,7 @@ WORD = re.compile(r"[a-z]{4,}")
 GENERATION_FAILED = re.compile(r"failed to parse tool call|tool_use_failed|tool call validation failed|"
                                r"output_parse_failed|failed to call a function|"
                                r"model called \S+ tool which was not enabled|attempted to call tool", re.I)
+WRONG_TOOL = re.compile(r"was not enabled|attempted to call tool", re.I)  # readable, but not a tool offered here
 GENERATION_HINT = ("Your last tool call was rejected by the model provider: the tool does not exist or its arguments were not valid JSON. Send "
                    "the call again as one JSON object: escape quotes and newlines inside strings, and keep long file "
                    "contents short or write them in parts. Call only the tools offered here; run Python with python or bash.")
@@ -113,6 +116,37 @@ def salvage_calls(text: str, names) -> dict:
         calls[len(calls)] = {"id": f"call_{len(calls)}_{secrets.token_hex(4)}", "name": name,
                              "arguments": json.dumps(args, ensure_ascii=False), "extra": {}, "function_extra": {}}
     return calls
+
+
+class Pages:
+    """Long results in parts: asking again for the same text shows its next unseen part, not the same start.
+
+    Mission 023: in the first official run one 14.5 kB report was opened five times under a small token limit. Each
+    time the model got the same head and tail, never the middle, and the daily quota ended before any deliverable.
+    """
+
+    def __init__(self):
+        self.next: dict = {}  # hash of the text -> where the unseen part starts
+
+    async def show(self, session, text: str, limit: int, number: int, document: bool = False) -> str:
+        if len(text) <= limit:
+            return text
+        size = limit * 3 // 2
+        key = hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
+        start = self.next.get(key)
+        if start is None and not document:
+            self.next[key] = limit * 2 // 3  # the head that clip_result shows
+            return await clip_result(session, text, limit, number)
+        start = start or 0
+        if start >= len(text):
+            start = 0
+        end = min(len(text), start + size)
+        if end < len(text):  # end at a line break when one is near
+            line = text.rfind("\n", start + size * 3 // 4, end)
+            end = line + 1 if line > 0 else end
+        self.next[key] = end
+        more = ("make the same call again for the next part" if end < len(text) else "this was the last part")
+        return f"[characters {start + 1}-{end} of {len(text)}; {more}]\n{text[start:end]}"
 
 
 async def clip_result(session, text: str, limit: int, number: int) -> str:

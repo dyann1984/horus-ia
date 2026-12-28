@@ -145,6 +145,7 @@ class ToolBox:
         self.seen: dict = {}  # (tool, arguments) -> (hash of the result, times in a row)
         self.writable, self.apu, self.engine, self.thoth = writable, apu, engine, thoth
         self.reserve = 0.0  # seconds before the deadline at which this step wraps up
+        self.page = 0  # under a token limit: long results are shown in parts of about this many characters
         self.near = ()  # calculations closest to the task (named first in the short schema)
 
     def specs(self, short: bool = False) -> list:
@@ -210,7 +211,8 @@ class ToolBox:
         last, times = self.seen.get((name, canonical), ("", 0))
         times = times + 1 if last == mark else 1
         self.seen[(name, canonical)] = (mark, times)
-        if times < REPEATS:
+        parts = len(out) // self.page if self.page else 0  # reading on in a long result is not going in circles
+        if times < REPEATS + parts:
             return out
         return (f"[This exact {name} call has now been made {times} times with the same result. Do not make it again: go on to "
                 f"the next step of the plan.]\n{clip(out, REPEAT_CHARS)}")

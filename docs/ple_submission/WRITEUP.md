@@ -4,13 +4,13 @@
 
 **Commit:** [PENDING: 40-character SHA] · **Repository:** github.com/dyann1984/horus-ia · **Declared model:** `google-cloud/gpt-oss-120b`
 
-**How the artifacts were made.** Harness model: gpt-oss-120b, the same open weights as the declared model, served by Groq's free tier through a local LiteLLM gateway. Local judge: `qwen/qwen3.8-27b` on Groq; it is not a frontier model, and the first tasks use programmatic graders that need no judge. Development budget: 0 USD. Harness commit of the runs: [PENDING].
+**How the artifacts were made.** Harness model: gpt-oss-120b, the same open weights as the declared model, served by Groq's free tier through a local LiteLLM gateway. Local judge: `qwen/qwen3.8-27b` on Groq; it is not a frontier model, and the first tasks use programmatic graders that need no judge. Development budget: 0 USD. Harness commit of the run in `artifacts/`: 0dbe1e0.
 
-**Coverage.** [PENDING: n] of 29 dev tasks were run. The free quota allows about one task a day, so the others are absent from `artifacts/`. They are not filled in.
+**Coverage.** So far 1 of 29 dev tasks is in `artifacts/` (`fire-test-validation-memo`), and a second was run in two earlier pilots whose artifacts are not included. [PENDING: update after the last run.] The free quota allows about one task a day, so the others are absent from `artifacts/`. They are not filled in.
 
 ## 1. Insight and failure analysis
 
-Our first two official runs, both on `wind-diaphragm-shear`, scored 0.0. They failed for different reasons, and neither was a structural engineering error.
+Our first three measured runs scored 0.0. Each failed for a different reason, and none was an engineering error: the work never reached the point where engineering could be judged. The first two were on `wind-diaphragm-shear`, the third on `fire-test-validation-memo`.
 
 **Run 1 (06ee631): the harness did not fit the provider.** 20 of 23 requests were refused as too large for an 8,000 tokens-per-minute limit. The model saw almost nothing, and its last message still described a ZIP file that did not exist. We added a token governor that fits each request to the limit the provider states, and a delivery gate that opens every required file before the final message is sent.
 
@@ -21,14 +21,24 @@ Our first two official runs, both on `wind-diaphragm-shear`, scored 0.0. They fa
 - 17 tool calls were lost because long scripts broke their own JSON quoting;
 - it repeated the same directory listing instead of moving on.
 
-**What we learned.** Telling the model "check your files" was not enough: both runs had that instruction. What was missing were rules enforced in code, at the moment of the mistake:
+**Run 3 (0dbe1e0): the quota ended in the reading room.** Nothing was refused for size and nothing was overwritten. This time the agent did open the project documents, and it still delivered no memo. The free tier's 200,000 tokens a day ran out after 35 minutes, at request 58. The transcript shows where they went:
+
+- the 14.5 kB test report was opened five times. Under the small limit each opening showed the same first and last characters, never the middle, so the agent kept going back;
+- about one request in three was lost to tool calls with invalid JSON;
+- a few small note files were written, but no draft of the memo.
+
+The rule that saved tokens per request had made the whole run more expensive. Opening a document again now shows its next part; under a small limit the first broken call leads straight to a plain code block; and after 10, 18 and 26 tool calls the agent is told which deliverables do not exist yet and asked for a complete first version.
+
+**What we learned.** Telling the model "check your files" was not enough: every run had that instruction. What was missing were rules enforced in code, at the moment of the mistake:
 
 | Observed failure | Rule now in code |
 |---|---|
 | Filler over a valid file | Text is never written over a binary format; the last valid version is remembered and restored |
 | ZIP never rebuilt | The ordered package is rebuilt from the files that open; a partial one is reported as incomplete |
 | No document opened | Writing a deliverable first is refused, at most twice; then one explicit reading round |
-| Broken JSON | A `python` tool that also accepts bare code; after two failures, a plain code block is requested and run |
+| Broken JSON | A `python` tool that also accepts bare code; after two failures (one under a small limit), a plain code block is requested and run |
+| Same report read five times | A long document is shown in parts; opening it again continues where it stopped |
+| Reading until the quota ends | Missing deliverables are named at fixed points of the run |
 | False summary | If any required file is missing or does not open, the model's summary is withheld and replaced by what is on disk |
 
 None of these rules knows any task. Each follows from a file format or from the files the brief names.
@@ -51,7 +61,7 @@ The harness never branches on the model's name for engineering behaviour. Three 
 
 ## 4. Efficiency and scaling
 
-Figure 2 plots score against tokens for each measured run. Run 1 used 20,612 tokens and run 2 used 189,934 (49 % of its input came from cache). Nine times the tokens gave the same score, 0.0: with the work being overwritten, more budget bought nothing.
+Figure 2 plots score against tokens for each measured run. Run 1 used 20,612 tokens, run 2 used 189,934 (49 % of its input came from cache) and run 3 used 129,346 (28 %). Nine times the tokens gave the same score, 0.0: more budget bought nothing while the work was overwritten or never started. The provider had counted 198,866 tokens for that day; the difference is most likely the smoke test of the same day and the calls it rejected, which our own usage record does not see.
 
 Under an 8,000 tokens-per-minute limit, tool schemas are a large share of each request. HORUS then sends the calculator list by name only and gives a calculator's inputs when it is asked. In a scripted simulation of that limit (18 cases, no model), 0 of 384 requests were refused and all of them kept the calculation tool. This measures the harness, not engineering quality.
 

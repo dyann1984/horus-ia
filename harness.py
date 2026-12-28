@@ -54,7 +54,7 @@ from ptah.aegis import deliverable_integrity
 from ptah.deliverables import BINARY_EXT, binary_integrity
 from ptah.oracle import Engine
 from sphinx import delivery
-from sphinx.focus import (FENCE_HINT, GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SPILL_DIR, clip_result, failed_generation,
+from sphinx.focus import (FENCE_HINT, Pages, GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SPILL_DIR, WRONG_TOOL, clip_result, failed_generation,
                           fenced_call, nearest, needs_apu, plain_name, salvage_calls)
 from sphinx.guard import Guard
 from sphinx.governor import DAILY, TOO_LARGE, Governor, RequestTooLarge
@@ -92,6 +92,7 @@ TPM_MCP_CHARS = 2500
 RECOVERY_ROUNDS = 3
 MIN_CALL_SEC = 0.05  # with less than this before the wrap-up a request could not even be sent
 FENCE_AFTER = 2  # malformed tool calls in a row before the model is asked for a plain code block
+DRAFT_AFTER = (10, 18, 26)  # tool calls of the worker, under a limit, at which missing deliverables are named
 # The evaluation stops a task at 100 M tokens (input and output, cached ones included): wrap up well before.
 TASK_TOKENS = int(os.environ.get("HORUS_TASK_TOKENS", "80000000"))
 MODEL_ERRORS = (openai.APIError, StreamCut, StreamBadRequest, RequestTooLarge)
@@ -262,18 +263,21 @@ def conversation(system, session, prompt, mcp_text=""):
           {"role": "user", "content": prompt}]
 
 
-async def agent(session, messages, tools: ToolBox, until, final=False, gov=None, attest=None, limit_note=""):
+async def agent(session, messages, tools: ToolBox, until, final=False, gov=None, attest=None, limit_note="",
+                remind=None):
   """Runs the tool-calling loop until the model answers; wraps up `until` s before the deadline.
 
   `gov` fits every request to the token limit. `attest(text)` turns an answer of the model into the message the
   files on disk support; without it the text is taken as it is. `limit_note` joins the prompt under a token limit.
+  `remind()` names the deliverables still missing; asked at a few points of a run under a limit.
   """
   nudges, head, waits = 0, "", iter(RETRY_WAITS)
   tools.reserve = until
   gov = gov or Governor()
   names = {s.get("function", {}).get("name") for s in tools.specs()}
   hint = None  # the one-off note after a malformed tool call; removed once a call succeeds
-  malformed_run = 0
+  malformed_run = done = 0
+  pages = Pages()  # per conversation: another role starts every document at its beginning
 
   async def publish(text):
     session.final_message = await attest(text) if attest else text
@@ -287,6 +291,7 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
     if limited and not gov.probing and limit_note:
       messages[1]["content"] += limit_note
       limit_note = ""
+    tools.page = TPM_RESULT_CHARS if limited else 0
     fence = malformed_run >= FENCE_AFTER and not wrap_up
     specs = [] if fence else tools.specs(short=limited)
     cut_chars = compact_history(messages, min(COMPACT_CHARS, LIMITED_COMPACT_CHARS) if limited else None)
@@ -338,7 +343,8 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
       salvaged = salvage_calls(raw, names) if raw else {}
       if not salvaged:
         if malformed:
-          malformed_run += 1
+          # Mission 023: a lost call costs quota, so under a limit broken JSON leads to a code block at once.
+          malformed_run += FENCE_AFTER if limited and not WRONG_TOOL.search(str(exc)) else 1
           wanted = FENCE_HINT if malformed_run >= FENCE_AFTER else GENERATION_HINT
           if hint is None or hint["content"] != wanted:
             messages[:] = [m for m in messages if m is not hint]
@@ -397,8 +403,14 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
       content, fn["arguments"] = await tools.run(fn.get("name", ""), fn.get("arguments"))
       if gov.on:
         gov.results = getattr(gov, "results", 0) + 1
-        content = await clip_result(session, content, TPM_RESULT_CHARS, gov.results)
+        content = await pages.show(session, content, TPM_RESULT_CHARS, gov.results, fn["name"] == "read_file")
       messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
+    done += len(calls)
+    if gov.on and remind and any(done - len(calls) < n <= done for n in DRAFT_AFTER):
+      note = await remind()
+      if note:
+        await session.log("draft reminder sent")
+        messages[-1]["content"] += "\n" + note
     if left is not None:
       minutes = int(max(0, (session.time_left() or 0) - until) // 60)
       messages[-1]["content"] += f"\n[{minutes} minutes left for this step]"
@@ -570,6 +582,15 @@ async def solve(session):
   async def attest(text):
     return delivery.statement(text, await look(), known + list(evidence.files_written))
 
+  async def remind():
+    """What is still missing, for a worker that has read for long under a small limit; '' when nothing is."""
+    missing = [i.name for i in delivery.failures(await look())] if required else []
+    if required and not missing or not required and any(evidence.files_written.values()):
+      return ""
+    return ("[HORUS: the budget of this task is limited and " + (", ".join(missing[:6]) or "no deliverable") +
+            (" is still missing." if missing else " exists yet.") + " Write its first complete version now, from what you have "
+            "read, at the path the task asks for; mark what is still open, then read on and correct it.]")
+
   hub = MCPHub(session)
   if session.mcp_servers:
     await hub.connect()
@@ -617,7 +638,7 @@ async def solve(session):
   work = conversation(WORKER, session, f"{task}{policy}\n\n## Plan\n{plan or '(no plan: inspect the files first)'}",
                       mcp_text)
   try:
-    summary = await agent(session, work, workers, until(CHECK_SHARE), final=True, gov=gov, attest=attest)
+    summary = await agent(session, work, workers, until(CHECK_SHARE), final=True, gov=gov, attest=attest, remind=remind)
   except MODEL_ERRORS as exc:
     state = await look()
     if not session.final_message and not evidence.files_written and not any(i.path for i in state):

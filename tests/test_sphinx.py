@@ -428,6 +428,18 @@ class Profile(PilotReplay):
             self.assertEqual(r["reasoning_effort"], "low")
             self.assertIn("ptah_calc", self.tools(r))
 
+    async def test_small_limit_broken_json_leads_to_a_code_block_at_once(self):
+        bad = status_error(400, "Failed to parse tool call arguments as JSON")
+        final = await self.solve([step("plan"), step(error=bad), step(f"```bash\n{MAKE}\n```"), step("Built."), step("PASS")])
+        self.assertIn("Built.", final)
+        self.assertNotIn("tools", self.model.requests[2])
+
+    async def test_missing_deliverables_are_named_while_quota_remains(self):
+        reads = [step(calls=[("bash", {"command": f"cat part{n}"})]) for n in range(harness.DRAFT_AFTER[0])]
+        await self.solve([step("plan")] + reads + [step(calls=[("bash", {"command": MAKE})]), step("Built."), step("PASS")])
+        sent = ["first complete version now" in json.dumps(r["messages"]) for r in self.model.requests]
+        self.assertEqual(sent.index(True), harness.DRAFT_AFTER[0] + 1)
+
     async def test_provider_without_a_limit_gets_everything(self):
         for headers, limit in ((False, 10 ** 9), (True, 4_000_000)):
             governor.KNOWN.clear()

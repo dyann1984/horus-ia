@@ -296,6 +296,38 @@ class Calls(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.model.requests[-1]["tool_choice"], "none")
 
 
+class SmallQuota(unittest.IsolatedAsyncioTestCase):
+    """Mission 023: what the first official run lost its daily quota on."""
+
+    async def test_reopened_document_goes_on_where_it_stopped(self):
+        text = "".join(f"line {n:04d} of the report\n" for n in range(700))
+        pages, seen, s = focus.Pages(), "", FakeSession()
+        for n in range(20):
+            out = await pages.show(s, text, 3000, n, document=True)
+            self.assertLess(len(out), 4700)
+            head, body = out.split("\n", 1)
+            seen += body
+            if "last part" in head:
+                break
+        self.assertEqual(seen, text)  # every character once, in order
+        self.assertIn(text[:200], await pages.show(s, text, 3000, 99, document=True))  # then from the start again
+        self.assertEqual(await pages.show(s, "short", 3000, 1, document=True), "short")
+
+    async def test_command_output_shows_its_middle_when_repeated(self):
+        text = "H" * 2000 + "M" * 4000 + "T" * 2000
+        pages, s = focus.Pages(), FakeSession()
+        self.assertIn("T" * 900, await pages.show(s, text, 3000, 1))
+        self.assertIn("M" * 4000, await pages.show(s, text, 3000, 2))
+
+    async def test_reading_on_is_not_reported_as_going_in_circles(self):
+        s = FakeSession(files={"/app/r.txt": (b"x" * 99 + b"\n") * 120})
+        box = horus_tools.ToolBox(s, harness.Evidence(), writable=False)
+        box.page = 3000
+        for _ in range(4):
+            out, _args = await box.run("read_file", json.dumps({"path": "/app/r.txt"}))
+            self.assertNotIn("Do not make it again", out)
+
+
 class WholeTask(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.addCleanup(harness.set_client, None)

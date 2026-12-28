@@ -10,7 +10,8 @@ BRANCH=ple-final-anuryx
 ENTRY=${ENTRY:-/workspaces/horus-ple-final}; KIT=${KIT:-/workspaces/ple}; T=${T:-/workspaces/sphinx-tools}
 CAMP=${CAMP:-/workspaces/ple-pilot/final}; MIN_REQUESTS=${MIN_REQUESTS:-95}
 # Tasks without a world environment first: their images are small and they need no application server.
-TASKS=${TASKS:-"wind-diaphragm-shear seismic-diaphragm-shear roof-deck-design lv-cable-sizing mv-conveyance-study heat-rejection-life-cycle-cost data-hall-device-takeoff cooling-water-flush-plan foundation-strategy frame-extension-method division-26-specifications eor-review-corrections data-center-site-model data-hall-mep-routing data-hall-mep-routing-offset"}
+# First the tasks with few project files to read: under 200,000 tokens a day, reading is what runs out first.
+TASKS=${TASKS:-"data-center-site-model fire-test-validation-memo landscape-sheet-revision wind-diaphragm-shear seismic-diaphragm-shear roof-deck-design lv-cable-sizing mv-conveyance-study heat-rejection-life-cycle-cost data-hall-device-takeoff cooling-water-flush-plan foundation-strategy frame-extension-method division-26-specifications eor-review-corrections data-hall-mep-routing data-hall-mep-routing-offset"}
 stop() { echo "STOP: $*"; exit 1; }
 mkdir -p "$CAMP"; LEDGER=$CAMP/ledger.tsv; touch "$LEDGER"
 
@@ -19,7 +20,7 @@ if [ "${1:-status}" = status ]; then
 fi
 
 [ -d "$ENTRY/.git" ] || git clone -q -b $BRANCH https://github.com/dyann1984/horus-ia "$ENTRY" || stop "clone failed"
-if [ ! -d "$ENTRY/artifacts" ]; then git -C "$ENTRY" pull -q --ff-only || stop "entry cannot be updated"; fi
+[ -n "$(git -C "$ENTRY" status --porcelain)" ] || git -C "$ENTRY" pull -q --ff-only || stop "entry cannot be updated"
 # The harness must stay the same for every task: only artifacts/ may differ from the commit.
 [ -z "$(git -C "$ENTRY" status --porcelain | grep -v ' "\?artifacts/')" ] || stop "entry has changes outside artifacts/"
 H=$(git -C "$ENTRY" log -1 --format=%h -- . ':!artifacts' ':!docs')
@@ -37,6 +38,9 @@ fi
 
 [ "$(nproc)" -ge 4 ] || stop "a task needs 4 CPU / 16 GB: change the machine type of the Codespace first (it uses the free core-hours faster)"
 grep -q 'kit_check_exit=0' "$CAMP/check-$H/kit_check.log" 2>/dev/null || stop "no passed kit check for $H"
+# Groq gives the daily tokens back evenly over 24 hours (seen on 2026-12-28), and no header states what is left.
+AGE=$(( $(date +%s) - $(stat -c %Y "$LEDGER") ))
+[ ! -s "$LEDGER" ] || [ $AGE -ge 82800 ] || [ -n "${FORCE:-}" ] || stop "last run ended $((AGE / 3600)) h ago; the daily tokens need 24 h (FORCE=1 to run anyway)"
 for TASK in $TASKS; do
   grep -qP "^$H\t$TASK\t" "$LEDGER" && continue
   OUT=$CAMP/$TASK-$(date -u +%m%dT%H%M); mkdir -p "$OUT"
@@ -55,4 +59,8 @@ print(*sys.argv[2:4], t["score"], t["status"], t["seconds"], k.get("input"), k.g
 X
   tail -1 "$LEDGER"
   (cd "$KIT" && uv run python -m kit artifacts "$ENTRY" 2>&1 | head -2)
+  # Each result goes to GitHub at once, unless something in it looks like a key.
+  if grep -rqE 'gsk_[A-Za-z0-9]{10}|hf_[A-Za-z0-9]{20}|github_pat_|gh[pousr]_[A-Za-z0-9]{20}|campaign-[0-9a-f]{20}' "$ENTRY/artifacts"; then stop "a file in artifacts/ looks like a key; not committed"; fi
+  git -C "$ENTRY" add artifacts && git -C "$ENTRY" commit -qm "Evaluator artifacts: $TASK, harness $H" && git -C "$ENTRY" push -q origin $BRANCH || stop "result not pushed"
+  break  # one task a day is what the free tokens allow
 done
