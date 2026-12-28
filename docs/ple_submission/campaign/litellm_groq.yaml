@@ -1,0 +1,23 @@
+# Local gateway for dev runs (mission 015): the entry declares google-cloud/gpt-oss-120b and the kit sends
+# MODEL_NAME=gpt-oss-120b to MODEL_PROXY_URL; this gateway serves that name from Groq's free gpt-oss-120b,
+# the same model. The judge gets its own model name, on a separate Groq quota.
+# Keys come from the environment (GROQ_API_KEY), never from this file.
+model_list:
+  - model_name: gpt-oss-120b
+    litellm_params:
+      model: groq/openai/gpt-oss-120b
+      api_key: os.environ/GROQ_API_KEY
+  - model_name: horus-judge
+    litellm_params:
+      # Groq free plan (console.groq.com/docs/rate-limits, read 2026-12-20): its own per-model quota,
+      # 10 RPM / 100 RPD / 8K TPM / 200K TPD, separate from gpt-oss-120b (harness) and gpt-oss-20b (AMUN campaign).
+      model: groq/qwen/qwen3.8-27b
+      api_key: os.environ/GROQ_API_KEY
+# Mission 019: the pilot's gateway sent every refused request two more times. The harness rebuilds it instead.
+litellm_settings:
+  drop_params: true
+  num_retries: 0
+router_settings:
+  num_retries: 0
+general_settings:
+  master_key: os.environ/MODEL_PROXY_KEY

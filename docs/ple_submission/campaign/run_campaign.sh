@@ -21,7 +21,7 @@ fi
 [ -d "$ENTRY/.git" ] || git clone -q -b $BRANCH https://github.com/dyann1984/horus-ia "$ENTRY" || stop "clone failed"
 if [ ! -d "$ENTRY/artifacts" ]; then git -C "$ENTRY" pull -q --ff-only || stop "entry cannot be updated"; fi
 # The harness must stay the same for every task: only artifacts/ may differ from the commit.
-[ -z "$(git -C "$ENTRY" status --porcelain | grep -v ' artifacts/')" ] || stop "entry has changes outside artifacts/"
+[ -z "$(git -C "$ENTRY" status --porcelain | grep -v ' "\?artifacts/')" ] || stop "entry has changes outside artifacts/"
 H=$(git -C "$ENTRY" log -1 --format=%h -- . ':!artifacts' ':!docs')
 [ "$(/workspaces/horus_campaign_lock.sh --status)" = FREE ] || stop "campaign lock busy"
 export GROQ_API_KEY=$(bash -lc 'echo $GROQ_API_KEY') HF_TOKEN=$(bash -lc 'echo $HF_TOKEN')
