@@ -1,27 +1,26 @@
 # HORUS: an engineering agent that must show the file before it may claim it
 
-> DRAFT. The marks [PENDING] wait only for the evaluations of 29 December to 4 January. Remove this note before publishing.
+> DRAFT. The marks [PENDING] wait only for the evaluations of 31 December to 4 January. Remove this note before publishing.
 
 **Commit:** [PENDING: 40-character SHA after the last evaluation] · **Repository:** github.com/dyann1984/horus-ia · **Declared model:** `google-cloud/gpt-oss-120b`
 
-**How the artifacts were made.** Harness model: gpt-oss-120b, the same open weights as the declared model, served by Groq's free tier through a local LiteLLM gateway. Local judge: `qwen/qwen3.8-27b` on Groq; it is not a frontier model, and the first tasks use programmatic graders that need no judge. Development budget: 0 USD. Harness commit of the run in `artifacts/`: 0dbe1e0.
+**How the artifacts were made.** Harness model: gpt-oss-120b, the same open weights as the declared model, served by Groq's free tier through a local LiteLLM gateway. Local judge: `qwen/qwen3.8-27b` on Groq; it is not a frontier model, and the first tasks use programmatic graders that need no judge. Development budget: 0 USD. Harness commits of the runs in `artifacts/`: 0dbe1e0 for `fire-test-validation-memo` and 6d76eb0 for `data-center-site-model`.
 
-**Coverage.** So far 1 of 29 dev tasks is in `artifacts/` (`fire-test-validation-memo`), and a second was run in two earlier pilots whose artifacts are not included. [PENDING: update after the last evaluation.] The free quota allows about one task a day, so the others are absent from `artifacts/`. They are not filled in.
+**Coverage.** So far 2 of 29 dev tasks are in `artifacts/`, and a third, `wind-diaphragm-shear`, was run in two earlier pilots whose artifacts are not included. [PENDING: update after the last evaluation.] The free quota allows about one task a day, so the others are absent from `artifacts/`. They are not filled in.
 
 ## 1. Insight and failure analysis
 
-Our first three measured runs scored 0.0. Each failed for a different reason, and none was an engineering error: the work never reached the point where engineering could be judged. The first two were on `wind-diaphragm-shear`, the third on `fire-test-validation-memo`.
+Our four measured runs scored 0.0. Each failed for a different reason, and in none did the work reach the point where engineering could be judged. The first two were on `wind-diaphragm-shear`, the third on `fire-test-validation-memo`, the fourth on `data-center-site-model`.
 
-**Run 1 (06ee631): the harness did not fit the provider.** 20 of 23 requests were refused as too large for an 8,000 tokens-per-minute limit. The model saw almost nothing, and its last message still described a ZIP file that did not exist. We added a token governor that fits each request to the limit the provider states, and a delivery gate that opens every required file before the final message is sent.
+**Run 1 (06ee631): the harness did not fit the provider.** 20 of 23 requests were refused as too large for an 8,000 tokens-per-minute limit. Its last message still described a ZIP file that did not exist. We added a token governor that fits each request to the limit the provider states, and a delivery gate that opens every required file before the final message is sent.
 
-**Run 2 (683d0b6): the harness fitted, and the work was destroyed.** No request was refused for size. The model built a valid 8.7 kB workbook and a valid 15 kB drawing. Then it overwrote both with `write_file` calls of 0 to 43 bytes of filler, and packed a ZIP holding one empty file. The transcript showed four more causes:
+**Run 2 (683d0b6): the harness fitted, and the work was destroyed.** The model built a valid 8.7 kB workbook and a valid 15 kB drawing. Then it overwrote both with `write_file` calls of 0 to 43 bytes of filler, and packed a ZIP holding one empty file. The transcript showed three more causes:
 
 - it never opened a project document, so nothing it wrote could be right;
 - it never called the calculation engine;
-- 17 tool calls were lost because long scripts broke their own JSON quoting;
-- it repeated the same directory listing instead of moving on.
+- 17 tool calls were lost because long scripts broke their own JSON quoting.
 
-**Run 3 (0dbe1e0): the quota ended in the reading room.** Nothing was refused for size and nothing was overwritten. This time the agent did open the project documents, and it still delivered no memo. The free tier's 200,000 tokens a day ran out after 35 minutes, at request 58. The transcript shows where they went:
+**Run 3 (0dbe1e0): the quota ended in the reading room.** This time the agent did open the project documents, and it still delivered no memo. The free tier's 200,000 tokens a day ran out after 35 minutes, at request 58. The transcript shows where they went:
 
 - the 14.5 kB test report was opened five times. Under the small limit each opening showed the same first and last characters, never the middle, so the agent kept going back;
 - about one request in three was lost to tool calls with invalid JSON;
@@ -29,7 +28,16 @@ Our first three measured runs scored 0.0. Each failed for a different reason, an
 
 The rule that saved tokens per request had made the whole run more expensive. Opening a document again now shows its next part; under a small limit the first broken call leads straight to a plain code block; and after 10, 18 and 26 tool calls the agent is told which deliverables do not exist yet and asked for a complete first version.
 
-Then we changed the plan itself. Under a small limit the planner is replaced by a dossier: code reads the documents once, in at most six requests, and the model condenses each part into short facts with their source. Those facts stay at a fixed place of every later request, so nothing has to be reopened. Each task also has a token budget (150,000, below the daily quota): missing deliverables are named at 35, 50 and 65 % of it, reading closes at 50 % until a first version exists, and the review is skipped after 60 %. All 382 offline tests pass on Windows and Linux, and in a scripted simulation no task used more than 155,000 tokens. Simulation is not evidence of score: no measured run has confirmed this change yet.
+Then we changed the plan itself. Under a small limit the planner is replaced by a dossier: code reads the documents once, in at most six requests, and the model condenses each part into short facts with their source. Those facts stay at a fixed place of every later request, so nothing has to be reopened. Each task also has a token budget (150,000, below the daily quota): missing deliverables are named at 35, 50 and 65 % of it, reading closes at 50 % until a first version exists, and the review is skipped after 60 %. All 382 offline tests pass on Windows and Linux, and in a scripted simulation no task used more than 155,000 tokens. Simulation is not evidence of score, so we measured it.
+
+**Run 4 (6d76eb0): the budget held, and the model delivered a placeholder.** The run ended by itself after 18 minutes and 100,939 tokens, with the ordered file in place. The task asks for a data-center site as an IFC4 building model, written as plain text without a BIM library. The verifier rejected the file before looking at the design: `IFC_INVALID`, "0 IfcProject entities, need 1". The transcript and the file show why:
+
+- the file has 2,400 bytes, one of the seven buildings and an empty `{}` where roads and power networks belong;
+- it does contain an `IFCPROJECT` line, but under a `#` comment, which the IFC text format does not allow. That is the most likely reason the verifier did not count it;
+- the file was written or rewritten about a dozen times as a "minimal" model, never generated by a program from the site data;
+- the task offers 20 calls to a checking oracle, and the agent made none. It did not use the calculation engine either.
+
+Our own delivery gate reported this file as "opened without errors", because for a format it does not know it only checks that the file can be read. The model's last message was more honest than the gate: it said the model was incomplete. The harness is frozen while we measure, so this defect is reported here and not fixed.
 
 **What we learned.** Telling the model "check your files" was not enough: every run had that instruction. What was missing were rules enforced in code, at the moment of the mistake:
 
@@ -40,21 +48,20 @@ Then we changed the plan itself. Under a small limit the planner is replaced by 
 | No document opened | Writing a deliverable first is refused, at most twice; then one explicit reading round |
 | Broken JSON | A `python` tool that also accepts bare code; after two failures (one under a small limit), a plain code block is requested and run |
 | Same report read five times | A long document is shown in parts; opening it again continues where it stopped |
-| Reading until the quota ends | One dossier per task, a token budget with stages, reading closed until a first version exists |
+| Reading until the quota ends | One dossier per task, a token budget with stages, reading closed until a first version exists (run 4 stayed inside its budget) |
 | The brief names a folder, not a file, so nothing counted as missing | The ordered folder and format are tracked; an untouched template counts as missing |
+| Placeholder in a format the gate cannot parse; offered checker not used | No rule yet |
 | False summary | If any required file is missing or does not open, the model's summary is withheld and replaced by what is on disk |
 
 None of these rules knows any task. Each follows from a file format or from the files the brief names.
 
-Figure 3 counts the main failure of the latest run of each task; tasks we did not run are shown as not run.
-
-[PENDING: scores of the evaluations made with these changes.]
+Figure 3 counts the main failure in the latest run of each task.
 
 ## 2. Engineering reasoning
 
 One conversation per stage: a deterministic triage, a read-only planner, a worker, a deterministic delivery gate, and a reviewer that starts from a clean conversation with read-only tools (Figure 1).
 
-**Calculation is taken away from the model.** PTAH is a library of 27 calculators with units on every input. The model picks the calculation and its inputs; code computes, checks the result with a second method where one exists, and reports PASS, FAIL, UNKNOWN or NOT APPLICABLE. The model can pass its own number as a claim and have it verified. This engine has had defects too. The beam calculation evaluated only one side of a section where the moment jumps, and reported 39.50 instead of 40 kN·m for a cantilever: an error on the unsafe side, now covered by closed-form tests. A discount rate given as 0.08 was once read as 0.08 %; a bare number below 1 in a percent field is now refused, with both readings spelled out.
+**Calculation is taken away from the model.** PTAH is a library of 27 calculators with units on every input. The model picks the calculation and its inputs; code computes, checks the result with a second method where one exists, and reports PASS, FAIL, UNKNOWN or NOT APPLICABLE. The model can pass its own number as a claim and have it verified. This engine has had defects too. The beam calculation evaluated only one side of a section where the moment jumps, and reported 39.50 instead of 40 kN·m for a cantilever: an error on the unsafe side, now covered by closed-form tests.
 
 **Walk-through of one task.** We compared run 3 with the order in which an engineer would normally work. The comparison is ours, made from the transcript; no licensed engineer has reviewed it. `fire-test-validation-memo` gives a test report, measured burn data and simulation output, and asks for a Word memo.
 
@@ -70,21 +77,22 @@ The divergence cost everything: the score was 0.0 with no engineering conclusion
 
 The harness never branches on the model's name for engineering behaviour. Three protocol details are model-specific: Gemini thought signatures, Claude signed thinking, and the tool-call text that gpt-oss leaks when a call fails to parse. Limits are read from the provider's own headers: one that states a small limit gets short schemas and compacted history, one that states none gets the full settings.
 
-We have measured one model only. We found no free quota for another allowed model that fits both the rules and our budget of 0 USD, so we make no claim about how HORUS performs on them. What we can show is offline: the same tests run the harness with a provider that states a small limit, with one that states an ample one, and with one that states none.
+We have measured one model only. We found no free quota for another allowed model that fits both the rules and our budget of 0 USD, so we make no claim about how HORUS performs on them. Offline, the same tests run the harness with a provider that states a small limit, an ample one, and none.
 
 ## 4. Efficiency and scaling
 
-Figure 2 plots score against tokens for each measured run. Run 1 used 20,612 tokens, run 2 used 189,934 (49 % of its input came from cache) and run 3 used 129,346 (28 %). Nine times the tokens gave the same score, 0.0: more budget bought nothing while the work was overwritten or never started. The provider had counted 198,866 tokens for that day; the difference is most likely the smoke test of the same day and the calls it rejected, which our own usage record does not see.
+Figure 2 plots score against tokens for each measured run. Run 1 used 20,612 tokens, run 2 used 189,934 (49 % of its input came from cache), run 3 used 129,346 (28 %) and run 4 used 100,939 (9 %). Nine times the tokens gave the same score, 0.0: more budget bought nothing while the work was overwritten, never started or left as a placeholder. On the day of run 3 the provider had counted 198,866 tokens; the difference is most likely the smoke test and the rejected calls, which our own record does not see.
 
-Under an 8,000 tokens-per-minute limit, tool schemas are a large share of each request. HORUS then sends the calculator list by name only and gives a calculator's inputs when it is asked. In a scripted simulation of that limit (18 cases, no model), 0 of 390 requests were refused and every request of the working stages kept the calculation tool. This measures the harness, not engineering quality.
+Under an 8,000 tokens-per-minute limit, tool schemas are a large share of each request. HORUS then sends the calculator list by name only and gives a calculator's inputs when it is asked. In a scripted simulation of that limit (18 cases, no model), 0 of 390 requests were refused. This measures the harness, not engineering quality.
 
-[PENDING: score against budget with the new evaluations.]
+With every score at 0.0 we cannot show a useful curve of score against budget, and we do not claim one.
 
 ## 5. Limits
 
 HORUS is not a design tool and certifies nothing. A file that opens is not a correct design, and the final message says so. Known weaknesses today:
 
 - no measured task has scored above 0.0;
+- the file check proves that a file opens, not that it is valid: for IFC it accepted a model the verifier rejected;
 - one model, one free provider and a local judge that is not a frontier model;
 - 200,000 tokens a day cover about one task, so 29 tasks cannot be covered before the deadline;
 - drawings and scans are read only as far as their text or vectors allow;

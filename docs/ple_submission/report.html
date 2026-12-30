@@ -55,12 +55,13 @@ Version of {{DATE}}. Declared model: <code>google-cloud/gpt-oss-120b</code>. Bra
 <figure>{{FIG3}}<figcaption>Figure 3. Main failure in the latest run of each task. Tasks without a run are counted as not run, never as zero.</figcaption></figure>
 <figure>{{FIG4}}<figcaption>Figure 4. Tokens by kind, as the harness recorded them. Calls the provider refused or could not parse are not included.</figcaption></figure>
 
-<h2>4. Failure analysis of the first three runs</h2>
+<h2>4. Failure analysis of the first four runs</h2>
 <table><tr><th>Run</th><th>What happened</th><th>What changed</th></tr>
 <tr><td>1<br><code>06ee631</code></td><td>20 of 23 requests were refused as too large. The last message described a ZIP file that did not exist.</td><td>Requests are fitted to the stated limit. A delivery gate opens each file before the final message.</td></tr>
 <tr><td>2<br><code>683d0b6</code></td><td>A valid workbook and a valid drawing were overwritten with filler of 0 to 43 bytes. No project document was opened. 17 tool calls were lost to broken JSON.</td><td>Filler cannot replace a valid file; the last valid version is restored. Writing before reading is refused at most twice. Scripts can be sent as plain code.</td></tr>
-<tr><td>3<br><code>0dbe1e0</code></td><td>The daily quota ended before any draft of the memo. 15 of 59 tool calls were exact repeats, and the test report was opened five times.</td><td>One dossier per task, a budget with stages, and the answer folder tracked even when the brief names no file.</td></tr></table>
-<p>An instruction to check the files was present in all three runs and did not prevent any of these failures. Rules enforced in code are our response; the changes made after run 3 still have to be confirmed by a measured run unless the table in section 3 already shows one.</p>
+<tr><td>3<br><code>0dbe1e0</code></td><td>The daily quota ended before any draft of the memo. 15 of 59 tool calls were exact repeats, and the test report was opened five times.</td><td>One dossier per task, a budget with stages, and the answer folder tracked even when the brief names no file.</td></tr>
+<tr><td>4<br><code>6d76eb0</code></td><td>The run stayed inside its budget and left the ordered IFC file, but as a 2,400-byte placeholder with one of seven buildings. The verifier answered <code>IFC_INVALID</code>. The delivery gate had accepted the file, and the task's checking oracle was never called.</td><td>Nothing yet: the harness is frozen while tasks are measured.</td></tr></table>
+<p>An instruction to check the files was present in all four runs and did not prevent any of these failures. Rules enforced in code are our response. Run 4 is the first one measured with the token budget: the budget worked, and the score did not improve.</p>
 
 <h2>5. Verification</h2>
 <table><tr><th>Check</th><th>Result</th></tr>

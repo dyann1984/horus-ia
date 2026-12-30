@@ -77,7 +77,7 @@ def score_vs_cost(runs):
         lift = 17 * (n % 4)
         b += [f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{x:.1f}" y2="{y - 10 - lift:.1f}" stroke="{SOFT}"/>',
               f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{BLUE}" stroke="#fff" stroke-width="2"/>',
-              text(x, y - 14 - lift, f'{r["task"]} ({r["commit"]})', 11, INK, "end" if x > x0 + w * 0.6 else "start")]
+              text(x, y - 14 - lift, f'{r["task"]} ({r["commit"]})', 11, INK, "end" if x > x0 + w * 0.4 else "start")]
     b.append(text(x0 + w / 2, y0 + h + 46, "input + output tokens of the run", 13, SOFT, "middle"))
     return svg(760, 420, b)
 

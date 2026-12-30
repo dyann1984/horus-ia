@@ -2,15 +2,17 @@
 
 Cierre oficial: **5 de enero de 2027, 23:59 UTC** (17:59 en el centro de México). Una sola entrega por equipo; se puede retirar, editar y reenviar hasta el cierre. Reglas leídas en Kaggle el 28 de diciembre de 2026.
 
-## Dictamen al 28 de diciembre de 2026: NO-GO
+## Dictamen al 30 de diciembre de 2026: candidato técnico GO, envío NO-GO
+
+El candidato pasa las comprobaciones oficiales y tiene dos tareas medidas. No se debe enviar todavía: el Writeup conserva marcas [PENDING], faltan el hash final y el acceso del jurado al repositorio, y la puntuación medida es 0.0 en todas las ejecuciones.
 
 | Requisito | Estado | Evidencia |
 |---|---|---|
 | Pruebas de regresión | Cumplido | 382 de 382 en Windows y en Linux, Python 3.12 |
 | Candidato sin rechazos por tamaño | Cumplido solo en simulación | 0 de 390 peticiones; máximo 155,000 tokens por tarea simulada |
-| `kit check` con cancelación y MCP | Cumplido en 0dbe1e0; **pendiente en el candidato actual** | en a6b76cf (28 de diciembre, 22:35 UTC) pasaron construcción, modelo, conexión y prueba de humo; MCP y cancelación no se pudieron comprobar porque la cuota diaria de Groq estaba agotada (`kit_check_exit=1`) |
-| Al menos una tarea utilizable en `artifacts/` | Cumplido, con puntuación 0.0 | `kit artifacts`: «1 of 29 dev tasks usable»; `fire-test-validation-memo` se quedó sin cuota diaria antes de entregar |
-| Alguna tarea con puntuación mayor que 0 | Pendiente | tres ejecuciones medidas, las tres con 0.0 |
+| `kit check` con cancelación y MCP | Cumplido en el candidato actual, 6d76eb0 | 30 de diciembre: `kit_check_exit=0`; pasaron construcción, modelo, conexión, prueba de humo, MCP y cancelación |
+| Al menos una tarea utilizable en `artifacts/` | Cumplido, con puntuación 0.0 | `kit artifacts`: «2 of 29 dev tasks usable»: `fire-test-validation-memo` (sin cuota antes de entregar, hecha con una versión anterior) y `data-center-site-model` (30 de diciembre, 6d76eb0; el verificador respondió `IFC_INVALID`) |
+| Alguna tarea con puntuación mayor que 0 | Pendiente | cuatro ejecuciones medidas, las cuatro con 0.0 |
 | Segundo modelo | No medido | declarado como límite en el Writeup; sin cuota gratuita compatible |
 | Writeup de 2,000 palabras o menos con 3 figuras | Borrador | `WRITEUP.md`; faltan los datos marcados [PENDING] |
 | Inscripción en el concurso | Hecha | confirmada por la titular el 28 de diciembre; formulario con portada y enlaces listo, sin enviar |
