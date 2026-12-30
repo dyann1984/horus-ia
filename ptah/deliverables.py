@@ -156,45 +156,84 @@ def _xlsx(z, findings, statuses):
         findings.append(f"placeholder text found: '{placeholder}'")
 
 
-ENTITY = re.compile(r"^\s*#(\d+)\s*=\s*([A-Z0-9_]+)\s*\(", re.M)
+# STEP comments are /* ... */; quoted strings can contain semicolons, hashes and escaped apostrophes.
+STEP_LEX = re.compile(r"/\*.*?\*/|'(?:[^']|'')*'|\"[0-9A-Fa-f]+\"", re.S)
+ENTITY = re.compile(r"\s*#(\d+)\s*=\s*([A-Z0-9_]+)\s*\((.*)\)\s*", re.I | re.S)
 REF = re.compile(r"#(\d+)")
 
 
+def _step_args(body: str) -> int | None:
+    """Count top-level attributes, rejecting unbalanced or empty arguments."""
+    depth, count, start = 0, 1, 0
+    if not body.strip():
+        return 0
+    for i, ch in enumerate(body):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth < 0:
+                return None
+        elif ch == "," and depth == 0:
+            if not body[start:i].strip():
+                return None
+            count += 1
+            start = i + 1
+    return count if depth == 0 and body[start:].strip() else None
+
+
 def _ifc(data: bytes, findings, statuses):
-    text = data.decode("latin-1")
-    head = text.lstrip()[:20].upper()
-    if not head.startswith("ISO-10303-21;"):
+    text = data.decode("latin-1").strip()
+
+    def fail(message):
         statuses.append(FAIL)
-        findings.append("missing ISO-10303-21 header")
+        findings.append(message)
+
+    # Keep strings intact for FILE_SCHEMA, but remove legal comments without interpreting their contents.
+    text = STEP_LEX.sub(lambda m: " " if m.group().startswith("/*") else m.group(), text)
+    masked = STEP_LEX.sub("''", text)
+    envelope = re.fullmatch(
+        r"ISO-10303-21;\s*HEADER\s*;(.*?)ENDSEC\s*;\s*DATA\s*;(.*?)ENDSEC\s*;\s*END-ISO-10303-21;",
+        masked, re.I | re.S)
+    if not envelope:
+        fail("invalid STEP envelope (expected HEADER, DATA, ENDSEC and END-ISO-10303-21)")
         return
-    for marker in ("HEADER;", "FILE_SCHEMA", "DATA;", "END-ISO-10303-21;"):
-        if marker not in text.upper():
-            statuses.append(FAIL)
-            findings.append(f"missing {marker}")
     schema = re.search(r"FILE_SCHEMA\s*\(\s*\(\s*'([^']+)'", text, re.I)
-    data_part = text.split("DATA;", 1)[-1]
-    data_part = re.sub(r"'(?:[^']|'')*'", "''", data_part)  # strings cannot hold references
+    if not schema or not re.fullmatch(r"IFC[0-9A-Z_]+", schema.group(1), re.I):
+        fail("missing or invalid IFC FILE_SCHEMA")
+    data_part = envelope.group(2)
+    records = data_part.split(";")
+    if records[-1].strip():
+        fail("unterminated STEP entity record")
     ids, types = [], {}
-    for m in ENTITY.finditer(data_part):
-        ids.append(int(m.group(1)))
-        types[m.group(2)] = types.get(m.group(2), 0) + 1
+    for record in records[:-1]:
+        if not record.strip():
+            continue
+        m = ENTITY.fullmatch(record)
+        if not m:
+            fail("invalid STEP entity record: " + record.strip()[:70])
+            continue
+        number, kind, body = int(m.group(1)), m.group(2).upper(), m.group(3)
+        argc = _step_args(body)
+        if argc is None:
+            fail(f"#{number}: unbalanced or empty STEP attributes")
+        elif kind == "IFCPROJECT" and argc != 9:
+            fail(f"#{number}: IFCPROJECT requires 9 attributes, found {argc}")
+        ids.append(number)
+        types[kind] = types.get(kind, 0) + 1
     dup = len(ids) - len(set(ids))
     defined = set(ids)
     dangling = sorted({int(r) for r in REF.findall(data_part)} - defined)
     findings.append(f"schema {schema.group(1) if schema else '?'}, {len(ids)} entities, "
                     f"{types.get('IFCPROJECT', 0)} IFCPROJECT")
     if not ids:
-        statuses.append(FAIL)
-        findings.append("no entities in DATA section")
+        fail("no entities in DATA section")
     if dup:
-        statuses.append(FAIL)
-        findings.append(f"{dup} duplicate entity ids")
+        fail(f"{dup} duplicate entity ids")
     if dangling:
-        statuses.append(FAIL)
-        findings.append(f"{len(dangling)} references to undefined entities, e.g. #{dangling[0]}")
-    if ids and types.get("IFCPROJECT", 0) != 1:
-        statuses.append(FAIL)
-        findings.append("an IFC file needs exactly one IFCPROJECT")
+        fail(f"{len(dangling)} references to undefined entities, e.g. #{dangling[0]}")
+    if types.get("IFCPROJECT", 0) != 1:
+        fail("an IFC file needs exactly one IFCPROJECT")
 
 
 def binary_integrity(path: str, size, data) -> dict:

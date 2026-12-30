@@ -130,7 +130,10 @@ to use, and how to check it.{mcp}"""
 WORKER = """You are an expert engineer working on a task in a Linux container with no internet access. Your tools \
 act inside it, and bash starts in {workdir}. A plan for the task follows it; use it, and correct it where the files \
 show it is wrong. Compute with code, not by hand. Write each deliverable exactly where and in the format the task \
-asks, then open it again to check it. When you are done, reply without calling a tool: a short summary of each \
+asks, then open it again to check it. If the task explicitly offers a permitted read-only verification tool or \
+command, use it on the actual deliverable before declaring success, and fix its findings. For IFC, prefer a \
+schema-aware library such as IfcOpenShell when available; reopen the exported file and check its entity types, \
+relationships and all required elements. Do not submit placeholders or hand-written pseudo-IFC. When you are done, reply without calling a tool: a short summary of each \
 deliverable, where it is, and the key results.{mcp}"""
 
 VERIFIER = """You check an engineer's work on a task in a Linux container. You get the task, the plan, the engineer's \
