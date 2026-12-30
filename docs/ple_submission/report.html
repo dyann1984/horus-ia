@@ -22,7 +22,7 @@ code { font: 9pt Consolas, monospace; }
 <p class="sub">Technical report. ANURYX SYSTEMS, entry for <em>Physical-Engineering's Last Exam</em>.<br>
 Version of {{DATE}}. Declared model: <code>google-cloud/gpt-oss-120b</code>. Branch <code>ple-final-anuryx</code>, harness commit <code>{{HARNESS}}</code>.</p>
 
-<div class="box"><strong>Where the project stands.</strong> {{STATUS}} The harness passes its 382 offline tests on Windows and Linux. That shows the rules work as written; it is not evidence of engineering quality.</div>
+<div class="box"><strong>Where the project stands.</strong> {{STATUS}} The harness passes its 391 offline tests. That shows the rules work as written; it is not evidence of engineering quality.</div>
 
 <h2>1. Problem</h2>
 <p>The benchmark gives an agent a brief, a folder of project documents and a workspace, and asks for engineering files: workbooks, drawings, models, memos. Our first runs showed that a language model fails there in ways that have little to do with engineering. It describes files that do not exist, replaces good files with filler, or reads until its quota ends. HORUS puts deterministic code around the model to stop those failures at the moment they happen.</p>
@@ -60,13 +60,13 @@ Version of {{DATE}}. Declared model: <code>google-cloud/gpt-oss-120b</code>. Bra
 <tr><td>1<br><code>06ee631</code></td><td>20 of 23 requests were refused as too large. The last message described a ZIP file that did not exist.</td><td>Requests are fitted to the stated limit. A delivery gate opens each file before the final message.</td></tr>
 <tr><td>2<br><code>683d0b6</code></td><td>A valid workbook and a valid drawing were overwritten with filler of 0 to 43 bytes. No project document was opened. 17 tool calls were lost to broken JSON.</td><td>Filler cannot replace a valid file; the last valid version is restored. Writing before reading is refused at most twice. Scripts can be sent as plain code.</td></tr>
 <tr><td>3<br><code>0dbe1e0</code></td><td>The daily quota ended before any draft of the memo. 15 of 59 tool calls were exact repeats, and the test report was opened five times.</td><td>One dossier per task, a budget with stages, and the answer folder tracked even when the brief names no file.</td></tr>
-<tr><td>4<br><code>6d76eb0</code></td><td>The run stayed inside its budget and left the ordered IFC file, but as a 2,400-byte placeholder with one of seven buildings. The verifier answered <code>IFC_INVALID</code>. The delivery gate had accepted the file, and the task's checking oracle was never called.</td><td>Nothing yet: the harness is frozen while tasks are measured.</td></tr></table>
+<tr><td>4<br><code>6d76eb0</code></td><td>The run stayed inside its budget and left the ordered IFC file, but as a 2,400-byte placeholder with one of seven buildings. The verifier answered <code>IFC_INVALID</code>. The delivery gate had accepted the file, and the task's checking oracle was never called.</td><td>The IFC check now parses every record and rejects that same file (<code>a74b313</code>). The worker is told to use any checker the task offers. Not yet measured.</td></tr></table>
 <p>An instruction to check the files was present in all four runs and did not prevent any of these failures. Rules enforced in code are our response. Run 4 is the first one measured with the token budget: the budget worked, and the score did not improve.</p>
 
 <h2>5. Verification</h2>
 <table><tr><th>Check</th><th>Result</th></tr>
-<tr><td>Offline tests, Windows 11 and Linux, Python 3.12</td><td>382 of 382 passed (28 December 2026)</td></tr>
-<tr><td>Scripted simulation of the free tier, 18 cases</td><td>0 of 390 requests refused; at most 154,947 tokens in one case; 0 false claims about files</td></tr>
+<tr><td>Offline tests, Python 3.12</td><td>391 of 391 passed on Linux (30 December 2026); the version before, 382 of 382 on Windows 11 and Linux</td></tr>
+<tr><td>Scripted simulation of the free tier, 18 cases</td><td>0 of 390 requests refused; at most 156,123 tokens in one case; 0 false claims about files</td></tr>
 <tr><td>Official <code>kit check</code></td><td>{{KITCHECK}}</td></tr>
 <tr><td>Official <code>kit artifacts</code></td><td>{{ARTIFACTS}}</td></tr>
 <tr><td>Search for keys in the artifacts before publishing</td><td>None found</td></tr></table>

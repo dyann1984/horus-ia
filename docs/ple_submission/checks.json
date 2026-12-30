@@ -1,5 +1,5 @@
 {
-  "harness": "6d76eb062eb2b42ee4c9aa50c4bfd78abb6ec647",
-  "kit_check": "Passed in full on the current harness, 6d76eb0 (30 December 2026): build, model, connection, smoke test, MCP and cancelling.",
-  "kit_artifacts": "2 of 29 development tasks usable: fire-test-validation-memo and data-center-site-model, both with score 0.0 (30 December 2026). It warns that the first was made by an earlier version of the harness and that its final message is empty."
+  "harness": "a74b3135db37e0a0f38a17693a10014bd9967d6c",
+  "kit_check": "Passed in full on the current harness, a74b313 (30 December 2026): build, model, connection, smoke test, MCP and cancelling.",
+  "kit_artifacts": "2 of 29 development tasks usable: fire-test-validation-memo and data-center-site-model, both with score 0.0. It warns that both were made by earlier versions of the harness and that the final message of the first is empty."
 }

@@ -8,10 +8,10 @@ El candidato pasa las comprobaciones oficiales y tiene dos tareas medidas. No se
 
 | Requisito | Estado | Evidencia |
 |---|---|---|
-| Pruebas de regresión | Cumplido | 382 de 382 en Windows y en Linux, Python 3.12 |
-| Candidato sin rechazos por tamaño | Cumplido solo en simulación | 0 de 390 peticiones; máximo 155,000 tokens por tarea simulada |
-| `kit check` con cancelación y MCP | Cumplido en el candidato actual, 6d76eb0 | 30 de diciembre: `kit_check_exit=0`; pasaron construcción, modelo, conexión, prueba de humo, MCP y cancelación |
-| Al menos una tarea utilizable en `artifacts/` | Cumplido, con puntuación 0.0 | `kit artifacts`: «2 of 29 dev tasks usable»: `fire-test-validation-memo` (sin cuota antes de entregar, hecha con una versión anterior) y `data-center-site-model` (30 de diciembre, 6d76eb0; el verificador respondió `IFC_INVALID`) |
+| Pruebas de regresión | Cumplido | 391 de 391 en Linux (a74b313, 30 de diciembre); 382 de 382 en Windows con la versión anterior |
+| Candidato sin rechazos por tamaño | Cumplido solo en simulación | 0 de 390 peticiones; máximo 156,123 tokens por tarea simulada |
+| `kit check` con cancelación y MCP | Cumplido en el candidato actual, a74b313 | 30 de diciembre: `kit_check_exit=0`; pasaron construcción, modelo, conexión, prueba de humo, MCP y cancelación |
+| Al menos una tarea utilizable en `artifacts/` | Cumplido, con puntuación 0.0 | `kit artifacts`: «2 of 29 dev tasks usable»: `fire-test-validation-memo` (sin cuota antes de entregar, hecha con una versión anterior) y `data-center-site-model` (30 de diciembre, 6d76eb0; el verificador respondió `IFC_INVALID`). Las dos se hicieron con versiones anteriores a a74b313 |
 | Alguna tarea con puntuación mayor que 0 | Pendiente | cuatro ejecuciones medidas, las cuatro con 0.0 |
 | Segundo modelo | No medido | declarado como límite en el Writeup; sin cuota gratuita compatible |
 | Writeup de 2,000 palabras o menos con 3 figuras | Borrador | `WRITEUP.md`; faltan los datos marcados [PENDING] |

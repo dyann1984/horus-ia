@@ -20,7 +20,7 @@ python -m venv .venv
 .venv/bin/python bench/sphinx/simulate.py --root . --out simulation.json
 ```
 
-On Windows use `.venv\Scripts\python`. Results of 28 December 2026 on commit `6d76eb0`: 382 tests, 382 passed, on Windows 11 and on Linux. Simulation: 18 cases, 390 requests, 0 refused, at most 154,947 tokens in one case, 0 false claims about files. The package was delivered in the 12 cases whose scripted model builds it; in the other 6 the scripted model never builds it, and the final message says so.
+On Windows use `.venv\Scripts\python`. Results of 28 December 2026 on commit `6d76eb0`: 382 tests, 382 passed, on Windows 11 and on Linux. Simulation: 18 cases, 390 requests, 0 refused, at most 154,947 tokens in one case, 0 false claims about files. The package was delivered in the 12 cases whose scripted model builds it; in the other 6 the scripted model never builds it, and the final message says so. On 30 December, commit `a74b313`: 391 of 391 tests on Linux; simulation with 390 requests, 0 refused, at most 156,123 tokens in one case.
 
 ## 3. Official evaluation
 
