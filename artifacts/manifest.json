@@ -1,11 +1,11 @@
 {
   "format": 1,
   "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-  "created": "2027-01-01T00:25:59Z",
+  "created": "2027-01-02T02:26:12Z",
   "harness": {
     "name": "horus-amun",
     "model_api": "google-cloud/gpt-oss-120b",
-    "tree": "877b2336ab8df805f5fef692c3aea89b39e7ece380cd4d68f75836e0b1ba1ac0",
+    "tree": "1326c20c4c4899e85ce9062f57dc278750b70b775ce7858795b75d4554a527a8",
     "files": {
       ".devcontainer/devcontainer.json": "100644 d48e49d8d5c3d6a33f9abdc44892e2d017af6625",
       ".dockerignore": "100644 d4da4ac2198e086de047a898db18bfb2ab1c7149",
@@ -177,7 +177,7 @@
       "docs/sphinx/litellm_groq_no_retries.yaml": "100644 b964badad6cfc44898717ff21203cfe9354a3754",
       "experiments/README.md": "100644 fe1ba739bf766949cf29a504d5a25936c92d1fcb",
       "experiments/registro.jsonl": "100644 874906b5c89452d07ef79966174cbd65d541cde9",
-      "harness.py": "100644 771810bf8fdff4353c503b83d3e9feb5dac9b3be",
+      "harness.py": "100644 972591c4ae6c24d3b9b647331928639f8899b416",
       "horus_core.py": "100644 de845022043791894b251147a120bbab649f7159",
       "horus_evidence.py": "100644 7c909df3252cde018d2f6680744b239b5fb31a26",
       "horus_llm.py": "100644 71799b0cf04d13b48872cce8d42e5d2baee6d172",
@@ -195,8 +195,10 @@
       "ptah/aegis.py": "100644 feec1ddcdadb3e8c4ad433a3ccb182cfa419a5c5",
       "ptah/atlas.py": "100644 e8e77ed19a22af564bd7d71bc92bad9862631f76",
       "ptah/base.py": "100644 00ed3d0c6da67f060b1aa173a41dbd6b36e48c9a",
-      "ptah/deliverables.py": "100644 a295feb3b4ae1280fc1e432716b90ade66a5f74f",
+      "ptah/deliverables.py": "100644 ef5429f8ba5b28162f37b1c4b262c62015d238c6",
       "ptah/formulas.py": "100644 d5ed55bc0598e479b5d17c45df8ca751dd6aad6e",
+      "ptah/ifc.py": "100644 a02d5b4dae9594c7b021189e3d782807f5c8f5f6",
+      "ptah/ifc4_schema.json": "100644 02b3a61885ad6fb4ceb821827b3e183cd7ebd8a7",
       "ptah/imhotep.py": "100644 b8feb364b890619c27d72c8d5ae7020b73225585",
       "ptah/midas.py": "100644 cf6bc0ec515c8fd08ff5816f181f68d7db62847e",
       "ptah/oracle.py": "100644 fdcd8564c4908e15cedaf62308e2efaf1ead0031",
@@ -209,12 +211,14 @@
       "requirements.txt": "100644 13ba6dbe5a230d71da63dd42ee49e86f580056dc",
       "serve.py": "100644 84947129eeffc901eef549758a2e4290ec76bc16",
       "sphinx/__init__.py": "100644 7ae2e1360baa62ef4921313b9dc4b321bb7d5d40",
-      "sphinx/delivery.py": "100644 86eed78d74b6c7c4ceff78dc6c6afb41f20942cb",
+      "sphinx/bim.py": "100644 e203707efb051f6c10cbc84c03cab956351d024a",
+      "sphinx/delivery.py": "100644 bb2c33aa9e16404f4e7fe7f34c3d04579b0d22e7",
       "sphinx/documents.py": "100644 5dadcd68c715c60a0c120f8c93b8e96e192ae4d9",
       "sphinx/dossier.py": "100644 2402651efe110e9a59f6c654b4fca03096b228e0",
       "sphinx/focus.py": "100644 071c3cba84536a0890d1aee0f54f848a614096f7",
       "sphinx/governor.py": "100644 a9c64086001b1a91364a46166293bfb2ec2f1f11",
-      "sphinx/guard.py": "100644 8f7651d11a50125a9ecb4648c2d7a3cc37391093",
+      "sphinx/guard.py": "100644 f5f92d2f16def21c0c2a27ec9bf64f2c492cb3d4",
+      "sphinx/horus_ifc.py": "100644 446e82a0df85ba3a22d95596054f7337fdfe4889",
       "submission.yaml": "100644 f76ef890163143c852f8c75c62dfe48e64f812dc",
       "taskbridge.py": "100644 5651c3301028b746dbedddf98708e455bc2ba421",
       "tests/fakes.py": "100644 378f243e0f2ad52bfb503fa5006c382a5f2410a0",
@@ -223,12 +227,13 @@
       "tests/test_amun_v5_thoth.py": "100644 eda1acfe2bee0ed7a7caa5d1914253a993a9b527",
       "tests/test_apu.py": "100644 8755517b576a2d4ec2584748bc8a28cb29c0a76c",
       "tests/test_core.py": "100644 9e67711436610e3b97bf17408bf94f1be2584cea",
-      "tests/test_deliverables.py": "100644 d61f5067d06efce9df6f91468c102dde0e1913e6",
+      "tests/test_deliverables.py": "100644 ca7d793f71d93006706920594bde211760496194",
       "tests/test_dossier.py": "100644 c341d8ac8d353fa64042801a41c1418589d49c19",
       "tests/test_e2e_protocol.py": "100644 75b4f7dcc96aa1c25a3c778dc306de92dfd3b0e2",
       "tests/test_guard.py": "100644 f33063093a770500fb1b935289def3af2f7b1ea9",
       "tests/test_harness.py": "100644 ecb5e1fb3f7038430de7090f9da6f0839129112f",
-      "tests/test_ifc_gate.py": "100644 f6ad5a9e3c3f7c134cd189fbf800fbb700bbde5b",
+      "tests/test_ifc.py": "100644 44c4b50000f610e41d7748ecc09538c8782af6ea",
+      "tests/test_ifc_gate.py": "100644 caab63a1a446ef1a2f3f3b97291a4f08d8b0511c",
       "tests/test_llm.py": "100644 ee9358b978b89bb0c399c67db7e54623a43346e5",
       "tests/test_maat.py": "100644 2ec430ca3c0228b34d11218a7b1cbe87347908eb",
       "tests/test_mcp.py": "100644 76bfae8e1347c5b68a88bf02682efe520617a138",
@@ -246,7 +251,7 @@
       "tests/test_tools.py": "100644 30993e3888d7f979f3716220c48f1fd462410ac8",
       "thoth/__init__.py": "100644 119a145f59ebd015f5162e058a26779d6ba07242"
     },
-    "commit": "e3984fabd92549dc9558caa5859fe94d99532a72",
+    "commit": "0d64982918fbacdb95eeeaa44c58118d9dff9094",
     "dirty": false
   },
   "tasks": {
@@ -269,16 +274,16 @@
       "skipped": []
     },
     "data-center-site-model": {
-      "run": "horus-amun-20270101-001206",
-      "trial": "data-center-site-model__yVMLEHt",
+      "run": "horus-amun-20270102-020940",
+      "trial": "data-center-site-model__gxmcYrT",
       "ended": "ok",
       "reward": 0.0,
-      "tree": "877b2336ab8df805f5fef692c3aea89b39e7ece380cd4d68f75836e0b1ba1ac0",
+      "tree": "1326c20c4c4899e85ce9062f57dc278750b70b775ce7858795b75d4554a527a8",
       "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
-        "app/files/frontier__DCBim__p6_002/submission/model.ifc": "f3bb1aeffe44ea6b12f8bf44e1ec66e2c69aadb4"
+        "app/files/frontier__DCBim__p6_002/submission/model.ifc": "0f7e474347272d72d7826d86cc42f6d753d23ad4"
       },
-      "final_message": "a622c0e41d96a5c4f56c725ab799805f2f4feeb6",
+      "final_message": "f44351aa43ef53a3524f2405a20912320eef026a",
       "deleted": [],
       "skipped": []
     }
