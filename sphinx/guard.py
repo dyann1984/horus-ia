@@ -242,6 +242,11 @@ class Guard:
                 continue
             self.state[path], self.order[path] = mark, self.tick
             status, findings = delivery.check_bytes(path, data)
+            earlier = self.best.get(path) or self.rough.get(path, (b"",))[0]
+            if status == delivery.OK and earlier and delivery.substance(path, earlier) and not delivery.substance(path, data):
+                if await self._put_back(path):  # an empty model (the template, say) is valid, and still a loss
+                    notes.append(f"{path} was replaced by a model without any object; HORUS put the last version with objects back")
+                continue
             if status == delivery.OK:
                 self._remember(path, data)
                 continue

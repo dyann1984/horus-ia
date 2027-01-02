@@ -271,6 +271,20 @@ class Session(HarnessCase):
         self.assertEqual(session.fs[path], good)
         self.assertEqual(guard.stats["restored"], 2)
 
+    async def test_an_empty_model_does_not_replace_a_full_one(self):
+        session = FakeSession(instruction=self.TASK, files=self.files())
+        path, empty = "/app/submission/model.ifc", session.fs["/app/submission/model.ifc"]
+
+        async def changed():
+            return {p: len(session.fs[p]) for p in session.modified if p in session.fs}
+        guard = Guard(session, [delivery.Item("submission/model.ifc", True)], [], self.TASK, changed)
+        await session.write_file(path, built())
+        await guard.observe()
+        await session.write_file(path, empty)
+        self.assertIn("without any object", await guard.observe())
+        self.assertEqual(session.fs[path], built_now := guard.best[path])
+        self.assertTrue(built_now)
+
     async def test_model_made_and_lost_in_one_command(self):
         session = FakeSession(instruction=self.TASK, files=self.files())
         path, good = "/app/submission/model.ifc", built()
