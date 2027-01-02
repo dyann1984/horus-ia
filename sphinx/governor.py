@@ -183,6 +183,17 @@ def _record_line(turn) -> list:
 RECORD_HEAD = "\n\n## Work already done in this session (shortened; run a command again to see its output)\n"
 
 
+def _newest(messages, count: int) -> list:
+    """The two first messages and about the last `count` others; the cut never separates a tool result from its call."""
+    at = max(2, len(messages) - count)
+    while at > 2 and messages[at].get("role") == "tool":
+        at -= 1
+    if at <= 2:
+        return messages
+    return messages[:2] + [{"role": "user", "content": f"[{at - 2} earlier messages were taken out to fit the token limit; the files "
+                            "written so far are on disk]"}] + messages[at:]
+
+
 def _fold_old(messages, whole: int, limit: int) -> list:
     """Replaces all but the newest `whole` tool turns by a record appended to the task message."""
     groups = _groups(messages)
@@ -427,6 +438,25 @@ class Governor:
                 result.steps = steps + [name]
                 return result
             work = keep
+        # Mission 025: one turn cut to 400 characters still counts, and there can be forty. First the older messages go, then the
+        # middle of the first message (the facts; the documents are still in the container). Better than ending the work.
+        # Never while the limit is only assumed: then the provider is asked with the whole request first.
+        whole = trimmed
+        for count in () if self.probing else (12, 6, 2):
+            work = _newest(whole, count)
+            result = done(OUT_FLOOR)
+            if result:
+                result.steps = steps + [f"only the newest {count} messages kept"]
+                return result
+        first = _content(work[1].get("content")) if len(work) > 1 else ""
+        for size in () if self.probing else (9000, 6500, 4500, 3000):
+            if size < 0.25 * len(first):
+                break  # what is left would not be the task any more
+            work = work[:1] + [{**work[1], "content": _cut(first, size // 2, size // 2)}] + work[2:] if first else work
+            result = done(OUT_FLOOR)
+            if result:
+                result.steps = steps + ["only the newest messages kept", "the first message cut in its middle"]
+                return result
         raise RequestTooLarge(f"the request needs {self.prompt_tokens(work, tools)} prompt tokens (estimate) and at most "
                               f"{self.ceiling} are allowed per request; it was not sent")
 

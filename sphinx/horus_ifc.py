@@ -172,5 +172,13 @@ class Model(object):
             os.makedirs(folder)
         with open(path, "w", newline="\n") as f:
             f.write(data)
+        try:  # a second copy, so that a later step of the same script cannot lose the model
+            kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kept")
+            if not os.path.isdir(kept):
+                os.makedirs(kept)
+            with open(os.path.join(kept, os.path.basename(path)), "w", newline="\n") as f:
+                f.write(data)
+        except (OSError, IOError):
+            pass
         names = ", ".join(self.names.values()).encode("ascii", "replace").decode()
         print("%s: %d bytes, %d entities; %s" % (path, len(data), len(records), names))

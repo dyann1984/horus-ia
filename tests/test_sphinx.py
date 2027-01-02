@@ -193,6 +193,32 @@ class Fit(unittest.TestCase):
         self.assertEqual(g.wait_for(5000), 0)
 
 
+class LongWork(unittest.TestCase):
+    """Run 8 ended with RequestTooLarge: many turns, long facts, and a prompt the provider counts higher than estimated."""
+
+    def test_work_on_a_file_always_fits(self):
+        head = [{"role": "system", "content": "s " * 300}, {"role": "user", "content": "Facts 12.5 m, 7200 m2. " * 560}]
+        script, said = "m.add('B', [(30.0, 30.0), (120.0, 30.0)])\n" * 90, "#1: IFCPERSON requires 8 attributes, found 7; " * 20
+        for form in ("call", "text"):
+            for correction in (1.0, 1.3, 1.6):
+                for turns in (0, 2, 8, 24):
+                    messages = list(head)
+                    for n in range(turns):
+                        messages += [{"role": "assistant", "content": None, "tool_calls": [{"id": f"c{n}", "type": "function", "function": {
+                            "name": "bash", "arguments": json.dumps({"command": script})}}]},
+                            {"role": "tool", "tool_call_id": f"c{n}", "content": said}] if form == "call" else [
+                            {"role": "assistant", "content": script}, {"role": "user", "content": said}]
+                    messages.append({"role": "user", "content": "Repair: " + said})
+                    g = Governor(LIMIT, window=governor.collections.deque())
+                    g.correction = correction
+                    with self.subTest(form=form, correction=correction, turns=turns):
+                        fitted = g.fit(messages, [], 8000)
+                        self.assertLessEqual(fitted.total, g.ceiling)
+                        self.assertIn("Repair:", fitted.messages[-1]["content"])
+                        known = {c["id"] for m in fitted.messages for c in m.get("tool_calls") or []}
+                        self.assertTrue(all(m["tool_call_id"] in known for m in fitted.messages if m["role"] == "tool"))
+
+
 class Delivery(unittest.IsolatedAsyncioTestCase):
     def items(self, task=BRIEF):
         return delivery.required_files(task, [f"./{p[len('/filesystem/'):]}" for p in INPUTS])
@@ -496,6 +522,14 @@ class Profile(PilotReplay):
         self.assertEqual(len(self.model.refused), 1)
         self.assertEqual(governor.KNOWN["limit"], LIMIT)
 
+    async def test_a_script_cut_by_the_length_limit_is_not_run_in_half(self):
+        half, rest = "```python\nimport os\nvalues = [1,", "```python\n 2]\nprint(values)\n```"
+        await self.solve([step("plan"), step(half, finish="length"), step(rest), step("done")] + [step("done")] * 20)
+        scripts = [v.decode() for k, v in self.s.fs.items() if "/scripts/" in k and k.endswith(".py")]
+        self.assertEqual(scripts, ["import os\nvalues = [1, 2]\nprint(values)"])
+        later = self.model.requests[3]["messages"]
+        self.assertFalse(any("was NOT run" in str(m.get("content")) for m in later))  # the parts are replaced by the whole
+
     async def test_task_too_big_for_the_assumed_limit_is_not_lost(self):
         g = Governor(window=self.window, clock=self.clock)
         big = [{"role": "system", "content": "s"}, {"role": "user", "content": "word 12 " * 20000}]
@@ -506,6 +540,17 @@ class Profile(PilotReplay):
 
 
 class Focus(unittest.IsolatedAsyncioTestCase):
+    def test_a_cut_block_is_joined_with_its_rest(self):
+        begun = focus.open_block("Here:\n```python\nimport os\nx = [1,\n     2, 3")
+        self.assertEqual(begun, "```python\nimport os\nx = [1,\n     2, 3")
+        self.assertEqual(focus.open_block("```python\nprint(1)\n```"), "")
+        whole = "```python\nimport os\nx = [1,\n     2, 3, 4]\nprint(x)\n```"
+        for more in ("```python\n, 4]\nprint(x)\n```", "```python\n     2, 3, 4]\nprint(x)\n```",
+                     "```python\nimport os\nx = [1,\n     2, 3, 4]\nprint(x)\n```"):
+            self.assertEqual(focus.join_block(begun, more), whole)
+        self.assertEqual(focus.join_block(begun, "I cannot go on."), "")
+        self.assertTrue(focus.open_block(focus.join_block(begun, "```python\n, 4]\ny = (")))
+
     def test_catalogue_is_shorter_and_complete(self):
         from ptah.oracle import Engine
         engine = Engine()

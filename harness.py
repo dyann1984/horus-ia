@@ -49,14 +49,14 @@ from horus_evidence import Evidence
 from horus_llm import CONTEXT_FULL, Reply, StreamBadRequest, StreamCut, complete, visible
 from horus_mcp import MCPHub
 from horus_router import triage
-from horus_tools import ToolBox
+from horus_tools import SCRIPT_DIR, ToolBox
 from ptah.aegis import deliverable_integrity
 from ptah import ifc
 from ptah.deliverables import BINARY_EXT, binary_integrity
 from ptah.oracle import Engine
 from sphinx import bim, delivery, dossier
-from sphinx.focus import (FENCE_HINT, Pages, GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SCRIPT_LIMIT, bare_block, SPILL_DIR, WRONG_TOOL, clip_result, failed_generation,
-                          fenced_call, nearest, needs_apu, plain_name, salvage_calls)
+from sphinx.focus import (CONTINUE_CODE, FENCE_HINT, Pages, GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SCRIPT_LIMIT, bare_block, SPILL_DIR, WRONG_TOOL, clip_result, failed_generation,
+                          fenced_call, join_block, nearest, open_block, needs_apu, plain_name, salvage_calls)
 from sphinx.guard import Guard
 from sphinx.governor import DAILY, TOO_LARGE, Governor, RequestTooLarge
 from thoth import Thoth, citations
@@ -297,6 +297,7 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
   names = {s.get("function", {}).get("name") for s in tools.specs()}
   hint = None  # the one-off note after a malformed tool call; removed once a call succeeds
   malformed_run = done = 0
+  begun, parts, rounds = "", [], 0  # a code block cut by the length limit, its two messages, and how often it was continued
   pages = Pages()  # per conversation: another role starts every document at its beginning
 
   async def publish(text):
@@ -381,7 +382,15 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
       reply = Reply()
       reply.calls, reply.finish = salvaged, "tool_calls"
       await session.log(f"malformed tool call salvaged ({', '.join(c['name'] for c in salvaged.values())})")
-    if not reply.calls and not wrap_up and (fence or limited and bare_block(reply.text)):
+    if parts:
+      messages[:] = [m for m in messages if not any(m is p for p in parts)]
+      parts = []
+      if not reply.calls:
+        reply.text = join_block(begun, reply.text) or reply.text
+    # Half a script can only fail when it is run, and it may already have removed a file (runs 7 and 8).
+    begun = open_block(reply.text) if limited and reply.finish == "length" and not reply.calls and not wrap_up and \
+        rounds < MAX_NUDGES else ""
+    if not reply.calls and not wrap_up and not begun and (fence or limited and bare_block(reply.text)):
       reply.calls = fenced_call(reply.text, names)
       if reply.calls:
         reply.text, reply.finish = "", "tool_calls"
@@ -405,6 +414,12 @@ async def agent(session, messages, tools: ToolBox, until, final=False, gov=None,
                           getattr(details, "cached_tokens", 0) or 0)
     if probe and gov.on and not gov.probing:
       return ""
+    if begun:
+      parts, rounds = [{"role": "assistant", "content": begun}, {"role": "user", "content": CONTINUE_CODE}], rounds + 1
+      messages += parts
+      await session.log("code block cut by the length limit: asking for the rest")
+      continue
+    rounds = 0
     cut = reply.finish == "length"
     text = visible(head + reply.text)
     if final and text and (wrap_up or not reply.calls):
@@ -628,6 +643,7 @@ async def solve(session):
   if any(i.firm and i.ext == "ifc" for i in required):
     ifc.REFERENCES.set(await bim.references(session, known, required))
     ifc_note = await bim.offer(session)
+    guard.kept = bim.KEPT if ifc_note else ""
     await session.log(f"IFC: writer {'ready' if ifc_note else 'not available'}, {len(ifc.REFERENCES.get())} example(s) of the task read")
 
   async def look():
@@ -723,9 +739,24 @@ async def solve(session):
   else:
     prompt = f"{task}{policy}\n\n## Plan\n{plan or '(no plan: inspect the files first)'}"
   work = conversation(WORKER, session, prompt + ifc_note, mcp_text)
+
+  async def labour(reserve, **options):
+    """One step of the worker. A conversation that outgrew the token limit starts again, once, from the task and the facts."""
+    try:
+      return await agent(session, work, workers, reserve, final=True, gov=gov, attest=attest, **options)
+    except RequestTooLarge:
+      if len(work) <= 3:
+        raise
+    await session.log("the conversation outgrew the token limit: starting again from the facts")
+    state = await look()
+    files = "\n".join("- " + delivery.describe(i) for i in state) or "- none yet"
+    work[2:] = [{"role": "user", "content": "Your earlier steps no longer fit and were taken out. The deliverables as they are on disk "
+                 f"now:\n{files}\nYour scripts are in {SCRIPT_DIR}. Finish what is missing or wrong, then reply with your summary."}]
+    options.pop("limit_note", None)  # it is in the first message already
+    return await agent(session, work, workers, reserve, final=True, gov=gov, attest=attest, **options)
+
   try:
-    summary = await agent(session, work, workers, until(CHECK_SHARE), final=True, gov=gov, attest=attest, remind=remind,
-                          spend=WORK_SHARE, limit_note=SCRIPT_LIMIT)
+    summary = await labour(until(CHECK_SHARE), remind=remind, spend=WORK_SHARE, limit_note=SCRIPT_LIMIT)
   except MODEL_ERRORS as exc:
     state = await look()
     if not session.final_message and not evidence.files_written and not any(i.path for i in state):
@@ -748,13 +779,7 @@ async def solve(session):
       await session.log(f"SPHINX: recovery round {n + 1}: {len(delivery.failures(state))} deliverable(s) missing or invalid")
       work.append({"role": "user", "content": delivery.repair_request(state)})
       try:
-        summary = await agent(session, work, workers, reserve, final=True, gov=gov, attest=attest) or summary
-      except RequestTooLarge:
-        if len(work) <= 3:
-          break
-        # The history no longer fits the limit: the next round starts from the task, the facts and what is wrong now.
-        await session.log("recovery: the conversation outgrew the token limit; starting again from the facts")
-        del work[2:]
+        summary = await labour(reserve) or summary
       except MODEL_ERRORS as exc:
         await session.log(f"recovery round failed ({type(exc).__name__})")
         break
@@ -765,7 +790,7 @@ async def solve(session):
     asked = {"role": "user", "content": guard.reading_request()}
     work.append(asked)
     try:
-      summary = await agent(session, work, workers, until(CHECK_SHARE), final=True, gov=gov, attest=attest) or summary
+      summary = await labour(until(CHECK_SHARE)) or summary
     except MODEL_ERRORS as exc:
       await session.log(f"reading round failed ({type(exc).__name__})")
     asked["content"] = "Open the project documents that govern the task and correct the deliverables with their values."
@@ -808,7 +833,7 @@ async def solve(session):
                  "Fix them, then reply with your updated summary."})
     try:
       gov.optional_text = [tri.brief(), PTAH_POLICY]
-      fixed = await agent(session, work, workers, WRAP_UP_SEC, final=True, gov=gov, attest=attest)
+      fixed = await labour(WRAP_UP_SEC)
     except MODEL_ERRORS as exc:
       await session.log(f"fix round failed ({type(exc).__name__})")
       break

@@ -4,9 +4,10 @@
 2. Schema: for IFC4, each entity exists, has all its attributes, and each value has the declared type
    (`ifc4_schema.json`, generated from IfcOpenShell). Other schemas get the syntax and the checks of part 3 only.
 3. Meaning: global ids, one project with a length unit, the spatial tree, attached property sets with unique names,
-   JSON texts that parse, footprints that are one simple polygon, solids with height, storeys inside their solid.
+   JSON texts that parse, footprints that are one simple polygon, solids with height, storeys inside their solid, gross floor areas
+   that agree with footprint and storeys.
 4. Conventions: when the task brings an example or template IFC, what ALL its objects of a class have (property sets
-   and their names, a body, parts) is expected of the same class in the deliverable. Nothing here knows any task.
+   and their names, a body, parts, text or number), and its schema and length unit, are expected of the same class in the deliverable. Nothing here knows any task.
 
 A file without findings can be opened and is coherent in these respects. That is not a review of the design.
 """
@@ -26,6 +27,7 @@ LEX = re.compile(r"""\s+|/\*.*?\*/|(?P<str>'(?:[^']|'')*')|(?P<bin>"[0-9A-Fa-f]*
 |(?P<num>[+-]?\d+(?:\.\d*(?:[Ee][+-]?\d+)?)?(?![\w.]))|(?P<key>[A-Za-z_][A-Za-z0-9_]*)|(?P<op>[(),=;$*])|(?P<bad>.)""", re.S | re.X)
 ESCAPE = re.compile(r"\\(?:\\|S\\.|P[A-I]\\|X\\[0-9A-Fa-f]{2}|X2\\(?:[0-9A-Fa-f]{4})+\\X0\\|X4\\(?:[0-9A-Fa-f]{8})+\\X0\\)", re.S)
 GUID = re.compile(r"[0-3][0-9A-Za-z_$]{21}")
+GROSS = re.compile(r"gross_?floor_?area", re.I)  # what IFC calls GrossFloorArea: all storeys together
 HEADER_ARGS = {"FILE_DESCRIPTION": 2, "FILE_NAME": 7, "FILE_SCHEMA": 1}
 
 
@@ -463,6 +465,18 @@ def polygon_error(points: list) -> str:
     return ""
 
 
+def footprint_area(model: Model, product: int) -> float | None:
+    """Area of the one polygon a product is extruded from; None when its body is anything else."""
+    items = bodies(model, product)
+    if len(items) != 1 or model.items.get(items[0], ("",))[0] != "IFCEXTRUDEDAREASOLID":
+        return None
+    try:
+        points = outline(model, model.get(model.get(items[0], "SweptArea"), "OuterCurve"))
+    except StepError:
+        return None
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, points[1:] + points[:1]))) / 2 if points else None
+
+
 def extrusion(model: Model, item: int) -> tuple:
     """(error, (bottom, top) in the object's own axes or None) of one IfcExtrudedAreaSolid."""
     depth, profile = model.get(item, "Depth"), model.get(item, "SweptArea")
@@ -540,6 +554,8 @@ def check_meaning(model: Model) -> list:
             except ValueError as exc:
                 out.append(f"{model.label(n)} holds JSON that does not parse: {exc}")
 
+    sets = psets(model)
+    metres = length_unit(model) == "METRE"
     for n in model.of("IFCPRODUCT"):
         ranges, whole = [], True
         for item in bodies(model, n):
@@ -558,6 +574,11 @@ def check_meaning(model: Model) -> list:
         known = [e for e in levels if isinstance(e, float)]
         if len(known) != len({round(e, 6) for e in known}):
             out.append(f"{model.label(n)} has two storeys at the same elevation")
+        area = footprint_area(model, n) if storeys else None
+        for name, value in ((p, v) for s in sets.get(n, {}).values() for p, v in s.items() if GROSS.search(str(p))):
+            if area and metres and isinstance(value, (int, float)) and abs(value - area * len(storeys)) > 0.01 * area * len(storeys):
+                out.append(f"{model.label(n)}: {name} is {value:g}, but its footprint of {area:g} m2 x {len(storeys)} storey(s) gives "
+                           f"{area * len(storeys):g}")
         if whole and ranges and model.items[n][0] == "IFCBUILDING":
             low, high = min(r[0] for r in ranges), max(r[1] for r in ranges)
             off = [e for e in known if not low - 1e-6 <= e <= high + 1e-6]
@@ -581,12 +602,41 @@ def conventions(model: Model) -> dict:
     return out
 
 
+def kind_of(value) -> str:
+    return "a text" if isinstance(value, str) and not isinstance(value, Enum) else "a number" if isinstance(value, (int, float)) else "another value"
+
+
+def value_kinds(model: Model) -> dict:
+    """{(class, set, property): text or number} where all objects of the class agree."""
+    seen: dict = {}
+    for n, groups in psets(model).items():
+        for s, props in groups.items():
+            for p, v in props.items():
+                seen.setdefault((model.items[n][0], s, p), set()).add(kind_of(v))
+    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1 and v != {"another value"}}
+
+
+def length_unit(model: Model) -> str:
+    """For example METRE or MILLI METRE; '' when the project states none."""
+    for project in model.of("IFCPROJECT"):
+        for u in _refs(model.get(model.get(project, "UnitsInContext"), "Units")):
+            if model.get(u, "UnitType") == "LENGTHUNIT":
+                return " ".join(str(x) for x in (model.get(u, "Prefix"), model.get(u, "Name")) if x)
+    return ""
+
+
 def check_conventions(model: Model, references) -> list:
     out, sets, tree = [], psets(model), parts(model)
     for name, data in references:
         ref = Model(data)
-        if ref.errors or ref.schema != model.schema:
+        if ref.errors:
             continue
+        if ref.schema != model.schema:
+            out.append(f"the file is {model.schema}, but {name} is {ref.schema}")
+            continue
+        if length_unit(ref) and length_unit(model) != length_unit(ref):
+            out.append(f"the length unit is {length_unit(model)}, but {name} uses {length_unit(ref)}")
+        kinds = value_kinds(ref)
         for kind, rule in conventions(ref).items():
             mine = [n for n, (t, _) in model.items.items() if t == kind]
             if not mine and (rule["sets"] or rule["body"]):
@@ -594,6 +644,10 @@ def check_conventions(model: Model, references) -> list:
             for n in mine:
                 have = {(s, p) for s, props in sets.get(n, {}).items() for p in props}
                 missing = sorted(f"{s}.{p}" for s, p in rule["sets"] - have if isinstance(s, str) and isinstance(p, str))
+                for s, props in sets.get(n, {}).items():
+                    for p, v in props.items():
+                        if kinds.get((kind, s, p), kind_of(v)) != kind_of(v):
+                            out.append(f"{model.label(n)}: {s}.{p} is {kind_of(v)}, but {name} has {kinds[kind, s, p]} there")
                 if missing:
                     out.append(f"{model.label(n)} lacks the properties {', '.join(missing[:8])} that every {kind} of {name} has")
                 if rule["body"] and not bodies(model, n):

@@ -21,6 +21,7 @@ import hashlib
 import io
 import posixpath
 import re
+import shlex
 import zipfile
 
 import taskbridge
@@ -72,6 +73,8 @@ class Guard:
         self.refusals = {"unread": 0, "text": 0, "stub": 0}
         self.stats = {"restored": 0, "rebuilt": 0, "refused": 0}
         self.warned = False
+        self.kept = ""  # folder of the container where `horus_ifc` leaves a copy of each model it saves
+        self.news: list = []  # what was put back since the last `settle`, for the log
 
     @staticmethod
     def _norm(path: str) -> str:
@@ -165,13 +168,70 @@ class Guard:
         if len(data) + sum(len(v) for p, v in self.best.items() if p != path) <= KEEP_BYTES:
             self.best[path] = data
 
+    async def _unlisted(self, listed) -> tuple:
+        """([removed], {changed: size}) among the remembered files that the list of recent files does not show: `mv` and
+        `cp -p` keep the old date of a file, and a removed one is in no list."""
+        paths = [p for p in {**self.rough, **self.best} if p not in listed]
+        if not paths:
+            return [], {}
+        command = "for f in " + " ".join(shlex.quote(p) for p in paths) + \
+                  "; do if [ -f \"$f\" ]; then sha256sum -- \"$f\"; stat -c %s -- \"$f\"; else printf 'GONE\\n-\\n'; fi; done"
+        try:
+            lines = str((await self.session.exec(command, 60)).get("output", "")).splitlines()
+        except taskbridge.Cancelled:
+            raise
+        except taskbridge.TaskError:
+            return [], {}
+        lost, silent = [], {}
+        if len(lines) < 2 * len(paths):
+            return [], {}  # no usable answer: `settle` looks again
+        for path, mark, size in zip(paths, lines[::2], lines[1::2]):
+            if mark == "GONE":
+                lost.append(path)
+            elif size.isdigit() and re.match(r"\\?[0-9a-f]{64}\b", mark) and mark.lstrip("\\")[:64] != self.state.get(path):
+                silent[path] = int(size)
+        return lost, silent
+
+    async def _put_back(self, path: str) -> bool:
+        data = self.best[path] if path in self.best else self.rough[path][0]
+        if not await self._write(path, data):  # its folder is gone, or something else now has its name: that is moved aside
+            name = shlex.quote(path)
+            try:
+                await self.session.exec(f"mkdir -p -- {shlex.quote(posixpath.dirname(path) or '.')}; "
+                                        f"if [ -e {name} ] || [ -L {name} ]; then mv -- {name} {name}.moved; fi", 60)
+            except taskbridge.Cancelled:
+                raise
+            except taskbridge.TaskError:
+                return False
+            if not await self._write(path, data):
+                return False
+        self.stats["restored"] += 1
+        self.news.append(f"{posixpath.basename(path)} had disappeared: the last {'valid' if path in self.best else 'readable'} "
+                         "version was put back")
+        return True
+
+    async def _from_copy(self, path: str) -> None:
+        """Remembers the copy `horus_ifc` keeps of its last model, when it can be read."""
+        data = await self._read(f"{self.kept}/{posixpath.basename(path)}") if self.kept and path.lower().endswith(".ifc") else None
+        if data and delivery.substance(path, data):
+            status, findings = delivery.check_bytes(path, data)
+            if status == delivery.OK:
+                self._remember(path, data)
+            self.rough[path] = data, "; ".join(findings)[:WHY_CHARS]
+
     async def observe(self) -> str:
         """Opens the required files that changed. Returns a note for the model, or ''."""
         if not (self.items or self.folder) or self.changed is None:
             return ""
         notes = []
         self.tick += 1
-        for path, size in (await self.changed()).items():
+        listed = await self.changed()
+        lost, silent = await self._unlisted(listed)
+        for path in lost:
+            if await self._put_back(path):
+                notes.append(f"{path} was removed; HORUS put the last {'valid' if path in self.best else 'readable'} version back. "
+                             "Overwrite it with a better one; do not delete it first")
+        for path, size in {**listed, **silent}.items():
             if not self.is_deliverable(path) or size > FILE_BYTES:
                 continue
             data = b"" if size == 0 else await self._read(path)
@@ -194,6 +254,8 @@ class Guard:
                              f"({len(self.best[path])} bytes)")
                 continue
             holds = delivery.substance(path, data)
+            if not holds and path not in self.rough:
+                await self._from_copy(path)
             if holds:
                 if path not in self.rough or holds >= delivery.substance(path, self.rough[path][0]):
                     self.rough[path] = data, why
@@ -216,11 +278,19 @@ class Guard:
             return []
         await self.observe()
         log = []
-        for path, data in {**{p: d for p, (d, _) in self.rough.items()}, **self.best}.items():
-            if await self._read(path) is None and await self._write(path, data):
-                self.stats["restored"] += 1
-                log.append(f"{posixpath.basename(path)} had disappeared: the last {'valid' if path in self.best else 'readable'} "
-                           "version was put back")
+        for item in self.items:  # made and lost inside one command: only the writer's own copy is left
+            path = item.name if item.name.startswith("/") else posixpath.join(self.session.workdir, item.name)
+            if self.kept and item.ext == "ifc" and path not in self.best and path not in self.rough and await self._read(path) is None:
+                await self._from_copy(path)
+        for path in {**self.rough, **self.best}:
+            if await self._read(path) is None:
+                await self._put_back(path)
+        for path, (data, why) in self.rough.items():  # an incomplete model that lost most of its objects on the way
+            if path not in self.best and delivery.substance(path, await self._read(path) or b"") < delivery.substance(path, data):
+                if await self._write(path, data):
+                    self.stats["restored"] += 1
+                    self.news.append(f"{posixpath.basename(path)}: the readable version with most objects was put back")
+        log, self.news = log + self.news, []
         for item in self.items:
             if item.ext == "zip" and delivery.lists_members(self.task, item.name):
                 line = await self._pack(item)

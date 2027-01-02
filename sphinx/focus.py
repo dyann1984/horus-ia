@@ -86,6 +86,34 @@ def fenced_call(text: str, names) -> dict:
                 "extra": {}, "function_extra": {}}}
 
 
+OPEN_FENCE = re.compile(r"```(python|py|bash|sh)[ \t]*\r?\n((?:(?!\r?\n```).)*)\Z", re.S | re.I)
+CONTINUE_CODE = ("Your code block reached the length limit of one reply and was NOT run. Continue it exactly where it stopped, in one "
+                 "code block of the same kind. Do not repeat what you already wrote and do not start again; HORUS joins the parts.")
+
+
+def open_block(text: str) -> str:
+    """The code block a reply ends in without closing it (with its opening line), or ''."""
+    m = OPEN_FENCE.search(text or "")
+    return m.group(0) if m and m.group(2).strip() else ""
+
+
+def join_block(begun: str, more: str) -> str:
+    """A code block cut by the length limit and the reply that continues it, as one block; '' when that reply is something else."""
+    m = FENCE.search(more or "")
+    body = m.group(2) if m else ""
+    if not body.strip():
+        return ""
+    head, code = begun.split("\n", 1)
+    first = [x for x in code.splitlines() if x.strip()][:2]
+    if len(first) == 2 and [x for x in body.splitlines() if x.strip()][:2] == first:
+        code = ""  # it started again: the new version counts
+    for n in range(min(len(body), len(code), 400), 3, -1):  # the line it was cut in, or the last ones, written once more
+        if code.endswith(body[:n]):
+            body = body[n:]
+            break
+    return head + "\n" + code + body + ("" if open_block(more) else "\n```")
+
+
 def bare_block(text: str) -> bool:
     """The reply is a code block to run, not an answer that quotes code."""
     m = FENCE.search(text or "")

@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import copy
+import hashlib
 import json
 import os
 import re
@@ -214,6 +215,10 @@ class FakeSession:
             return {"exit_code": 0, "output": out, "truncated": False, "timed_out": False}
         if command.startswith("for f in "):
             body = command[len("for f in "):].split("; do", 1)[0]
+            if "sha256sum" in command:
+                lines = [f"{hashlib.sha256(self.fs[p]).hexdigest()}  {p}\n{len(self.fs[p])}" if p in self.fs else "GONE\n-"
+                         for p in shlex.split(body)]
+                return {"exit_code": 0, "output": "\n".join(lines), "truncated": False, "timed_out": False}
             lines = [f"{len(self.fs[p])}\t{p}" if p in self.fs else f"MISSING\t{p}" for p in shlex.split(body)]
             return {"exit_code": 0, "output": "\n".join(lines), "truncated": False, "timed_out": False}
         return {"exit_code": 0, "output": "ok", "truncated": False, "timed_out": False}

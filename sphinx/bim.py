@@ -14,6 +14,7 @@ from horus_tools import SCRIPT_DIR
 from ptah import ifc
 
 EXAMPLE = re.compile(r"example|sample|template|ejemplo|plantilla|muestra", re.I)
+KEPT = f"{SCRIPT_DIR}/kept"  # where horus_ifc leaves its second copy
 SETUP = f"export PYTHONPATH={SCRIPT_DIR}\n"
 MAX_REFERENCES, REFERENCE_BYTES = 3, 1_000_000
 NOTE = '''

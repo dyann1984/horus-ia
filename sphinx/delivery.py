@@ -380,7 +380,7 @@ def absent(items) -> list:
     return [i for i in items if i.firm and i.status in (MISSING, MISPLACED, EMPTY)]
 
 
-def _describe(i: Item) -> str:
+def describe(i: Item) -> str:
     why = "; ".join(i.findings) or {MISSING: "it does not exist", EMPTY: "the file is empty"}.get(i.status, "")
     return f"{i.name}: {i.status}" + (f" ({why[:900]})" if why else "")
 
@@ -394,7 +394,7 @@ with `ls -l` and open it again before you reply."""
 
 
 def repair_request(items) -> str:
-    return REPAIR.format(failures="\n".join("- " + _describe(i) for i in failures(items)))
+    return REPAIR.format(failures="\n".join("- " + describe(i) for i in failures(items)))
 
 
 def false_claims(text: str, items, known=()) -> list:
@@ -429,7 +429,7 @@ def statement(summary: str, items, known=()) -> str:
     bad = failures(items)
     if bad:  # missing or unusable: the model's text describes files that are not there as it says (both pilots)
         text = ("INCOMPLETE. Required deliverables that were not delivered:\n" if absent(items) else
-                "INCOMPLETE. Deliverables that do not pass the file check:\n") + "\n".join("- " + _describe(i) for i in bad)
+                "INCOMPLETE. Deliverables that do not pass the file check:\n") + "\n".join("- " + describe(i) for i in bad)
         if shown:
             text += "\n\nFiles that do exist:\n" + shown
         if summary and all(i.folder for i in firm):  # the reply itself is part of such an answer

@@ -7,18 +7,22 @@ import re
 import tempfile
 import types
 import unittest
+from unittest import mock
 
+import harness
 from ptah import ifc
 from sphinx import bim, delivery
 from sphinx.guard import Guard
 from fakes import FakeSession, step
 from test_harness import HarnessCase
 
+HOME = tempfile.TemporaryDirectory()  # where the writer under test leaves its second copies
 SQUARE = [(0, 0), (40, 0), (40, 20), (0, 20)]
 
 
 def writer():
     module = types.ModuleType("horus_ifc")
+    module.__file__ = os.path.join(HOME.name, "horus_ifc.py")
     exec(compile(bim.source(), "horus_ifc.py", "exec"), module.__dict__)  # nosec B102 - our own file, as the container gets it
     return module
 
@@ -129,6 +133,13 @@ class Meaning(unittest.TestCase):
         self.assertIn("JSON that does not parse", errors(good.replace('"id": "a"', '"id": a').encode()))
         self.assertIn("no length unit", errors(good.replace(".LENGTHUNIT.,$,.METRE.", ".MASSUNIT.,.KILO.,.GRAM.").encode()))
 
+    def test_gross_floor_area(self):
+        def floors(value):
+            return errors(built(lambda m, b: m.pset(b, "Areas", {"GrossFloorAreaM2": value})))
+        self.assertEqual(floors(1600.0), "")
+        self.assertEqual(floors(1610.0), "")  # inside 1 %
+        self.assertIn("is 800, but its footprint of 800 m2 x 2 storey(s) gives 1600", floors(800.0))
+
     def test_other_schemas_get_syntax_and_meaning_only(self):
         self.assertEqual(errors(built().replace(b"'IFC4'", b"'IFC4X3_ADD2'")), "")
 
@@ -145,6 +156,14 @@ class Conventions(unittest.TestCase):
                 said = errors(f.read(), example)
         for part in ("Identity.Area, Identity.Id, Identity.Phase", "no Body representation", "no IFCBUILDINGSTOREY under it", "Lines.json"):
             self.assertIn(part, said)
+
+    def test_schema_unit_and_kind_of_value(self):
+        example, good = (("example.ifc", built()),), built().decode()
+        for old, new, said in (("'IFC4'", "'IFC2X3'", "the file is IFC2X3, but example.ifc is IFC4"),
+                               (".LENGTHUNIT.,$", ".LENGTHUNIT.,.MILLI.", "length unit is MILLI METRE, but example.ifc uses METRE"),
+                               ("IFCINTEGER(1)", "IFCLABEL('1')", "Identity.Phase is a text, but example.ifc has a number there")):
+            self.assertIn(said, errors(good.replace(old, new).encode(), example))
+            self.assertEqual(errors(good.replace(old, new).encode()).replace("B1", ""), "", new)  # without an example: no rule
 
     def test_a_broken_example_sets_no_rule(self):
         self.assertEqual(errors(built(), (("example.ifc", b"nonsense"),)), "")
@@ -231,6 +250,80 @@ class Session(HarnessCase):
         self.assertEqual(await guard.observe(), "")
         self.assertEqual(guard.best[path], built_bytes := session.fs[path])
         self.assertTrue(built_bytes)
+
+    async def test_silent_changes_and_losses_are_seen(self):
+        """`mv` and `cp -p` keep old dates, so the list of recent files does not show what they did."""
+        session = FakeSession(instruction=self.TASK, files=self.files())
+        path, good = "/app/submission/model.ifc", built()
+
+        async def changed():
+            return {p: len(session.fs[p]) for p in session.modified if p in session.fs}
+        guard = Guard(session, [delivery.Item("submission/model.ifc", True)], [], self.TASK, changed)
+        await session.write_file(path, good)
+        self.assertEqual(await guard.observe(), "")
+        session.modified.clear()
+        session.fs[path] = b"old rubbish with its old date"
+        self.assertIn("put the last valid version back", await guard.observe())
+        self.assertEqual(session.fs[path], good)
+        session.modified.clear()
+        del session.fs[path]
+        self.assertIn("was removed; HORUS put the last valid version back", await guard.observe())
+        self.assertEqual(session.fs[path], good)
+        self.assertEqual(guard.stats["restored"], 2)
+
+    async def test_model_made_and_lost_in_one_command(self):
+        session = FakeSession(instruction=self.TASK, files=self.files())
+        path, good = "/app/submission/model.ifc", built()
+
+        async def changed():
+            return {p: len(session.fs[p]) for p in session.modified if p in session.fs and not p.startswith("/tmp")}
+        for left in (None, b"ISO-10303-21; typed by hand"):
+            guard = Guard(session, [delivery.Item("submission/model.ifc", True)], [], self.TASK, changed)
+            guard.kept = bim.KEPT
+            session.fs[bim.KEPT + "/model.ifc"] = good
+            session.fs.pop(path, None)
+            if left:
+                await session.write_file(path, left)
+            await guard.observe()
+            await guard.settle()
+            self.assertEqual(session.fs[path], good)
+
+    async def test_an_incomplete_model_does_not_shrink(self):
+        session = FakeSession(instruction=self.TASK, files=self.files())
+        path = "/app/submission/model.ifc"
+
+        async def changed():
+            return {p: len(session.fs[p]) for p in session.modified if p in session.fs}
+        token = ifc.REFERENCES.set((("example.ifc", built(lambda m, b: m.pset(b, "More", {"k": 1}))),))
+        self.addCleanup(ifc.REFERENCES.reset, token)
+        guard = Guard(session, [delivery.Item("submission/model.ifc", True)], [], self.TASK, changed)
+        two = built(lambda m, b: m.add("IfcBuilding", "B2", m.site, footprint=SQUARE, height=3, storeys=[0]))
+        for data in (two, built()):
+            await session.write_file(path, data)
+            self.assertIn("not complete", await guard.observe())
+        self.assertIn("most objects", " ".join(await guard.settle()))
+        self.assertEqual(session.fs[path], two)
+
+    async def test_a_worker_that_outgrew_the_limit_starts_again(self):
+        """Run 8 lost its last repair round to this, and the first stage had no answer to it at all."""
+        session = FakeSession(instruction=self.TASK, files=self.files())
+        path, real, calls = "/app/submission/model.ifc", harness.agent, []
+
+        async def agent(session_, messages, tools, until, **options):
+            if options.get("final"):
+                calls.append([m["content"] for m in messages if m["role"] == "user"])
+                if len(calls) == 1:
+                    messages += [{"role": "assistant", "content": "a"}, {"role": "user", "content": "b"}]
+                    raise harness.RequestTooLarge("too large")
+            return await real(session_, messages, tools, until, **options)
+        with mock.patch.object(harness, "agent", agent):
+            final = await self.solve([step("plan"), step(calls=[("read_file", {"path": "docs/example.ifc"})]),
+                                      step(calls=[("write_file", {"path": path, "content": built().decode()})]), step("Written."),
+                                      step("PASS")], session=session)
+        self.assertEqual(len(calls[1]), 2)
+        self.assertIn("were taken out", calls[1][1])
+        self.assertIn("submission/model.ifc: MISSING", calls[1][1])
+        self.assertTrue(final.startswith("Written."), final)
 
     async def test_bash_finds_the_writer(self):
         session = FakeSession(instruction=self.TASK, files=self.files())
