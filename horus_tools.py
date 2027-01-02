@@ -147,6 +147,7 @@ class ToolBox:
         self.reserve = 0.0  # seconds before the deadline at which this step wraps up
         self.page = 0  # under a token limit: long results are shown in parts of about this many characters
         self.hold = ""  # while set, reading more is answered with this text
+        self.setup = ""  # shell text before each bash command (where the modules HORUS provides are)
         self.near = ()  # calculations closest to the task (named first in the short schema)
 
     def specs(self, short: bool = False) -> list:
@@ -237,7 +238,7 @@ class ToolBox:
                 return "error: 'command' must be a non-empty string"
             if self.guard is not None:
                 self.guard.saw(command, command=True)
-            return await self._run(command, args.get("timeout_sec", BASH_DEFAULT))
+            return await self._run(self.setup + command, args.get("timeout_sec", BASH_DEFAULT))
         if name == "python":
             code = args.get("code")
             if not isinstance(code, str) or not code.strip():

@@ -7,6 +7,8 @@ from the files the task itself names.
   file. The model gets the reason and a working recipe instead.
 - `observe`: after a command, required files that changed are opened. A valid one is remembered (in memory, for this
   task); one that replaced a valid version by a broken one is put back; a broken one is reported at once.
+- an IFC file that can be read but is not complete is kept the same way until a valid one exists: runs 7 and 8 lost such
+  files to later ones that nothing could read.
 - `settle`: before any statement about deliverables, valid files that disappeared are put back, and a package the task
   orders is rebuilt from the checked members when it is missing, incomplete or older than them.
 - `saw` / `unread`: which of the project's documents were opened. Writing a deliverable before opening any is refused
@@ -63,6 +65,7 @@ class Guard:
         self.sources = [self._norm(p) for p in inventory if _ext(p) in SOURCE_EXT and not NOT_SOURCE.search(p)]
         self.opened: set = set()
         self.best: dict = {}  # path -> last valid contents
+        self.rough: dict = {}  # path -> (contents, findings) of the best version that can be read but is not complete
         self.state: dict = {}  # path -> sha256 last seen
         self.order: dict = {}  # path -> tick of its last change
         self.tick = 0
@@ -189,6 +192,16 @@ class Guard:
                 self.stats["restored"] += 1
                 notes.append(f"{path} was replaced by an unusable file ({why}); HORUS put the last valid version back "
                              f"({len(self.best[path])} bytes)")
+                continue
+            holds = delivery.substance(path, data)
+            if holds:
+                if path not in self.rough or holds >= delivery.substance(path, self.rough[path][0]):
+                    self.rough[path] = data, why
+                notes.append(f"{path} can be read but is not complete: {why}")
+            elif path in self.rough and await self._write(path, self.rough[path][0]):
+                self.stats["restored"] += 1
+                notes.append(f"{path} was replaced by a file that cannot be read ({why[:300]}); HORUS put the last readable version "
+                             f"back. Work on from the script that made it. It still has to be corrected: {self.rough[path][1]}")
             else:
                 notes.append(f"{path} does not open: {why}")
         if self.names and self.sources and not self.opened and self.state and not self.warned:
@@ -203,10 +216,11 @@ class Guard:
             return []
         await self.observe()
         log = []
-        for path, data in list(self.best.items()):
+        for path, data in {**{p: d for p, (d, _) in self.rough.items()}, **self.best}.items():
             if await self._read(path) is None and await self._write(path, data):
                 self.stats["restored"] += 1
-                log.append(f"{posixpath.basename(path)} had disappeared: the last valid version was put back")
+                log.append(f"{posixpath.basename(path)} had disappeared: the last {'valid' if path in self.best else 'readable'} "
+                           "version was put back")
         for item in self.items:
             if item.ext == "zip" and delivery.lists_members(self.task, item.name):
                 line = await self._pack(item)

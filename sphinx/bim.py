@@ -14,14 +14,16 @@ from horus_tools import SCRIPT_DIR
 from ptah import ifc
 
 EXAMPLE = re.compile(r"example|sample|template|ejemplo|plantilla|muestra", re.I)
+SETUP = f"export PYTHONPATH={SCRIPT_DIR}\n"
 MAX_REFERENCES, REFERENCE_BYTES = 3, 1_000_000
 NOTE = '''
 
 ## Writing the IFC file
-Do not type STEP records by hand. In python scripts `import horus_ifc` works; it writes valid IFC4 (metres, site axes):
+Do not type STEP records by hand. In Python (also from bash) `import horus_ifc` works; it writes valid IFC4 (metres, site axes):
 ```
 m = horus_ifc.Model("project", site="site name")
 b = m.add("IfcBuilding", "B1", m.site, footprint=[(x, y), ...], z=0, height=9, storeys=[0, 4.5])  # solid from z to z+height
+# height=0: something flat at ground level, drawn as a thin solid below z
 m.pset(b, "SetName", {"Text": "a", "Count": 1, "Area": 800.0})  # keep text, int and float apart; JSON as json.dumps(...)
 m.pset(m.site, "OtherSet", {"key": "text"})
 m.save(path)

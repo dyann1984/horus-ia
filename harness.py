@@ -90,7 +90,7 @@ LIMITED_COMPACT_CHARS = 16000
 TPM_RESULT_CHARS = 3000
 TPM_PLAN_CHARS = 1800
 TPM_MCP_CHARS = 2500
-RECOVERY_ROUNDS = 3
+RECOVERY_ROUNDS, MORE_ROUNDS = 3, 2  # mission 025: two more for a worker that used its tools in the last round
 MIN_CALL_SEC = 0.05  # with less than this before the wrap-up a request could not even be sent
 FENCE_AFTER = 2  # malformed tool calls in a row before the model is asked for a plain code block
 DRAFT_AFTER = (10, 18, 26)  # tool calls of the worker, under a limit, at which missing deliverables are named
@@ -675,6 +675,7 @@ async def solve(session):
   readers = ToolBox(session, evidence, hub, writable=False, apu=use_apu, engine=engine, thoth=thoth, guard=guard)
   workers = ToolBox(session, evidence, hub, writable=True, apu=use_apu, engine=engine, thoth=thoth, guard=guard)
   readers.near = workers.near = nearest(engine, task)
+  workers.setup = bim.SETUP if ifc_note else ""
   policy = POLICY.format(roles=", ".join(tri.active), briefs=tri.brief()) + (PTAH_POLICY if engine else "")
   gov.task, gov.optional_text = task, [tri.brief(), PTAH_POLICY]
   if gov.on:
@@ -736,7 +737,11 @@ async def solve(session):
 
   async def deliver(summary, reserve):
     """Sends the worker back while a required file is missing or does not open (bounded rounds)."""
-    for n in range(RECOVERY_ROUNDS):
+    acted = -1
+    for n in range(RECOVERY_ROUNDS + MORE_ROUNDS):
+      before, acted = acted, sum(evidence.tool_calls.values())
+      if n >= RECOVERY_ROUNDS and acted == before:
+        break  # it only repeats its words: another round would not change the files
       state = await look()
       if not delivery.failures(state) or not time_for(reserve) or gov.share() >= 1:
         break
@@ -744,6 +749,12 @@ async def solve(session):
       work.append({"role": "user", "content": delivery.repair_request(state)})
       try:
         summary = await agent(session, work, workers, reserve, final=True, gov=gov, attest=attest) or summary
+      except RequestTooLarge:
+        if len(work) <= 3:
+          break
+        # The history no longer fits the limit: the next round starts from the task, the facts and what is wrong now.
+        await session.log("recovery: the conversation outgrew the token limit; starting again from the facts")
+        del work[2:]
       except MODEL_ERRORS as exc:
         await session.log(f"recovery round failed ({type(exc).__name__})")
         break

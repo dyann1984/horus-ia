@@ -65,6 +65,29 @@ def area(points):
     return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, list(points[1:]) + [points[0]]))) / 2.0
 
 
+class Item(int):
+    """The id of an object in the file; its name can be changed afterwards: b.Name = "B2"."""
+
+    def __new__(cls, number, model, name):
+        item = int.__new__(cls, number)
+        item.__dict__.update(model=model, name=name)
+        return item
+
+    @property
+    def Name(self):
+        return self.name
+
+    @Name.setter
+    def Name(self, value):
+        line = self.model.lines[self - 1]
+        old = ",$,%s," % text(self.name)
+        self.model.lines[self - 1] = line.replace(old, ",$,%s," % text(value), 1)
+        self.name = self.model.names[int(self)] = str(value)
+
+
+FLAT = 0.3  # thickness of the solid that stands for something flat at ground level
+
+
 class Model(object):
     def __init__(self, project, site="Site"):
         self.lines, self.names, self.children, self.contents = [], {}, {}, {}
@@ -92,8 +115,10 @@ class Model(object):
             points.pop()
         if len(points) < 3 or area(points) <= 0:
             raise ValueError("a footprint needs at least 3 corners and an area")
-        if height is None or height <= 0:
-            raise ValueError("height is the thickness of the solid from z upwards and must be greater than 0")
+        if height is None or height < 0:
+            raise ValueError("height is the thickness of the solid from z upwards: give 0 or more")
+        if height == 0:  # flat at level z: a thin solid whose top is z
+            z, height = z - FLAT, FLAT
         ids = [self._put("IFCCARTESIANPOINT((%s,%s))" % (real(x), real(y))) for x, y in points]
         line = self._put("IFCPOLYLINE((%s))" % ",".join("#%d" % i for i in ids + ids[:1]))
         profile = self._put("IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,#%d)" % line)
@@ -104,7 +129,7 @@ class Model(object):
     def add(self, kind, name, parent, footprint=None, z=0.0, height=None, storeys=(), elevation=None):
         """Adds an object under `parent` and returns its id. Coordinates are metres in the site's axes.
 
-        footprint: corners (x, y); the solid goes from z up to z + height. storeys: floor elevations, one IfcBuildingStorey each.
+        footprint: corners (x, y); the solid goes from z up to z + height (height 0: a thin solid just below z). storeys: floor elevations, one IfcBuildingStorey each.
         """
         kind = kind.upper()
         if kind not in COUNTS:
@@ -115,8 +140,8 @@ class Model(object):
             args[6] = "#%d" % shape
         if kind == "IFCBUILDINGSTOREY" and elevation is not None:
             args[9] = real(elevation)
-        new = self._put("%s(%s)" % (kind, ",".join(args)))
-        self.names[new] = name
+        new = Item(self._put("%s(%s)" % (kind, ",".join(args))), self, name)
+        self.names[int(new)] = name
         inside = kind not in SPATIAL and parent != self.project
         (self.contents if inside else self.children).setdefault(parent, []).append(new)
         for n, level in enumerate(storeys):

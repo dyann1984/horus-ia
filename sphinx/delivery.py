@@ -21,7 +21,8 @@ import zipfile
 
 import taskbridge
 from ptah.aegis import deliverable_integrity
-from ptah.deliverables import BINARY_EXT, binary_integrity
+from ptah import ifc
+from ptah.deliverables import BINARY_EXT, IFC_MAX_BYTES, binary_integrity
 
 OK, MISSING, MISPLACED, EMPTY, INVALID, UNCHECKED = "OK", "MISSING", "MISPLACED", "EMPTY", "INVALID", "UNCHECKED"
 BAD = (MISSING, MISPLACED, EMPTY, INVALID)
@@ -221,6 +222,16 @@ def _check(name: str, ext: str, data: bytes) -> tuple[str, list]:
         return OK, [f for f in verdict["findings"] if "placeholder" in f]
     bad = _dxf(data) if ext == "dxf" else _signature(ext, data)
     return (INVALID, bad) if bad else (OK, [])
+
+
+def substance(name: str, data: bytes) -> int:
+    """How much a file that fails its check still holds: 0 when nothing can read it (only known for IFC)."""
+    if not name.lower().endswith(".ifc") or len(data) > IFC_MAX_BYTES:
+        return 0
+    try:
+        return ifc.solids(data)
+    except Exception:  # pylint: disable=broad-exception-caught  # an unreadable file holds nothing
+        return 0
 
 
 def _members(data: bytes) -> dict:

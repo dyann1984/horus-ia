@@ -615,6 +615,16 @@ def grouped(errors: list) -> list:
     return lines[:MAX_SHOWN] + ([f"and {len(lines) - MAX_SHOWN} other kinds of error"] if len(lines) > MAX_SHOWN else [])
 
 
+def solids(data: bytes) -> int:
+    """Objects with a body in a file whose every record can be read; 0 for a file no reader would accept, or an empty one."""
+    model = Model(data)
+    if model.errors or {r for _, v in model.items.values() for r in _refs(v)} - set(model.items):
+        return 0
+    if model.schema == "IFC4" and check_schema(model):
+        return 0
+    return sum(1 for n in model.of("IFCPRODUCT") if bodies(model, n))
+
+
 def check(data: bytes, references=None) -> tuple:
     """(errors, one-line summary) of an IFC file."""
     model = Model(data)

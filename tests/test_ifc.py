@@ -63,10 +63,20 @@ class Writer(unittest.TestCase):
 
     def test_wrong_use_is_refused_with_a_reason(self):
         m = writer().Model("P")
-        for call in (lambda: m.add("IfcHouse", "x", m.site), lambda: m.add("IfcBuilding", "x", m.site, footprint=SQUARE, height=0),
+        for call in (lambda: m.add("IfcHouse", "x", m.site), lambda: m.add("IfcBuilding", "x", m.site, footprint=SQUARE),
                      lambda: m.add("IfcBuilding", "x", m.site, footprint=[(0, 0), (1, 1)], height=2),
                      lambda: m.pset(m.site, "S", {"a": [1]})):
             self.assertRaises((ValueError, TypeError), call)
+
+
+    def test_flat_objects_and_new_names(self):
+        def more(m, b):
+            b.Name = "Renamed"
+            m.add("IfcBuilding", "Yard", m.site, footprint=SQUARE, height=0, storeys=[0])
+        data = built(more)
+        self.assertEqual(errors(data), "")
+        self.assertIn(b"$,'Renamed',$", data)
+        self.assertIn(b"0.,-0.3))" if b"0.,-0.3))" in data else b"0.0,-0.3))", data)
 
 
 class Syntax(unittest.TestCase):
@@ -197,6 +207,38 @@ class Session(HarnessCase):
         await session.write_file(path, built().replace(b"IFCREAL(1600.0)", b"1600."))
         self.assertIn("does not open", await guard.observe())
         self.assertEqual(guard.best, {})
+
+    async def test_guard_keeps_the_last_readable_model(self):
+        """Run 8: a readable model without its property sets was overwritten by text no reader opens, and later removed."""
+        session = FakeSession(instruction=self.TASK, files=self.files())
+        path = "/app/submission/model.ifc"
+
+        async def changed():
+            return {p: len(session.fs[p]) for p in session.modified if p in session.fs}
+        token = ifc.REFERENCES.set((("example.ifc", built()),))
+        self.addCleanup(ifc.REFERENCES.reset, token)
+        guard = Guard(session, [delivery.Item("submission/model.ifc", True)], [], self.TASK, changed)
+        rough = re.sub(r"#\d+=IFC(?:PROPERTY|RELDEFINES)[^\n]*\n", "", built().decode().replace("\r", "")).encode()
+        await session.write_file(path, rough)
+        self.assertIn("can be read but is not complete", await guard.observe())
+        await session.write_file(path, b"ISO-10303-21; typed by hand")
+        self.assertIn("put the last readable version back", await guard.observe())
+        self.assertEqual(session.fs[path], rough)
+        del session.fs[path]
+        self.assertIn("readable version was put back", " ".join(await guard.settle()))
+        self.assertEqual(session.fs[path], rough)
+        await session.write_file(path, built())
+        self.assertEqual(await guard.observe(), "")
+        self.assertEqual(guard.best[path], built_bytes := session.fs[path])
+        self.assertTrue(built_bytes)
+
+    async def test_bash_finds_the_writer(self):
+        session = FakeSession(instruction=self.TASK, files=self.files())
+        good = built().decode()
+        await self.solve([step("plan"), step(calls=[("read_file", {"path": "docs/example.ifc"})]), step(calls=[("bash", {"command": "echo 1"})]),
+                          step(calls=[("write_file", {"path": "/app/submission/model.ifc", "content": good})]), step("Done."), step("PASS")],
+                         session=session)
+        self.assertIn("export PYTHONPATH=/tmp/horus_sphinx/scripts\necho 1", [c for c, _ in session.execs])
 
 
 if __name__ == "__main__":
