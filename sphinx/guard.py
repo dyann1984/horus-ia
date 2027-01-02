@@ -27,6 +27,7 @@ from sphinx import delivery
 KEEP_BYTES = 100 << 20  # all remembered files together (the serve container has 4 GB)
 FILE_BYTES = 9_500_000  # one read through the protocol is limited to 10 MB
 MAX_REFUSALS = 2
+WHY_CHARS = 900  # what is wrong with a file, as the model sees it
 PACKED = ("xlsx", "xlsm", "docx", "pptx", "zip", "png", "jpg", "jpeg", "dwg")  # never plain text
 HEADED = {"dxf": "SECTION", "ifc": "ISO-10303-21"}  # text formats with a mandatory start
 SOURCE_EXT = ("pdf", "docx", "xlsx", "xlsm", "csv", "tsv", "txt", "md", "dxf", "dwg", "ifc", "eml", "msg", "json", "xml",
@@ -39,7 +40,7 @@ SWEEP = re.compile(r"os\.walk|rglob|glob\(|-exec|xargs|grep\s+-\w*r|for\s+\w+\s+
 RECIPE = {
     "xlsx": "openpyxl.Workbook() ... wb.save(path)", "xlsm": "openpyxl", "docx": "docx.Document() ... doc.save(path)",
     "pdf": "reportlab (canvas or platypus), or LibreOffice headless", "dxf": "ezdxf.new('R2010') ... doc.saveas(path)",
-    "ifc": "ifcopenshell, or a full ISO-10303-21 text", "zip": "zipfile.ZipFile(path, 'w').write(file, name)",
+    "ifc": "import horus_ifc, or ifcopenshell when it is installed", "zip": "zipfile.ZipFile(path, 'w').write(file, name)",
     "png": "matplotlib savefig", "pptx": "pptx.Presentation()"}
 
 
@@ -183,7 +184,7 @@ class Guard:
                 continue
             if status == delivery.UNCHECKED:
                 continue
-            why = "; ".join(findings)[:200]
+            why = "; ".join(findings)[:WHY_CHARS]
             if path in self.best and await self._write(path, self.best[path]):
                 self.stats["restored"] += 1
                 notes.append(f"{path} was replaced by an unusable file ({why}); HORUS put the last valid version back "

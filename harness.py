@@ -51,9 +51,10 @@ from horus_mcp import MCPHub
 from horus_router import triage
 from horus_tools import ToolBox
 from ptah.aegis import deliverable_integrity
+from ptah import ifc
 from ptah.deliverables import BINARY_EXT, binary_integrity
 from ptah.oracle import Engine
-from sphinx import delivery, dossier
+from sphinx import bim, delivery, dossier
 from sphinx.focus import (FENCE_HINT, Pages, GENERATION_FAILED, GENERATION_HINT, PLAN_LIMIT, SCRIPT_LIMIT, bare_block, SPILL_DIR, WRONG_TOOL, clip_result, failed_generation,
                           fenced_call, nearest, needs_apu, plain_name, salvage_calls)
 from sphinx.guard import Guard
@@ -622,6 +623,12 @@ async def solve(session):
   root = (folder if folder.startswith("/") else f"{session.workdir.rstrip('/')}/{folder}").rstrip("/") + "/" if folder else ""
   tracked = bool(required or folder)
   guard = Guard(session, required, known, task, changed, root)
+  ifc.REFERENCES.set(())
+  ifc_note = ""
+  if any(i.firm and i.ext == "ifc" for i in required):
+    ifc.REFERENCES.set(await bim.references(session, known, required))
+    ifc_note = await bim.offer(session)
+    await session.log(f"IFC: writer {'ready' if ifc_note else 'not available'}, {len(ifc.REFERENCES.get())} example(s) of the task read")
 
   async def look():
     """What is on disk now: the evidence every statement about deliverables rests on."""
@@ -714,7 +721,7 @@ async def solve(session):
               f"that is not here)\n{facts}")
   else:
     prompt = f"{task}{policy}\n\n## Plan\n{plan or '(no plan: inspect the files first)'}"
-  work = conversation(WORKER, session, prompt, mcp_text)
+  work = conversation(WORKER, session, prompt + ifc_note, mcp_text)
   try:
     summary = await agent(session, work, workers, until(CHECK_SHARE), final=True, gov=gov, attest=attest, remind=remind,
                           spend=WORK_SHARE, limit_note=SCRIPT_LIMIT)

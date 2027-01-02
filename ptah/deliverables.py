@@ -10,8 +10,7 @@ a PASS means the file opens and has no detectable defects of the kinds listed, n
   value: files written by openpyxl carry none, so any reader using cached values (openpyxl data_only=True,
   pandas) sees those cells as empty. That is reported as UNKNOWN, not FAIL: a reader that recalculates
   is unaffected.
-- ifc (STEP physical file): ISO-10303-21 envelope, FILE_SCHEMA, unique entity ids, no references to
-  undefined entities, exactly one IFCPROJECT.
+- ifc: STEP syntax, the IFC4 schema, the meaning of the model and the conventions of the task's example (`ptah/ifc.py`).
 - pdf: header and end-of-file marker.
 """
 from __future__ import annotations
@@ -22,10 +21,13 @@ import zipfile
 import zlib
 import xml.etree.ElementTree as ET
 
+from ptah import ifc
+
 PASS, FAIL, UNKNOWN = "PASS", "FAIL", "UNKNOWN"
 PLACEHOLDER = re.compile(r"\b(?:TODO|TBD|FIXME|lorem ipsum|XXX+|placeholder)\b|\[insert[^\]]*\]", re.I)
 MAX_UNZIPPED = 400 << 20
 MAX_RATIO = 200
+IFC_MAX_BYTES = 4_000_000  # read in pure Python: a few seconds at most
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 S = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 XL_ERRORS = ("#REF!", "#DIV/0!", "#VALUE!", "#NAME?", "#N/A", "#NUM!", "#NULL!")
@@ -156,84 +158,14 @@ def _xlsx(z, findings, statuses):
         findings.append(f"placeholder text found: '{placeholder}'")
 
 
-# STEP comments are /* ... */; quoted strings can contain semicolons, hashes and escaped apostrophes.
-STEP_LEX = re.compile(r"/\*.*?\*/|'(?:[^']|'')*'|\"[0-9A-Fa-f]+\"", re.S)
-ENTITY = re.compile(r"\s*#(\d+)\s*=\s*([A-Z0-9_]+)\s*\((.*)\)\s*", re.I | re.S)
-REF = re.compile(r"#(\d+)")
-
-
-def _step_args(body: str) -> int | None:
-    """Count top-level attributes, rejecting unbalanced or empty arguments."""
-    depth, count, start = 0, 1, 0
-    if not body.strip():
-        return 0
-    for i, ch in enumerate(body):
-        if ch == "(":
-            depth += 1
-        elif ch == ")":
-            depth -= 1
-            if depth < 0:
-                return None
-        elif ch == "," and depth == 0:
-            if not body[start:i].strip():
-                return None
-            count += 1
-            start = i + 1
-    return count if depth == 0 and body[start:].strip() else None
-
-
 def _ifc(data: bytes, findings, statuses):
-    text = data.decode("latin-1").strip()
-
-    def fail(message):
-        statuses.append(FAIL)
-        findings.append(message)
-
-    # Keep strings intact for FILE_SCHEMA, but remove legal comments without interpreting their contents.
-    text = STEP_LEX.sub(lambda m: " " if m.group().startswith("/*") else m.group(), text)
-    masked = STEP_LEX.sub("''", text)
-    envelope = re.fullmatch(
-        r"ISO-10303-21;\s*HEADER\s*;(.*?)ENDSEC\s*;\s*DATA\s*;(.*?)ENDSEC\s*;\s*END-ISO-10303-21;",
-        masked, re.I | re.S)
-    if not envelope:
-        fail("invalid STEP envelope (expected HEADER, DATA, ENDSEC and END-ISO-10303-21)")
+    if len(data) > IFC_MAX_BYTES:
+        statuses.append(UNKNOWN)
+        findings.append(f"{len(data)} bytes: content not inspected")
         return
-    schema = re.search(r"FILE_SCHEMA\s*\(\s*\(\s*'([^']+)'", text, re.I)
-    if not schema or not re.fullmatch(r"IFC[0-9A-Z_]+", schema.group(1), re.I):
-        fail("missing or invalid IFC FILE_SCHEMA")
-    data_part = envelope.group(2)
-    records = data_part.split(";")
-    if records[-1].strip():
-        fail("unterminated STEP entity record")
-    ids, types = [], {}
-    for record in records[:-1]:
-        if not record.strip():
-            continue
-        m = ENTITY.fullmatch(record)
-        if not m:
-            fail("invalid STEP entity record: " + record.strip()[:70])
-            continue
-        number, kind, body = int(m.group(1)), m.group(2).upper(), m.group(3)
-        argc = _step_args(body)
-        if argc is None:
-            fail(f"#{number}: unbalanced or empty STEP attributes")
-        elif kind == "IFCPROJECT" and argc != 9:
-            fail(f"#{number}: IFCPROJECT requires 9 attributes, found {argc}")
-        ids.append(number)
-        types[kind] = types.get(kind, 0) + 1
-    dup = len(ids) - len(set(ids))
-    defined = set(ids)
-    dangling = sorted({int(r) for r in REF.findall(data_part)} - defined)
-    findings.append(f"schema {schema.group(1) if schema else '?'}, {len(ids)} entities, "
-                    f"{types.get('IFCPROJECT', 0)} IFCPROJECT")
-    if not ids:
-        fail("no entities in DATA section")
-    if dup:
-        fail(f"{dup} duplicate entity ids")
-    if dangling:
-        fail(f"{len(dangling)} references to undefined entities, e.g. #{dangling[0]}")
-    if types.get("IFCPROJECT", 0) != 1:
-        fail("an IFC file needs exactly one IFCPROJECT")
+    errors, summary = ifc.check(data)
+    statuses += [FAIL] * bool(errors)
+    findings += errors + [summary]
 
 
 def binary_integrity(path: str, size, data) -> dict:

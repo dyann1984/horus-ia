@@ -1,0 +1,203 @@
+"""The IFC check, the writer given to the worker, and both inside the whole loop. Synthetic sites only."""
+import contextlib
+import io
+import json
+import os
+import re
+import tempfile
+import types
+import unittest
+
+from ptah import ifc
+from sphinx import bim, delivery
+from sphinx.guard import Guard
+from fakes import FakeSession, step
+from test_harness import HarnessCase
+
+SQUARE = [(0, 0), (40, 0), (40, 20), (0, 20)]
+
+
+def writer():
+    module = types.ModuleType("horus_ifc")
+    exec(compile(bim.source(), "horus_ifc.py", "exec"), module.__dict__)  # nosec B102 - our own file, as the container gets it
+    return module
+
+
+def built(change=None, **building) -> bytes:
+    """A site with one building and two property sets; `change(model, building id)` may add more."""
+    m = writer().Model("P", site="S")
+    args = {"footprint": SQUARE, "z": 0, "height": 9, "storeys": [0, 4.5], **building}
+    b = m.add("IfcBuilding", "B1", m.site, **args)
+    m.pset(b, "Identity", {"Id": "B1", "Phase": 1, "Area": 1600.0})
+    m.pset(m.site, "Lines", {"json": json.dumps({"lines": [{"id": "a", "at": [[0, 0], [5, 5]]}]})})
+    if change:
+        change(m, b)
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+        m.save(os.path.join(d, "x.ifc"))
+        with open(os.path.join(d, "x.ifc"), "rb") as f:
+            return f.read()
+
+
+def errors(data, references=()):
+    return " | ".join(ifc.check(data, references)[0])
+
+
+class Writer(unittest.TestCase):
+    def test_what_it_writes_passes(self):
+        self.assertEqual(errors(built()), "")
+
+    def test_texts_survive(self):
+        hard = "L'Aquila \\ \"x\" ñ 中; #9 (a)"
+        data = built(lambda m, b: m.pset(b, "T", {"t": hard, "long": "y" * 300, "yes": True}))
+        self.assertEqual(errors(data), "")
+        self.assertTrue(data.isascii())
+        model = ifc.Model(data)
+        values = next(s["T"] for s in ifc.psets(model).values() if "T" in s)
+        self.assertEqual((values["t"], values["long"], values["yes"]), (hard, "y" * 300, "T"))
+
+    def test_elements_below_grade_and_numbers(self):
+        def more(m, b):
+            m.add("IfcWall", "W", b, footprint=SQUARE, height=1e-5)
+            m.add("IfcBuilding", "Basin", m.site, footprint=SQUARE, z=-0.3, height=0.3, storeys=[0])
+        self.assertEqual(errors(built(more)), "")
+
+    def test_wrong_use_is_refused_with_a_reason(self):
+        m = writer().Model("P")
+        for call in (lambda: m.add("IfcHouse", "x", m.site), lambda: m.add("IfcBuilding", "x", m.site, footprint=SQUARE, height=0),
+                     lambda: m.add("IfcBuilding", "x", m.site, footprint=[(0, 0), (1, 1)], height=2),
+                     lambda: m.pset(m.site, "S", {"a": [1]})):
+            self.assertRaises((ValueError, TypeError), call)
+
+
+class Syntax(unittest.TestCase):
+    def test_escaped_quote_that_stopped_the_reader(self):
+        """Run 7: a JSON text with \\" inside a STEP string; IfcOpenShell cannot read such a file at all."""
+        data = built().replace(b'"lines"', b'\\"lines\\"')
+        self.assertIn("illegal backslash", errors(data))
+
+    def test_types_counts_and_nesting(self):
+        good = built().decode()
+        for old, new, said in (
+                ("IFCREAL(1600.0)", "1600.", "needs a typed value"), ("IFCREAL(1600.0)", "IFCREAL(1600)", "real number"),
+                ("$,'B1',", "'B1',", "requires 12 attributes, found 11"), ("IFCBUILDING(", "IFCBUILDINGS(", "does not exist"),
+                ("IFCDIRECTION((0.,0.,1.))", "IFCROOT($,$,$,$)", "is abstract"), (".METRE.", ".METER.", "needs one of"),
+                ("IFCUNITASSIGNMENT((#1,", "IFCUNITASSIGNMENT((IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.),", "inside another record"),
+                (",.AREA.,$,", ",", ""), ("IFCPROJECT(", "// note\n#900=IFCPROJECT(", "")):
+            if said and old in good:
+                with self.subTest(new=new):
+                    self.assertIn(said, errors(good.replace(old, new, 1).encode()))
+        self.assertIn("FILE_NAME needs 7", errors(good.replace("'HORUS','HORUS',''", "'',''").encode()))
+
+    def test_reference_to_the_wrong_class(self):
+        good = built().decode()
+        placed = re.search(r"IFCEXTRUDEDAREASOLID\(#(\d+),", good).group(1)
+        self.assertIn("SweptArea needs a reference to IFCPROFILEDEF", errors(good.replace(f"SOLID(#{placed},", "SOLID(#1,").encode()))
+
+
+class Meaning(unittest.TestCase):
+    def test_footprints(self):
+        bow = [(0, 0), (40, 20), (40, 0), (0, 20)]
+        self.assertIn("crosses or touches itself", errors(built(footprint=[(0, 0), (40, 20), (40, 0), (0, 21)])))
+        self.assertRaises(ValueError, built, footprint=bow)  # its signed area is zero
+        concave = [(0, 0), (40, 0), (40, 20), (20, 20), (20, 10), (0, 10)]
+        self.assertEqual(errors(built(footprint=concave)), "")
+        self.assertEqual(errors(built(footprint=concave[::-1])), "")
+
+    def test_storeys(self):
+        self.assertIn("outside its solid (0 to 9)", errors(built(storeys=[0, 12])))
+        self.assertIn("same elevation", errors(built(storeys=[0, 0])))
+
+    def test_tree_sets_ids_and_json(self):
+        good = built().decode()
+        ids = re.findall(r"IFCBUILDING\('([^']{22})'", good) + re.findall(r"IFCSITE\('([^']{22})'", good)
+        self.assertIn("GlobalId repeated", errors(good.replace(ids[0], ids[1]).encode()))
+        self.assertIn("is not valid: 22 characters", errors(good.replace(ids[0], "9" + ids[0][1:]).encode()))
+        lost = re.sub(r"#\d+=IFCRELAGGREGATES[^;]*;\n", "", good, count=1)
+        self.assertIn("is not under the project", errors(lost.encode()))
+        loose = re.sub(r"#\d+=IFCRELDEFINESBYPROPERTIES[^;]*;\n", "", good, count=1)
+        self.assertIn("is not attached to any object", errors(loose.encode()))
+        self.assertIn("JSON that does not parse", errors(good.replace('"id": "a"', '"id": a').encode()))
+        self.assertIn("no length unit", errors(good.replace(".LENGTHUNIT.,$,.METRE.", ".MASSUNIT.,.KILO.,.GRAM.").encode()))
+
+    def test_other_schemas_get_syntax_and_meaning_only(self):
+        self.assertEqual(errors(built().replace(b"'IFC4'", b"'IFC4X3_ADD2'")), "")
+
+
+class Conventions(unittest.TestCase):
+    def test_what_every_example_object_has_is_expected(self):
+        example = (("example.ifc", built()),)
+        self.assertEqual(errors(built(), example), "")
+        bare = writer().Model("P")
+        bare.add("IfcBuilding", "B9", bare.site)
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            bare.save(os.path.join(d, "x.ifc"))
+            with open(os.path.join(d, "x.ifc"), "rb") as f:
+                said = errors(f.read(), example)
+        for part in ("Identity.Area, Identity.Id, Identity.Phase", "no Body representation", "no IFCBUILDINGSTOREY under it", "Lines.json"):
+            self.assertIn(part, said)
+
+    def test_a_broken_example_sets_no_rule(self):
+        self.assertEqual(errors(built(), (("example.ifc", b"nonsense"),)), "")
+
+
+class Session(HarnessCase):
+    TASK = ("Model the site. Inputs: `docs/example.ifc`, `submission/model.ifc` (an empty site). "
+            "Write the finished model to `submission/model.ifc`.")
+
+    def files(self):
+        m = writer().Model("empty")
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            m.save(os.path.join(d, "x.ifc"))
+            with open(os.path.join(d, "x.ifc"), "rb") as f:
+                empty = f.read()
+        return {"/app/docs/example.ifc": built(), "/app/submission/model.ifc": empty}
+
+    async def test_references_and_offer(self):
+        session = FakeSession(instruction=self.TASK, files=self.files())
+        known = ["./docs/example.ifc", "./submission/model.ifc"]
+        found = await bim.references(session, known, delivery.starting_files(self.TASK, known))
+        self.assertEqual([n for n, _ in found], ["example.ifc"])
+        self.assertIn("horus_ifc", await bim.offer(session))
+        self.assertIn(b"IFCBUILDING': 12", session.fs["/tmp/horus_sphinx/scripts/horus_ifc.py"])
+
+    async def test_the_worker_is_told_and_a_good_file_is_delivered(self):
+        session = FakeSession(instruction=self.TASK, files=self.files())
+        bad = built().replace(b'"lines"', b'\\"lines\\"').decode()
+        good = built().decode()
+        path = "/app/submission/model.ifc"
+        final = await self.solve([step("plan"), step(calls=[("read_file", {"path": "docs/example.ifc"})]),
+                                  step(calls=[("write_file", {"path": path, "content": bad})]),
+                                  step(calls=[("write_file", {"path": path, "content": good})]), step("Model written."), step("PASS")],
+                                 session=session)
+        self.assertIn("import horus_ifc", self.model.requests[1]["messages"][1]["content"])
+        self.assertIn("illegal backslash", self.model.requests[3]["messages"][-1]["content"])
+        self.assertIn("Model written.", final)
+        self.assertEqual(session.fs[path].decode(), good)
+
+    async def test_an_unreadable_file_is_sent_back_and_never_claimed(self):
+        session = FakeSession(instruction=self.TASK, files=self.files())
+        bad = built().replace(b'"lines"', b'\\"lines\\"').decode()
+        script = [step("plan"), step(calls=[("read_file", {"path": "docs/example.ifc"})]),
+                  step(calls=[("write_file", {"path": "/app/submission/model.ifc", "content": bad})])] + [step("All done.")] * 12
+        final = await self.solve(script, session=session)
+        self.assertTrue(final.startswith("INCOMPLETE"), final)
+        self.assertIn("illegal backslash", final)
+
+    async def test_other_tasks_see_nothing_of_it(self):
+        await self.solve([step("plan"), step("done"), step("PASS")])
+        self.assertNotIn("horus_ifc", self.model.requests[1]["messages"][1]["content"])
+
+    async def test_guard_restores_only_files_that_pass(self):
+        session = FakeSession(instruction=self.TASK, files=self.files())
+        path = "/app/submission/model.ifc"
+
+        async def changed():
+            return {p: len(session.fs[p]) for p in session.modified}
+        guard = Guard(session, [delivery.Item("submission/model.ifc", True)], [], self.TASK, changed)
+        await session.write_file(path, built().replace(b"IFCREAL(1600.0)", b"1600."))
+        self.assertIn("does not open", await guard.observe())
+        self.assertEqual(guard.best, {})
+
+
+if __name__ == "__main__":
+    unittest.main()

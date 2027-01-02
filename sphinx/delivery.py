@@ -371,7 +371,7 @@ def absent(items) -> list:
 
 def _describe(i: Item) -> str:
     why = "; ".join(i.findings) or {MISSING: "it does not exist", EMPTY: "the file is empty"}.get(i.status, "")
-    return f"{i.name}: {i.status}" + (f" ({why[:300]})" if why else "")
+    return f"{i.name}: {i.status}" + (f" ({why[:900]})" if why else "")
 
 
 REPAIR = """HORUS looked for the deliverables on disk and these are not there or do not open:

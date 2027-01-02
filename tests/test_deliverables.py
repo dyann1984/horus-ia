@@ -42,12 +42,13 @@ FILE_NAME('a.ifc','2026-12-18',(''),(''),'','','');
 FILE_SCHEMA(('IFC4'));
 ENDSEC;
 DATA;
-#1=IFCPROJECT('0abc',$,'P',$,$,$,$,(#2),#3);
+#1=IFCPROJECT('0000000000000000000abc',$,'P',$,$,$,$,(#2),#3);
 #2=IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,#4,$);
-#3=IFCUNITASSIGNMENT(());
+#3=IFCUNITASSIGNMENT((#7));
+#7=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);
 #4=IFCAXIS2PLACEMENT3D(#5,$,$);
 #5=IFCCARTESIANPOINT((0.,0.,0.));
-#6=IFCWALL('1x',$,'name with #99 inside a string',$,$,$,$,$,$);
+#6=IFCWALL('10000000000000000000wx',$,'name with #99 inside a string',$,$,$,$,$,$);
 ENDSEC;
 END-ISO-10303-21;
 """
@@ -114,7 +115,7 @@ class Ifc(unittest.TestCase):
     def test_valid(self):
         r = g6("m.ifc", IFC_OK.encode())
         self.assertEqual(r["status"], "PASS", r)
-        self.assertIn("IFC4", r["findings"][0])
+        self.assertIn("IFC4", r["findings"][-1])
 
     def test_defects(self):
         self.assertEqual(g6("m.ifc", IFC_OK.replace("#5=", "#9=").encode())["status"], "FAIL")  # dangling #5
